@@ -1,4 +1,4 @@
-# Topic 06: Client-Side Updates & Push to Client
+# Client-side updates and push to client
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -9,7 +9,7 @@
 
 ---
 
-## 1. Shifting the Target: From Server-to-Server to Server-to-Client
+## Shifting the Target: From Server-to-Server to Server-to-Client
 
 All previous topics dealt with **server-to-server** communication:
 
@@ -35,7 +35,7 @@ This is fundamentally harder. Browsers and mobile clients are:
 
 ---
 
-## 2. Real-World Scenarios That Require Server-to-Client Push
+## Real-World Scenarios That Require Server-to-Client Push
 
 Understanding *why* this matters concretely:
 
@@ -53,7 +53,7 @@ In all cases, the server has new information and the client needs it **immediate
 
 ---
 
-## 3. The Fundamental Challenge: HTTP Is Pull-Based by Design
+## The Fundamental Challenge: HTTP Is Pull-Based by Design
 
 ### How HTTP Was Designed to Work
 
@@ -92,7 +92,7 @@ This is the core tension: **HTTP's stateless, client-pull architecture is fundam
 
 ---
 
-## 4. The HTTP Specification Constraint Explained
+## The HTTP Specification Constraint Explained
 
 HTTP/1.1 introduced **persistent connections** (`Connection: keep-alive`) that keep the TCP socket open across multiple request-response pairs — but crucially, **the server still cannot initiate a new message** on that connection. It can only respond.
 
@@ -121,7 +121,7 @@ AJAX is fundamentally **pull** — it just happens asynchronously in the backgro
 
 ---
 
-## 5. The Pull vs. Push Paradigm
+## The Pull vs. Push Paradigm
 
 This leads to one of the most important architectural distinctions in web development:
 
@@ -138,7 +138,7 @@ The entire challenge of client-side push is about **bridging the gap** between H
 
 ---
 
-## 6. The Persistent / Managed Connection Requirement
+## The Persistent / Managed Connection Requirement
 
 For the server to push data to a client, one of the following must be true:
 
@@ -164,7 +164,15 @@ This is how **mobile push notifications** work (covered in Topic 9).
 
 ---
 
-## 7. Summary: Why This Is Non-Trivial
+## Summary
+
+!!! takeaways "Remember"
+    - Webhooks solve server → server. Browsers can't host a webhook endpoint.
+    - HTTP is *pull*: the server can only answer a request the client made.
+    - Options: poll, long-poll, Server-Sent Events, WebSockets, and Web Push (even when the tab is closed). The next pages cover each.
+    - Every option trades simplicity against delay against server cost.
+
+### Why This Is Non-Trivial
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -193,14 +201,6 @@ This is how **mobile push notifications** work (covered in Topic 9).
 ```
 
 > **Next up:** The two simplest approaches to bridge this gap — **polling** and **long polling** → Topic 7: Client Update Strategies.
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Webhooks solve server → server. Browsers can't host a webhook endpoint.
-    - HTTP is *pull*: the server can only answer a request the client made.
-    - Options: poll, long-poll, Server-Sent Events, WebSockets, and Web Push (even when the tab is closed). The next pages cover each.
-    - Every option trades simplicity against delay against server cost.
 
 ## Check yourself
 

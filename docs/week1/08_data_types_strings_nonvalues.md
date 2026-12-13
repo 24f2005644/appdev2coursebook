@@ -1,4 +1,4 @@
-# Topic 8: Data Types, Strings & Non-Values
+# Data types, strings, and non-values
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -7,8 +7,6 @@
     - Explain that functions are objects and therefore first-class values.
     - Use common string methods and understand UTF-16 lengths.
     - Choose between `undefined` and `null`, and use `??` and `?.` safely.
-
-> **MAD-II Week 1 | Detailed Notes**
 
 ---
 
@@ -24,7 +22,7 @@ Understanding this division — and its implications — is essential for writin
 
 ---
 
-## 8.1 Primitive Types
+## Primitive Types
 
 JavaScript has **7 primitive types**. Primitives are:
 - **Immutable** — the value itself cannot be changed (though a variable holding it can be reassigned)
@@ -35,7 +33,7 @@ JavaScript has **7 primitive types**. Primitives are:
 
 ---
 
-#### 1. Number
+#### Number
 
 JavaScript has only **one numeric type** — it handles both integers and floating-point numbers using the **IEEE 754 double-precision 64-bit floating-point format**.
 
@@ -88,7 +86,7 @@ Math.round((0.1 + 0.2) * 100) / 100  // 0.3 (number)
 
 ---
 
-#### 2. String
+#### String
 
 Represents **textual data** — a sequence of characters.
 
@@ -135,7 +133,7 @@ str = "H" + str.slice(1);   // "Hello"
 
 ---
 
-#### 3. Boolean
+#### Boolean
 
 Represents a **logical true or false** value.
 
@@ -158,7 +156,7 @@ true || false   // true
 
 ---
 
-#### 4. Undefined
+#### Undefined
 
 Represents the **absence of a value that hasn't been set yet** — the default state of uninitialized things.
 
@@ -183,7 +181,7 @@ console.log(noReturn());     // undefined — function has no return statement
 
 ---
 
-#### 5. Null
+#### Null
 
 Represents the **intentional absence of a value** — a deliberate "empty" assignment.
 
@@ -195,7 +193,7 @@ let user = null;    // Explicitly set to "no user yet"
 
 ---
 
-#### 6. Symbol (ES6)
+#### Symbol (ES6)
 
 Represents a **guaranteed unique identifier** — every Symbol is unique, even if created with the same description.
 
@@ -222,7 +220,7 @@ console.log(obj[MY_KEY]);         // "secret value" — accessible if you have t
 
 ---
 
-#### 7. BigInt (ES2020)
+#### BigInt (ES2020)
 
 Represents **integers of arbitrary precision** — for numbers beyond `Number.MAX_SAFE_INTEGER`.
 
@@ -261,7 +259,7 @@ typeof function(){}    // "function" (special case — functions are objects too
 
 ---
 
-## 8.2 Objects & Functions
+## Objects & Functions
 
 Everything that is **not a primitive** in JavaScript is an **object**.
 
@@ -412,7 +410,7 @@ document.getElementById("btn").addEventListener("click", function(event) {
 
 ---
 
-## 8.3 Strings & Unicode
+## Strings & Unicode
 
 ### UTF-16 Encoding
 
@@ -530,7 +528,7 @@ str.replaceAll("l", "L")     // "HeLLo, WorLd!"
 
 ---
 
-## 8.4 Non-Values: `undefined` vs. `null`
+## Non-Values: `undefined` vs. `null`
 
 These two values are among the most confusing aspects of JavaScript, partly because they seem to mean the same thing — but they represent subtly different concepts.
 
@@ -701,7 +699,14 @@ const city = user?.address?.city ?? "Unknown City";
 
 ---
 
-## Summary of Topic 8
+## Summary
+
+!!! takeaways "Remember"
+    - Primitives: `string`, `number`, `bigint`, `boolean`, `undefined`, `symbol`, `null`. Everything else is an object.
+    - `typeof null === 'object'` is a historic bug. Check `x === null` directly.
+    - `undefined` means "not set" (the system's default). `null` means "intentionally empty" (set by you).
+    - `??` falls back only for `null`/`undefined`, unlike `||`, which also replaces `0`, `''` and `false`.
+    - `a?.b?.c` returns `undefined` instead of throwing when part of the chain is missing.
 
 ```
 DATA TYPES, STRINGS & NON-VALUES
@@ -750,15 +755,6 @@ DATA TYPES, STRINGS & NON-VALUES
         ├── ?? (nullish coalescing): right side if left is null/undefined
         └── ?. (optional chaining): safe deep access, returns undefined
 ```
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Primitives: `string`, `number`, `bigint`, `boolean`, `undefined`, `symbol`, `null`. Everything else is an object.
-    - `typeof null === 'object'` is a historic bug. Check `x === null` directly.
-    - `undefined` means "not set" (the system's default). `null` means "intentionally empty" (set by you).
-    - `??` falls back only for `null`/`undefined`, unlike `||`, which also replaces `0`, `''` and `false`.
-    - `a?.b?.c` returns `undefined` instead of throwing when part of the chain is missing.
 
 ## Check yourself
 

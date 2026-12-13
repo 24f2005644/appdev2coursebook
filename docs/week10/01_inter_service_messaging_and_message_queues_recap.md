@@ -1,4 +1,4 @@
-# Topic 01: Inter-Service Messaging & Message Queues Recap
+# Inter-service messaging and message queues
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -12,7 +12,7 @@
 
 ---
 
-## 1. Context & Motivation: Why Inter-Service Messaging?
+## Context & Motivation: Why Inter-Service Messaging?
 
 In modern web applications, monolithic architectures are broken down into **microservices** or independent components (e.g., Frontend Web Server, Authentication Service, Background Workers, Email Notification Service, Database, and Media/Image Processing Service).
 
@@ -24,7 +24,7 @@ How these services talk to each other defines the **coupling**, **scalability**,
 
 ---
 
-## 2. Evolution of Service Communication Architecture
+## Evolution of Service Communication Architecture
 
 ### A. Point-to-Point Mesh (Direct Interconnection)
 
@@ -67,7 +67,7 @@ graph TD
 
 ---
 
-## 3. Core Characteristics of Traditional Message Queues
+## Core Characteristics of Traditional Message Queues
 
 Traditional message queues (typically implemented inside an internal private network or virtual private cloud) have distinct properties:
 
@@ -87,7 +87,7 @@ Traditional message queues (typically implemented inside an internal private net
 
 ---
 
-## 4. The Transition: What About Internet-Distributed Services?
+## The Transition: What About Internet-Distributed Services?
 
 Traditional message queues work smoothly within a **single organization's managed infrastructure**, but modern web ecosystems operate across the **public internet** between distinct, autonomous organizations:
 
@@ -113,17 +113,17 @@ graph TD
 
 ---
 
-## 5. Summary & Transition to Next Topic
-
-- **Internal / Microservice Messaging** $\rightarrow$ Solved efficiently with **Message Queues / Brokers** (RabbitMQ, Redis, Celery).
-- **Cross-Organization / Internet-Distributed Messaging** $\rightarrow$ Requires **Lightweight API Calls & Webhooks** using standard HTTP infrastructure.
-
-## Key takeaways
+## Summary
 
 !!! takeaways "Remember"
     - Inside one system, a broker (RabbitMQ, Redis) is ideal: it's trusted, low-latency and on a private network.
     - Across companies you can't share a broker. Firewalls, trust, protocols and ownership all get in the way.
     - So messaging over the internet falls back to plain HTTP, which leads to lightweight API calls and webhooks.
+
+### Transition to Next Topic
+
+- **Internal / Microservice Messaging** $\rightarrow$ Solved efficiently with **Message Queues / Brokers** (RabbitMQ, Redis, Celery).
+- **Cross-Organization / Internet-Distributed Messaging** $\rightarrow$ Requires **Lightweight API Calls & Webhooks** using standard HTTP infrastructure.
 
 ## Check yourself
 

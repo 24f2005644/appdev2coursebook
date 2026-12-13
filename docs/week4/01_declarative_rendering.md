@@ -1,4 +1,4 @@
-# 1. Declarative Rendering
+# Declarative rendering
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -11,12 +11,14 @@
 !!! prereq "Before you start"
     [Programming paradigms](../week3/02_programming_paradigms.md) (`UI = f(state)`) and [The DOM and interactivity](../week1/13_dom_and_interactivity.md).
 
-> **Module**: MAD II — Week 4 | **Topic**: Vue.js Fundamentals
-> **Subtopics**: 1.1 → 1.8
+!!! question "Start with a problem"
+    You show a list of courses with plain JavaScript. Every time a course is added, removed or renamed, you write code to find the right `<li>`, change its text, add or remove elements, and update the "3 courses" counter. Miss one step and the page shows something the data doesn't say.
+
+    What if you only described *what* the page should look like for the current data, and something else kept the DOM in sync? That is declarative rendering.
 
 ---
 
-## 1.1 Concept of Reactivity
+## Concept of Reactivity
 
 ### What is Reactivity?
 
@@ -60,7 +62,7 @@ When data changes → Vue detects it → re-renders only the affected parts of t
 
 ---
 
-## 1.2 Why Reactivity? (Motivation & State Changes)
+## Why Reactivity? (Motivation & State Changes)
 
 ### The Problem: UI State is Complex
 
@@ -95,7 +97,7 @@ All those UI elements are bound to `isLoggedIn`, `user.courses`, `user.theme` et
 
 ---
 
-## 1.3 Approaches to State & Rendering
+## Approaches to State & Rendering
 
 ### Approach 1: Traditional Server-Side Rendering (SSR)
 
@@ -135,7 +137,7 @@ $.ajax('/api/login', { success: function(user) {
 
 ---
 
-### Approach 3: Vue's Declarative Approach ✅
+### Approach 3: Vue's Declarative Approach
 
 - **Where state lives**: A centralized reactive `data` object on the Vue instance.
 - **How rendering works**: Template bindings are declared once. Vue's reactivity system tracks which template regions depend on which data. When data changes, only those regions re-render.
@@ -199,7 +201,7 @@ When `isLoggedIn` flips to `true`, Vue automatically updates every binding that 
 
 ---
 
-## 1.4 Vue Directives (`v-bind`, `v-model`, `v-on`)
+## Vue Directives (`v-bind`, `v-model`, `v-on`)
 
 Directives are **special HTML attributes prefixed with `v-`** that tell Vue to do something special with a DOM element. They are the bridge between your reactive data and the HTML template.
 
@@ -303,7 +305,7 @@ Listens to DOM events and executes a JavaScript method or expression when they f
 
 ---
 
-## 1.5 Class and Style Binding
+## Class and Style Binding
 
 Vue provides special handling for `:class` and `:style` bindings because manipulating an element's classes and inline styles is one of the most common UI patterns.
 
@@ -393,7 +395,7 @@ computed: {
 
 ---
 
-## 1.6 Conditional Rendering (`v-if` vs `v-show`)
+## Conditional Rendering (`v-if` vs `v-show`)
 
 Both control whether an element is visible, but they work very differently under the hood — and that difference matters for performance.
 
@@ -468,7 +470,7 @@ The element is **always rendered and stays in the DOM**. Only its CSS `display` 
 
 ---
 
-## 1.7 Looping & Iteration (`v-for`)
+## Looping & Iteration (`v-for`)
 
 `v-for` renders a list of elements by iterating over a JavaScript iterable. It's the Vue equivalent of a `for` loop in your template.
 
@@ -558,7 +560,7 @@ To render multiple elements per iteration without adding an extra wrapper elemen
 
 ---
 
-## 1.8 Loop Keys & Virtual DOM Diffing
+## Loop Keys & Virtual DOM Diffing
 
 This is one of the most important performance concepts in Vue. Understanding *why* `:key` exists requires understanding how Vue updates the DOM.
 
@@ -676,7 +678,16 @@ data() {
 
 ---
 
-## Quick Reference Summary
+## Summary
+
+!!! takeaways "Remember"
+    - You change **data**, and Vue updates the **DOM**. You never call `querySelector` to update the page.
+    - `:attr="expr"` binds an attribute to data. `@event="handler"` listens. `v-model` does both for form inputs.
+    - `v-if` adds and removes elements (lifecycle hooks run). `v-show` toggles `display: none` (cheap to flip often).
+    - Always give `v-for` items a **stable, unique** `:key` (an id, not the index).
+    - Vue renders through a virtual DOM and patches only what changed.
+
+### Quick reference
 
 | Concept | Directive / Feature | Key Point |
 |---|---|---|
@@ -690,15 +701,6 @@ data() {
 | CSS conditional | `v-show` | Toggles `display: none` |
 | List rendering | `v-for="item in list"` | Renders element per item |
 | Identity tracking | `:key="unique-id"` | Efficient Virtual DOM diffing |
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - You change **data**, and Vue updates the **DOM**. You never call `querySelector` to update the page.
-    - `:attr="expr"` binds an attribute to data. `@event="handler"` listens. `v-model` does both for form inputs.
-    - `v-if` adds and removes elements (lifecycle hooks run). `v-show` toggles `display: none` (cheap to flip often).
-    - Always give `v-for` items a **stable, unique** `:key` (an id, not the index).
-    - Vue renders through a virtual DOM and patches only what changed.
 
 ## Check yourself
 

@@ -1,4 +1,4 @@
-# 2. Form Validation
+# Form validation
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -10,7 +10,7 @@
 
 ---
 
-## 2.1 Fundamentals of Validation
+## Fundamentals of Validation
 
 ### What is Form Validation?
 Form validation is the process of **checking that user-submitted data meets required constraints** before it is processed or stored. It acts as a quality gate — ensuring data integrity at the point of entry.
@@ -51,7 +51,7 @@ This is one of the most important trade-offs in web development:
 
 ---
 
-## 2.2 Vue Reactivity & Form Handling
+## Vue Reactivity & Form Handling
 
 Vue's reactivity system makes form handling elegant — the UI and data are always in sync.
 
@@ -179,7 +179,7 @@ Other useful **event modifiers**:
 
 ---
 
-## 2.3 Custom & Advanced Validation
+## Custom & Advanced Validation
 
 ### Custom Validation Rules
 
@@ -381,6 +381,13 @@ export default {
 
 ## Summary
 
+!!! takeaways "Remember"
+    - Client-side validation = fast feedback. Server-side validation = actual protection. You need both.
+    - `v-model.trim`, `.number` and `.lazy` clean input as it's bound.
+    - Derive errors in `computed`, so they update automatically as the user types.
+    - Show an error only after the field is touched or the form is submitted, so users aren't scolded before they start.
+    - `novalidate` turns off the browser's own popups so your Vue messages are the only ones shown.
+
 ```
 Form Validation in Vue
 ├── Why validate?         → Data integrity, UX, security
@@ -391,15 +398,6 @@ Form Validation in Vue
 ├── novalidate            → Disables browser-native tooltips for full custom control
 └── Custom rules          → Regex, domain checks, cross-field (computed properties)
 ```
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Client-side validation = fast feedback. Server-side validation = actual protection. You need both.
-    - `v-model.trim`, `.number` and `.lazy` clean input as it's bound.
-    - Derive errors in `computed`, so they update automatically as the user types.
-    - Show an error only after the field is touched or the form is submitted, so users aren't scolded before they start.
-    - `novalidate` turns off the browser's own popups so your Vue messages are the only ones shown.
 
 ## Check yourself
 

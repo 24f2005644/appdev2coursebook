@@ -1,4 +1,4 @@
-# 3. Understanding State
+# Understanding state
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -9,7 +9,7 @@
 
 ---
 
-## 3.1 What is State?
+## What is State?
 
 > **State** is the collection of internal details of a system, stored in memory at a given point in time.
 
@@ -58,7 +58,7 @@ However, state also introduces **complexity**:
 
 ---
 
-## 3.2 Levels / Hierarchy of State
+## Levels / Hierarchy of State
 
 Not all state is created equal. State exists at different **scopes and lifetimes**, and understanding which level a piece of data belongs to helps you decide *where* and *how* to store and manage it.
 
@@ -78,7 +78,7 @@ There are three distinct levels, from broadest to most transient:
 
 ---
 
-### 3.2.1 System State
+### System State
 
 > **The complete, ground-truth data of the entire system — typically the backend database.**
 
@@ -106,7 +106,7 @@ There are three distinct levels, from broadest to most transient:
 
 ---
 
-### 3.2.2 Application State
+### Application State
 
 > **The subset of system data relevant to a specific user's current session or interaction.**
 
@@ -134,7 +134,7 @@ There are three distinct levels, from broadest to most transient:
 
 ---
 
-### 3.2.3 UI State (Ephemeral State)
+### UI State (Ephemeral State)
 
 > **Transient, short-lived state that describes the current visual/interactive condition of rendered components.**
 
@@ -178,6 +178,13 @@ Consider a **university course registration app** (like the IITM portal):
 
 ## Summary
 
+!!! takeaways "Remember"
+    - State = the data that determines what the app shows and how it behaves *right now*.
+    - **System state**: permanent, shared, server-owned (the database).
+    - **Application state**: shared across the frontend during a session (logged-in user, cart).
+    - **UI state**: local and short-lived (dropdown open, current input text).
+    - This maps directly to Vue later: UI state lives in a component's `data`, application state in Vuex, and system state in Flask + the database.
+
 | Level | Scope | Lifetime | Stored In | Example |
 |---|---|---|---|---|
 | **System State** | Entire system | Permanent | Backend DB | All products in catalogue |
@@ -190,15 +197,6 @@ Key takeaway:
 - **UI state** = the component's data for this moment.
 
 Managing state effectively means recognizing which level a piece of data belongs to — and choosing the right tool and location to store it.
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - State = the data that determines what the app shows and how it behaves *right now*.
-    - **System state**: permanent, shared, server-owned (the database).
-    - **Application state**: shared across the frontend during a session (logged-in user, cart).
-    - **UI state**: local and short-lived (dropdown open, current input text).
-    - This maps directly to Vue later: UI state lives in a component's `data`, application state in Vuex, and system state in Flask + the database.
 
 ## Check yourself
 

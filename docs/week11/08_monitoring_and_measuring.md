@@ -1,4 +1,4 @@
-# Monitoring and Measuring — Detailed Notes
+# Monitoring and measuring
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -8,12 +8,11 @@
     - Describe the ELK stack and Prometheus + Grafana.
     - Choose which metrics to watch and when to alert.
 
-> **Parent Topic:** Scaling
-> **Scope:** How to observe, measure, and understand what a production web application is doing in real time — server logs, metrics, and live monitoring stacks.
+This page covers how to observe, measure, and understand what a production web application is doing in real time — server logs, metrics, and live monitoring stacks.
 
 ---
 
-## 1. Why Monitoring Matters
+## Why Monitoring Matters
 
 > **"You cannot manage what you cannot measure."** — Peter Drucker
 
@@ -55,11 +54,11 @@ Modern observability is built on three pillars:
 
 ---
 
-## 2. Server Logs
+## Server Logs
 
 Logs are the **most fundamental** observability tool — every request and significant event is recorded as a line of text with a timestamp.
 
-### 2.1 Types of Server Logs
+### Types of Server Logs
 
 #### Access Log
 Records every HTTP request the server receives.
@@ -147,7 +146,7 @@ log_min_duration_statement = 1000  -- milliseconds
 
 ---
 
-### 2.2 Log Management Principles
+### Log Management Principles
 
 #### Centralized Logging
 In a multi-server environment, logs are spread across many machines. You need to **aggregate them into one place** for searching and analysis.
@@ -194,7 +193,7 @@ Write logs as **JSON** (or another machine-parseable format) rather than free-fo
 
 ---
 
-### 2.3 Analysing Logs with Command-Line Tools
+### Analysing Logs with Command-Line Tools
 
 For quick analysis without a full monitoring stack:
 
@@ -225,7 +224,7 @@ tail -f /var/log/nginx/access.log | grep --color=always -E '(50[0-9]|$)'
 
 ---
 
-## 3. Live Monitoring Tools
+## Live Monitoring Tools
 
 Logs tell you what happened. **Live monitoring tools** tell you what is happening **right now** — and alert you when something is wrong before you notice it manually.
 
@@ -240,13 +239,13 @@ These are often used **together** — ELK for logs, Prometheus/Grafana for metri
 
 ---
 
-## 4. ELK Stack
+## ELK Stack
 
 **ELK** stands for **Elasticsearch, Logstash, Kibana**. Together they form a complete pipeline for collecting, storing, searching, and visualizing log data.
 
 Modern versions include **Beats** (lightweight shippers) and are sometimes called the **Elastic Stack**.
 
-### 4.1 Architecture
+### Architecture
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -295,7 +294,7 @@ Modern versions include **Beats** (lightweight shippers) and are sometimes calle
 
 ---
 
-### 4.2 Elasticsearch
+### Elasticsearch
 
 **What it is:** A distributed, full-text search and analytics engine built on Apache Lucene.
 
@@ -332,7 +331,7 @@ status_code: 5* | stats count by request_path
 
 ---
 
-### 4.3 Logstash
+### Logstash
 
 **What it is:** A server-side data processing pipeline. It **ingests** data from many sources, **transforms** it, and **ships** it to a destination (usually Elasticsearch).
 
@@ -413,7 +412,7 @@ Common pattern: **Filebeat on every server → Logstash central server → Elast
 
 ---
 
-### 4.4 Kibana
+### Kibana
 
 **What it is:** A web-based UI for exploring and visualizing data in Elasticsearch.
 
@@ -458,11 +457,11 @@ Combine multiple visualizations into a real-time dashboard:
 
 ---
 
-## 5. Prometheus + Grafana
+## Prometheus + Grafana
 
 While ELK handles **logs** (events), Prometheus + Grafana handles **metrics** (numbers over time). They answer different questions and are highly complementary.
 
-### 5.1 Prometheus
+### Prometheus
 
 **What it is:** An open-source **time-series database and monitoring system**. It collects numeric metrics from your services and stores them efficiently for querying.
 
@@ -488,7 +487,7 @@ Prometheus Server:   Every 15 seconds, scrapes GET /metrics from all targets
 
 ---
 
-### 5.2 Prometheus Data Model
+### Prometheus Data Model
 
 All data in Prometheus is a **time series**: a sequence of `(timestamp, value)` pairs, identified by a **metric name** and **labels**.
 
@@ -527,7 +526,7 @@ Histogram stores:
 
 ---
 
-### 5.3 PromQL — Prometheus Query Language
+### PromQL — Prometheus Query Language
 
 Prometheus has its own powerful query language for slicing and aggregating metrics.
 
@@ -558,7 +557,7 @@ topk(5, sum by (endpoint) (rate(http_requests_total[5m])))
 
 ---
 
-### 5.4 Alertmanager
+### Alertmanager
 
 Prometheus includes **Alertmanager** — a rules engine that triggers notifications when metric thresholds are breached.
 
@@ -602,7 +601,7 @@ groups:
 
 ---
 
-### 5.5 Grafana
+### Grafana
 
 **What it is:** A multi-source data visualization and dashboarding platform. Grafana does not store data — it **queries** data sources (Prometheus, Elasticsearch, PostgreSQL, Loki, etc.) and visualizes them.
 
@@ -652,7 +651,7 @@ groups:
 
 ---
 
-### 5.6 What to Monitor — Key Metrics
+### What to Monitor — Key Metrics
 
 #### The "Four Golden Signals" (Google SRE Book)
 
@@ -703,7 +702,7 @@ node_filesystem_avail_bytes  — disk space remaining
 
 ---
 
-## 6. Full Monitoring Stack — Putting It Together
+## Full Monitoring Stack — Putting It Together
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
@@ -737,28 +736,20 @@ node_filesystem_avail_bytes  — disk space remaining
 
 ---
 
-## 7. Key Takeaways
-
-- **Observability has three pillars:** Logs (what happened), Metrics (how much/how fast), Traces (how a request travelled). A mature system uses all three.
-- **Server logs** are the most fundamental tool — access logs, error logs, application logs, and slow query logs each reveal different problems.
-- **Structured logging** (JSON) makes logs machine-searchable and dramatically more useful in an ELK stack.
-- **Log rotation** is essential to prevent disk exhaustion — configure it on every server.
-- **ELK Stack** = collect logs (Filebeat/Logstash) → index them (Elasticsearch) → visualize and search (Kibana). Ideal for log aggregation and search.
-- **Prometheus** uses a pull model — it scrapes a `/metrics` endpoint from services. Stores numeric time-series data.
-- **The 4 metric types** in Prometheus: Counter (total counts), Gauge (current values), Histogram (distributions), Summary (pre-calculated quantiles).
-- **The Four Golden Signals** (Google SRE): Latency, Traffic, Errors, Saturation — monitor all four for every critical service.
-- **Grafana** visualizes data from any source (Prometheus, Elasticsearch, PostgreSQL) in unified dashboards with alerting.
-- **Alertmanager** routes alerts to Slack/PagerDuty/email when thresholds are breached — essential for on-call response.
-- Monitor at **every layer**: web server, app server, database, and system resources — the bottleneck can be anywhere.
-
-## Key takeaways
+## Summary
 
 !!! takeaways "Remember"
-    - **Logs**: what happened (events). **Metrics**: how much and how often (numbers over time). **Traces**: where the time went in one request.
-    - Log in a structured way (JSON), with levels, and never log passwords or tokens.
-    - ELK = Elasticsearch (store and search) + Logstash (collect and process) + Kibana (dashboards).
-    - Prometheus pulls metrics and evaluates alert rules. Grafana visualises them.
-    - Watch latency (p95/p99, not only the average), error rate, traffic and saturation.
+    - **Observability has three pillars:** Logs (what happened), Metrics (how much/how fast), Traces (how a request travelled). A mature system uses all three.
+    - **Server logs** are the most fundamental tool — access logs, error logs, application logs, and slow query logs each reveal different problems.
+    - **Structured logging** (JSON) makes logs machine-searchable and dramatically more useful in an ELK stack.
+    - **Log rotation** is essential to prevent disk exhaustion — configure it on every server.
+    - **ELK Stack** = collect logs (Filebeat/Logstash) → index them (Elasticsearch) → visualize and search (Kibana). Ideal for log aggregation and search.
+    - **Prometheus** uses a pull model — it scrapes a `/metrics` endpoint from services. Stores numeric time-series data.
+    - **The 4 metric types** in Prometheus: Counter (total counts), Gauge (current values), Histogram (distributions), Summary (pre-calculated quantiles).
+    - **The Four Golden Signals** (Google SRE): Latency, Traffic, Errors, Saturation — monitor all four for every critical service.
+    - **Grafana** visualizes data from any source (Prometheus, Elasticsearch, PostgreSQL) in unified dashboards with alerting.
+    - **Alertmanager** routes alerts to Slack/PagerDuty/email when thresholds are breached — essential for on-call response.
+    - Monitor at **every layer**: web server, app server, database, and system resources — the bottleneck can be anywhere.
 
 ## Check yourself
 

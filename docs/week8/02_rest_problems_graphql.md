@@ -1,4 +1,4 @@
-# Topic 2: Problems with REST & The Rise of GraphQL
+# Problems with REST and GraphQL
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -13,7 +13,7 @@
 
 ---
 
-## 2.1 Limitations and Friction Points in REST
+## Limitations and Friction Points in REST
 
 ### REST as a Style, Not a Spec
 
@@ -136,7 +136,7 @@ These require either custom endpoints, complex query strings, or multiple reques
 
 ---
 
-## 2.2 Motivation Behind GraphQL
+## Motivation Behind GraphQL
 
 GraphQL was developed internally at **Facebook (Meta) around 2012** and open-sourced in **2015**. The team was rebuilding the Facebook mobile app and ran directly into REST's limitations at scale.
 
@@ -185,7 +185,7 @@ This is the same shift as:
 
 ---
 
-## 2.3 Architecture & Fundamentals of GraphQL
+## Architecture & Fundamentals of GraphQL
 
 ### GraphQL as a Specification, Not an Implementation
 
@@ -263,7 +263,7 @@ Each field in the schema can have its own resolver — which can call a database
 
 ---
 
-## 2.4 Type System & Schema Relations
+## Type System & Schema Relations
 
 ### Strongly Typed Schema
 
@@ -373,7 +373,7 @@ This means the client can traverse relationships in a single query:
 
 ---
 
-## 2.5 Versionless API Evolution
+## Versionless API Evolution
 
 ### The REST Versioning Problem
 
@@ -430,7 +430,7 @@ This means **no `/v2`, no `/v3`** — the schema evolves continuously while main
 
 ---
 
-## 2.6 Modifying Data with Mutations
+## Modifying Data with Mutations
 
 In GraphQL, **queries** are read operations, while **mutations** are write operations (Create, Update, Delete).
 
@@ -506,7 +506,7 @@ GraphQL enforces this: **multiple mutations in one request execute sequentially*
 
 ---
 
-## 2.7 Tooling & Ecosystem
+## Tooling & Ecosystem
 
 ### Apollo Server
 
@@ -583,7 +583,7 @@ Because the schema is introspectable, these tools provide **autocomplete and inl
 
 ---
 
-## 2.8 Server Complexity & Trade-off Analysis
+## Server Complexity & Trade-off Analysis
 
 GraphQL is not a silver bullet. It shifts complexity from the client to the server.
 
@@ -663,7 +663,7 @@ GraphQL servers should implement:
 | **Introspection/Docs** | OpenAPI/Swagger (external) | Built-in, self-documenting |
 | **Mobile performance** | Can be poor (chatty, over-fetch) | Excellent (precise queries, minimal data) |
 
-## Key takeaways
+## Summary
 
 !!! takeaways "Remember"
     - **Over-fetching**: getting fields you don't need. **Under-fetching**: needing several requests to build one screen.

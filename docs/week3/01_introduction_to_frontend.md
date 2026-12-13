@@ -1,4 +1,4 @@
-# 1. Introduction to Frontend
+# Introduction to frontend development
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -10,7 +10,7 @@
 
 ---
 
-## 1.1 What is Frontend?
+## What is Frontend?
 
 The **frontend** is the user-facing layer of a web application — everything the user **sees**, **touches**, and **interacts with** directly in their browser.
 
@@ -27,7 +27,7 @@ A well-built frontend bridges the gap between raw backend data and a human-reada
 
 ---
 
-## 1.2 Core Architectural Requirements
+## Core Architectural Requirements
 
 The frontend operates under a set of design constraints that define its role in the broader system:
 
@@ -54,7 +54,7 @@ The frontend operates under a set of design constraints that define its role in 
 
 ---
 
-## 1.3 Desirable Frontend Qualities
+## Desirable Frontend Qualities
 
 Beyond the hard requirements, a good frontend strives for these qualities:
 
@@ -79,6 +79,12 @@ Beyond the hard requirements, a good frontend strives for these qualities:
 
 ## Summary
 
+!!! takeaways "Remember"
+    - The frontend presents data and captures user intent. The backend decides and stores.
+    - Anything in the browser can be read and modified by the user, so never rely on it for security or persistence.
+    - Responsive = fast feedback (low latency). Adaptive = works on any screen size or device.
+    - Good frontends hide network delays with loading states and optimistic updates.
+
 | Requirement | Core Idea |
 |---|---|
 | No complex logic | Frontend = presentation layer only |
@@ -89,14 +95,6 @@ Beyond the hard requirements, a good frontend strives for these qualities:
 | Adaptive | Works on all screen sizes/devices |
 
 The frontend is not just "making things look pretty" — it's a carefully constrained engineering layer that must be **fast**, **secure** (by deferring logic), **flexible** (across devices), and **pleasant** (for the user).
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - The frontend presents data and captures user intent. The backend decides and stores.
-    - Anything in the browser can be read and modified by the user, so never rely on it for security or persistence.
-    - Responsive = fast feedback (low latency). Adaptive = works on any screen size or device.
-    - Good frontends hide network delays with loading states and optimistic updates.
 
 ## Check yourself
 

@@ -1,4 +1,4 @@
-# Topic 5: Asynchronous Tasks with Celery
+# Celery
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -13,7 +13,7 @@
 
 ---
 
-## 5.1 Celery Core Architecture
+## Celery Core Architecture
 
 ### What is Celery?
 
@@ -35,23 +35,12 @@ Celery itself is the **orchestration layer** — it does NOT implement the messa
 
 Celery always involves **three distinct components** working together:
 
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                         CELERY SYSTEM                                   │
-│                                                                         │
-│   ┌──────────────┐    enqueue    ┌───────────────┐    dequeue          │
-│   │  Application │ ────────────► │ Message Broker│ ───────────►        │
-│   │  (Flask/     │               │ (RabbitMQ /   │             │       │
-│   │   Django)    │               │  Redis)       │             ▼       │
-│   │              │               └───────────────┘      ┌───────────┐  │
-│   │  task.delay()│                                       │  Celery   │  │
-│   │              │                                       │  Worker   │  │
-│   │  result.get()│◄────────────────────────────────────  │  (process)│  │
-│   └──────────────┘    read result   ┌───────────────┐   └─────┬─────┘  │
-│                                     │ Result Backend│◄────────┘        │
-│                                     │ (Redis / DB)  │  store result    │
-│                                     └───────────────┘                  │
-└─────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    A["Application (Flask)<br/><small>task.delay(...)</small>"] -- "1 · enqueue" --> B[["Message broker<br/><small>Redis / RabbitMQ</small>"]]
+    B -- "2 · dequeue" --> W["Celery worker<br/><small>separate process</small>"]
+    W -- "3 · store result" --> R[("Result backend<br/><small>Redis / DB</small>")]
+    R -- "4 · result.get() / AsyncResult" --> A
 ```
 
 | Component | Role | Common Implementations |
@@ -268,7 +257,7 @@ celery -A tasks worker --loglevel=info --pool=gevent --concurrency=100
 
 ---
 
-## 5.2 Operational Considerations & Challenges
+## Operational Considerations & Challenges
 
 ### Challenge 1: Multiple Moving Parts
 
@@ -521,7 +510,16 @@ celery -A tasks beat --loglevel=info
 
 ---
 
-## Summary: Full Celery Stack Mental Model
+## Summary
+
+!!! takeaways "Remember"
+    - `task.delay(args)` puts a message on the broker and returns an `AsyncResult` immediately.
+    - Run at least three processes: the Flask app, `celery -A app.celery worker`, and Redis. Add `celery beat` for scheduled jobs.
+    - Pass **ids**, not ORM objects, to tasks. Arguments must be serialisable, and the worker should load fresh data.
+    - A task needs Flask's app context to use the database or the mail extension.
+    - More moving parts means more to deploy and monitor. Tools such as Flower help.
+
+### Full Celery Stack Mental Model
 
 ```
 User Action (HTTP Request)
@@ -555,15 +553,6 @@ User polls /status/<task_id>
 ```
 
 **Key takeaway:** Celery lets you write background tasks as ordinary Python functions, handles all the complexity of message serialization, broker communication, worker coordination, failure handling, and result storage — so your application code stays clean and focused on business logic.
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - `task.delay(args)` puts a message on the broker and returns an `AsyncResult` immediately.
-    - Run at least three processes: the Flask app, `celery -A app.celery worker`, and Redis. Add `celery beat` for scheduled jobs.
-    - Pass **ids**, not ORM objects, to tasks. Arguments must be serialisable, and the worker should load fresh data.
-    - A task needs Flask's app context to use the database or the mail extension.
-    - More moving parts means more to deploy and monitor. Tools such as Flower help.
 
 ## Check yourself
 

@@ -33,10 +33,10 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 | 5 | [Webhook implementation, debugging, and security](05_webhook_implementation_debugging_security.md) | ~12 min |
 | 6 | [Client-side updates and push to client](06_client_side_updates_and_push_to_client.md) | ~7 min |
 | 7 | [Polling and long polling](07_client_update_strategies_polling_and_long_polling.md) | ~12 min |
-| 8 | [Server-Sent Events](08_server_sent_events_sse.md) | ~14 min |
+| 8 | [Server-Sent Events](08_server_sent_events_sse.md) | ~13 min |
 | 9 | [Push notifications and modern push protocols](09_push_notifications_and_modern_push_protocols.md) | ~14 min |
 
-**Total: about 89 minutes** of reading, plus time to try the examples.
+**Total: about 88 minutes** of core reading, plus time to try the examples.
 
 ## Revision sheet
 

@@ -55,16 +55,16 @@ Prop
 :   A value a parent passes *down* into a child component. The child must treat it as read-only. See [Vue components](../week4/03_vue_components.md).
 
 Reactivity
-:   Vue automatically re-rendering the parts of the page that depend on a piece of data when that data changes. See [Reactivity under the hood](../week4/04_reactivity_under_the_hood.md).
+:   Vue automatically re-rendering the parts of the page that depend on a piece of data when that data changes. See [Reactivity under the hood](../week4/05_reactivity_under_the_hood.md).
 
 SFC (Single File Component)
 :   A `.vue` file holding a component's `<template>`, `<script>` and `<style>` together. It needs a build tool such as Vue CLI. See [Single File Components](../week6/03_sfc_components.md).
 
 Slot
-:   A placeholder inside a component that the parent fills with its own content. See [Vue components](../week4/03_vue_components.md#34-component-slots).
+:   A placeholder inside a component that the parent fills with its own content. See [Vue components](../week4/04_templates_render_functions_and_slots.md#component-slots).
 
 SPA (Single-Page Application)
-:   An app that loads one HTML page and then swaps views with JavaScript, without full page reloads. See [Single-page application architecture](../week7/03_spa_modern_web_architecture.md).
+:   An app that loads one HTML page and then swaps views with JavaScript, without full page reloads. See [Single-page application architecture](../week7/04_spa_modern_web_architecture.md).
 
 State
 :   All the data that describes what your app looks like right now: who is logged in, what is in the cart, which tab is open. See [Understanding state](../week3/03_understanding_state.md).
@@ -73,10 +73,10 @@ Virtual DOM
 :   A lightweight JavaScript copy of the DOM. Vue compares the old and new copies and updates only what changed in the real DOM. See [Declarative rendering](../week4/01_declarative_rendering.md).
 
 Vue Router
-:   Vue's official library for mapping URLs to components in an SPA. The course uses Vue Router 3. See [Vue Router](../week7/02_vue_router.md).
+:   Vue's official library for mapping URLs to components in an SPA. The course uses Vue Router 3. See [Vue Router](../week7/03_vue_router.md).
 
 Vuex
-:   Vue 2's official store for state shared by many components. It has **state**, **getters**, **mutations** (synchronous changes) and **actions** (async work that commits mutations). See [State management](../week7/01_state_management.md).
+:   Vue 2's official store for state shared by many components. It has **state**, **getters**, **mutations** (synchronous changes) and **actions** (async work that commits mutations). See [Vuex](../week7/02_vuex.md).
 
 ## APIs and backends
 
@@ -93,7 +93,7 @@ JAMstack
 :   JavaScript + APIs + Markup: prebuilt static pages served from a CDN, with dynamic parts loaded through APIs. See [JAMstack architecture](../week8/04_jamstack_architecture.md).
 
 JWT (JSON Web Token)
-:   A signed token the server gives after login. The client sends it in the `Authorization: Bearer ...` header with each request. See [Vue and Flask integration](../week8/05_vue_flask_integration.md#53-authentication-session-handling).
+:   A signed token the server gives after login. The client sends it in the `Authorization: Bearer ...` header with each request. See [Vue and Flask integration](../week8/06_authentication.md#authentication-session-handling).
 
 REST
 :   An API style built around resources (URLs) and HTTP methods (`GET`, `POST`, `PUT`, `DELETE`), with each request carrying everything needed (stateless). See [Web API design with REST](../week8/01_web_api_design_rest.md).
@@ -136,7 +136,7 @@ WSGI / ASGI
 ## Performance and scaling
 
 Cache
-:   A fast store of previously computed results, so they don't have to be computed again. The hard part is **invalidation**: knowing when a cached value is stale. See [Caching](../week11/09_caching.md).
+:   A fast store of previously computed results, so they don't have to be computed again. The hard part is **invalidation**: knowing when a cached value is stale. See [Caching](../week11/09_caching.md) and [Caching in Flask](../week11/10_flask_caching.md).
 
 CDN (Content Delivery Network)
 :   Servers around the world that keep copies of your static files close to users. See [Scaling](../week11/05_scaling.md).
@@ -154,7 +154,7 @@ Reverse proxy
 :   A server (such as Nginx) that sits in front of your app servers and handles caching, SSL and routing. See [Components of an application](../week11/06_components_of_an_app.md).
 
 TTL (Time To Live)
-:   How long a cached value is kept before it expires. See [Caching](../week11/09_caching.md).
+:   How long a cached value is kept before it expires. See [Caching](../week11/09_caching.md) and [Caching in Flask](../week11/10_flask_caching.md).
 
 ## Security and privacy
 

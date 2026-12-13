@@ -1,4 +1,4 @@
-# Topic 3: Course Trajectory — Moving Forward
+# Course trajectory
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -7,7 +7,9 @@
     - Explain why the course moves from server-rendered pages to JavaScript frontends.
     - Recognise the later topics: asynchronous tasks, SPAs/PWAs, performance, and alternatives to REST.
 
-> **MAD-II Week 1 | Detailed Notes**
+
+!!! note "Optional background"
+    This page is an overview of where the course is going. Skim it once; nothing later depends on the details.
 
 ---
 
@@ -22,7 +24,7 @@ Think of MAD-I as learning to build a car, and MAD-II as learning to tune its en
 
 ---
 
-## 3.1 Advanced Frontend Development
+## Advanced Frontend Development
 
 ### In-Depth JavaScript Fundamentals & Ecosystem
 
@@ -179,7 +181,7 @@ With Vue (reactive):
 
 ---
 
-## 3.2 Additional Core Topics
+## Additional Core Topics
 
 ### Asynchronous Messaging & Background Task Processing
 
@@ -406,7 +408,12 @@ WebSocket:  Client ◄───────────────────�
 
 ---
 
-## Summary of Topic 3
+## Summary
+
+!!! takeaways "Remember"
+    - MAD2 = JavaScript in depth → Vue (Vue 2 in this course) → connecting Vue to Flask APIs → background jobs, messaging, performance and security.
+    - The JAMstack idea (JavaScript + APIs + Markup) underpins the move from Jinja2 pages to API-driven frontends.
+    - Background tasks (Celery + Redis) keep slow work such as emails and reports out of the request–response cycle.
 
 ```
 MAD-II TRAJECTORY
@@ -437,13 +444,6 @@ MAD-II TRAJECTORY
             ├── gRPC: High-performance binary protocol for microservices
             └── WebSockets: Real-time bi-directional persistent connections
 ```
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - MAD2 = JavaScript in depth → Vue (Vue 2 in this course) → connecting Vue to Flask APIs → background jobs, messaging, performance and security.
-    - The JAMstack idea (JavaScript + APIs + Markup) underpins the move from Jinja2 pages to API-driven frontends.
-    - Background tasks (Celery + Redis) keep slow work such as emails and reports out of the request–response cycle.
 
 ## Check yourself
 

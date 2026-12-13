@@ -1,4 +1,4 @@
-# Topic 11: Control Flow Constructs
+# Control-flow constructs
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -7,8 +7,6 @@
     - Use `switch` correctly, including `break` and strict matching.
     - Pick the right loop and use `break`/`continue`.
     - Explain why long synchronous loops freeze the browser.
-
-> **MAD-II Week 1 | Detailed Notes**
 
 ---
 
@@ -39,7 +37,7 @@ flowchart TD
 
 ---
 
-## 11.1 Conditional Branching
+## Conditional Branching
 
 ### The `if`, `else if`, `else` Ladder
 
@@ -217,7 +215,7 @@ const grade = score >= 90 ? "A"
 
 ---
 
-## 11.2 Multi-Way Branching: `switch ... case`
+## Multi-Way Branching: `switch ... case`
 
 When a single variable or expression must be evaluated against numerous discrete constant values, a `switch` statement provides a structured alternative to a long chain of `else if` statements.
 
@@ -378,13 +376,13 @@ This pattern is declarative, easier to extend dynamically, and avoids switch-sco
 
 ---
 
-## 11.3 Iteration & Loops
+## Iteration & Loops
 
 Loops repeat a block of statements until a termination condition evaluates to `false`.
 
 ---
 
-### 1. The Classic `for` Loop
+### The Classic `for` Loop
 
 The classic `for` loop contains three optional expressions separated by semicolons:
 ```javascript
@@ -412,7 +410,7 @@ for (let i = 0; i < 5; i++) {
 
 ---
 
-### 2. The `while` Loop
+### The `while` Loop
 
 A `while` loop evaluates its condition **before** executing the loop body. If the condition begins as `false`, the body **never executes**:
 
@@ -430,7 +428,7 @@ Use `while` loops when the number of iterations cannot be known ahead of time (e
 
 ---
 
-### 3. The `do ... while` Loop
+### The `do ... while` Loop
 
 A `do ... while` loop evaluates its condition **after** executing the body. Therefore, the body is **guaranteed to run at least once**, regardless of the condition:
 
@@ -451,7 +449,7 @@ do {
 
 ### Loop Control Keywords: `break` and `continue`
 
-#### 1. `break`
+#### `break`
 Immediately terminates the innermost loop and transfers execution to the statement immediately following the loop:
 
 ```javascript
@@ -465,7 +463,7 @@ for (let i = 1; i <= 10; i++) {
 // Outputs: 1, 2, 3, 4, 5, "Terminating loop at 6."
 ```
 
-#### 2. `continue`
+#### `continue`
 Terminates execution of statements in the **current iteration** only, skipping directly to the next loop evaluation (increment in `for`, condition in `while`):
 
 ```javascript
@@ -498,7 +496,7 @@ outerLoop: for (let row = 0; row < 3; row++) {
 
 ---
 
-## 11.4 Browser Performance & The Single-Thread Hazard
+## Browser Performance & The Single-Thread Hazard
 
 Unlike multi-threaded server environments, JavaScript in the browser runs on a **single main execution thread**. 
 
@@ -529,7 +527,15 @@ If a loop never terminates, or takes seconds to process a massive dataset:
 
 ---
 
-## Summary & Best Practices Checklist
+## Summary
+
+!!! takeaways "Remember"
+    - Guard clauses (return early) flatten nested `if`s.
+    - `switch` compares with `===`, and cases fall through unless you `break`.
+    - An object lookup table (`const map = { a: fn1, b: fn2 }`) is often cleaner than a long `switch`.
+    - JavaScript runs on the UI thread. A heavy loop blocks rendering and clicks until it finishes.
+
+### Best Practices Checklist
 
 | Construct | Best Suited For | Key Watch-Out |
 | :--- | :--- | :--- |
@@ -541,14 +547,6 @@ If a loop never terminates, or takes seconds to process a massive dataset:
 | `while` | Indeterminate loops where condition is checked first | Ensure condition variable updates to prevent infinite loops. |
 | `do ... while` | Scenarios where body must execute at least once | Remember body runs before condition check. |
 | **Object Lookup** | Replacing large `switch` blocks with dictionary mapping | Highly scalable, clean, and declarative alternative to `switch`. |
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Guard clauses (return early) flatten nested `if`s.
-    - `switch` compares with `===`, and cases fall through unless you `break`.
-    - An object lookup table (`const map = { a: fn1, b: fn2 }`) is often cleaner than a long `switch`.
-    - JavaScript runs on the UI thread. A heavy loop blocks rendering and clicks until it finishes.
 
 ## Check yourself
 

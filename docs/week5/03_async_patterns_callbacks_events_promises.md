@@ -1,4 +1,4 @@
-# 3. Asynchronous Patterns: Callbacks, Events & Promises
+# Callbacks, events, and promises
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -13,7 +13,7 @@
 
 ---
 
-## 3.1 Callbacks & Higher-Order Functions
+## Callbacks & Higher-Order Functions
 
 ### The Problem With Synchronous / Blocking Functions
 
@@ -129,7 +129,7 @@ Problems with this pattern:
 
 ---
 
-## 3.2 Event-Driven Asynchrony
+## Event-Driven Asynchrony
 
 ### The Event-Driven Model
 
@@ -212,7 +212,7 @@ methods: {
 
 ---
 
-## 3.3 Promises
+## Promises
 
 ### What is a Promise?
 
@@ -420,7 +420,7 @@ Both timers start at `t=0` because both Promises are constructed before `await` 
 
 ---
 
-## 3.4 Promise Combinators: Running Multiple Promises Together
+## Promise Combinators: Running Multiple Promises Together
 
 So far we've awaited Promises **sequentially** (one after another). But sometimes we need to run multiple async operations **concurrently** and coordinate their results. JavaScript provides four static `Promise` methods for this:
 
@@ -555,6 +555,13 @@ Each result object has the shape:
 
 ## Summary
 
+!!! takeaways "Remember"
+    - Callbacks work, but nesting them (the "pyramid of doom") makes error handling and ordering hard.
+    - A promise settles once (fulfilled or rejected) and its callbacks always run asynchronously.
+    - `.then` returns a new promise, which is what makes flat chains possible. Return values inside `.then` to pass them along.
+    - Independent requests: `await Promise.all([a(), b()])` runs them in parallel. Sequential `await`s are slower.
+    - `Promise.all` fails fast on the first rejection. `allSettled` waits for everything and reports each result.
+
 ```
 Topic 3: Asynchronous Patterns — Callbacks, Events & Promises
 │
@@ -583,15 +590,6 @@ Topic 3: Asynchronous Patterns — Callbacks, Events & Promises
       ├── Promise.allSettled() ──► Always resolves; reports each outcome individually
       └── Promise.any()        ──► First to FULFILL wins; ignores rejections unless all fail
 ```
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Callbacks work, but nesting them (the "pyramid of doom") makes error handling and ordering hard.
-    - A promise settles once (fulfilled or rejected) and its callbacks always run asynchronously.
-    - `.then` returns a new promise, which is what makes flat chains possible. Return values inside `.then` to pass them along.
-    - Independent requests: `await Promise.all([a(), b()])` runs them in parallel. Sequential `await`s are slower.
-    - `Promise.all` fails fast on the first rejection. `allSettled` waits for everything and reports each result.
 
 ## Check yourself
 

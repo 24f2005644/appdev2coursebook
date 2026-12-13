@@ -1,4 +1,4 @@
-# Topic 04: Webhooks vs. Alternative Architectures
+# Webhooks and alternative architectures
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -22,7 +22,7 @@ Webhooks are not the only mechanism for real-time data delivery between systems.
 
 ---
 
-## 1. Webhooks vs. WebSockets
+## Webhooks vs. WebSockets
 
 ### What Are WebSockets?
 WebSockets provide a **persistent, full-duplex, bidirectional communication channel** between a client and a server over a single long-lived TCP connection.
@@ -83,7 +83,7 @@ Browser ──── "Got it, thanks" ────────► Server     ←
 
 ---
 
-## 2. Webhooks vs. Pub/Sub Systems
+## Webhooks vs. Pub/Sub Systems
 
 ### What Is Pub/Sub?
 **Publish/Subscribe** is a messaging pattern mediated by a **central broker**:
@@ -138,7 +138,7 @@ Publisher ──── publish("push-event", payload) ──► [ Broker / Topic
 
 ---
 
-## 3. Webhooks vs. Polling
+## Webhooks vs. Polling
 
 ### What Is Polling?
 **Polling** is the client-initiated pattern of periodically sending requests to a server to check whether new data or a status change is available.
@@ -199,7 +199,7 @@ Server ──── POST /your-callback ──► Client   ["completed!"]    (t=
 
 ---
 
-## 4. Webhooks vs. Traditional REST APIs
+## Webhooks vs. Traditional REST APIs
 
 ### What Is a Traditional REST API?
 A REST API is a request-response interface where a **client actively queries** a server to **retrieve data or trigger an action**. The client controls *when* to ask and *what* to ask for.
@@ -231,7 +231,7 @@ Your App ◄─── { "amount": 5000, "currency": "usd", "customer": {...} } �
 
 ---
 
-## 5. Master Comparison Table
+## Master Comparison Table
 
 | Criterion | Webhooks | WebSockets | Pub/Sub | Polling | REST API |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -248,7 +248,14 @@ Your App ◄─── { "amount": 5000, "currency": "usd", "customer": {...} } �
 
 ---
 
-## 6. Summary
+## Summary
+
+!!! takeaways "Remember"
+    - **Webhook**: server → server, event-driven, one-off HTTP POSTs.
+    - **WebSocket**: a persistent two-way connection, usually browser ↔ server, for real-time interaction.
+    - **Pub/sub**: broker-based fan-out *inside* your system.
+    - **Polling**: simple, but wasteful and delayed. Fine when changes are rare and delays are acceptable.
+    - REST and webhooks work together: the webhook says "something changed", and you call REST to fetch the details.
 
 - **Use webhooks** when you need real-time, server-initiated, cross-organization event notifications over standard HTTP — and when you can expose a public endpoint.
 - **Use WebSockets** when you need persistent, bidirectional, low-latency communication (e.g., chat, live collaboration, gaming).
@@ -257,15 +264,6 @@ Your App ◄─── { "amount": 5000, "currency": "usd", "customer": {...} } �
 - **REST APIs** complement webhooks — webhooks alert, REST APIs retrieve the full details.
 
 > **Next up:** How do you actually set up, debug, and secure a webhook integration? → Topic 5: Webhook Implementation, Debugging & Security.
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - **Webhook**: server → server, event-driven, one-off HTTP POSTs.
-    - **WebSocket**: a persistent two-way connection, usually browser ↔ server, for real-time interaction.
-    - **Pub/sub**: broker-based fan-out *inside* your system.
-    - **Polling**: simple, but wasteful and delayed. Fine when changes are rare and delays are acceptable.
-    - REST and webhooks work together: the webhook says "something changed", and you call REST to fetch the details.
 
 ## Check yourself
 

@@ -71,8 +71,11 @@ Other building blocks (styled in `docs/stylesheets/learning.css`):
 | ``` ``` { .html .runnable title="demo.html" } ``` | A complete HTML page; adds **▶ Run** and **Open in new tab** buttons (`docs/javascripts/playground.js`) |
 | `!!! objectives "What you'll learn"` | Top of each topic page |
 | `!!! prereq "Before you start"` | Links to pages to read first |
+| `!!! question "Start with a problem"` | A concrete problem that opens a core page, before any definitions |
+| `!!! note "Optional background"` | Marks a page students can skip on a first pass (also listed in `OPTIONAL` when rebuilding week overviews) |
+| `## Worked example: ...` | Runnable code with its real output (backend pages use Flask's test client) and a "What to notice" tip |
 | `!!! mistake "Common mistake: ..."` | A frequent student error and its fix |
-| `!!! takeaways "Remember"` | Key points at the end of a page (also collected into the week's revision sheet) |
+| `## Summary` + `!!! takeaways "Remember"` | The single closing section of each page; the box is collected into the week's revision sheet |
 | `!!! quiz "Question 1"` + nested `??? success "Show answer"` | Self-check questions |
 
 Name topic files `NN_topic_name.md` (two-digit number). If you rename a published page, add a redirect under `plugins → redirects` in `mkdocs.yml`.

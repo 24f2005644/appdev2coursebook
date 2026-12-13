@@ -1,4 +1,4 @@
-# Topic 05: Webhook Implementation, Debugging & Security
+# Webhook implementation, debugging, and security
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -12,7 +12,7 @@
 
 ---
 
-## 1. Consuming Webhooks — Setting Up a Receiver
+## Consuming Webhooks — Setting Up a Receiver
 
 ### What Does "Consuming a Webhook" Mean?
 To *consume* a webhook means your application **acts as the receiver** — you set up an HTTP endpoint that an external service will call whenever a subscribed event occurs.
@@ -132,7 +132,7 @@ def github_webhook():
 
 ---
 
-## 2. Debugging Webhook Integrations
+## Debugging Webhook Integrations
 
 Webhooks introduce a unique debugging challenge: **you don't initiate the request** — an external service does. Standard browser-based debugging doesn't apply. Three key tools address this:
 
@@ -248,7 +248,7 @@ Connections:        ttl=0, opn=0, rt1=0.00, rt5=0.00, p50=0.00, p90=0.00
 
 ---
 
-## 3. Securing Webhooks
+## Securing Webhooks
 
 Since your webhook endpoint is a **public HTTPS URL**, anyone on the internet can POST to it. Without security, a malicious actor could:
 - Send fake events to trigger unintended actions in your app
@@ -362,7 +362,14 @@ def github_webhook():
 
 ---
 
-## 4. Summary
+## Summary
+
+!!! takeaways "Remember"
+    - Use **ngrok** to expose `localhost:5000` to the internet while developing.
+    - Anyone can POST to your URL, so **verify the sender**.
+    - HMAC: the provider signs the raw body with a shared secret. You recompute the signature and compare with `hmac.compare_digest`.
+    - Verify against the **raw** request bytes, not re-serialised JSON, and reject old timestamps to stop replays.
+    - IP allow-lists are fragile, because providers change IP ranges.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
@@ -388,15 +395,6 @@ def github_webhook():
 ```
 
 > **Next up:** Shifting from Server-to-Server to Server-to-Client — how do we push updates to browsers? → Topic 6: Client-Side Updates & Push to Client.
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Use **ngrok** to expose `localhost:5000` to the internet while developing.
-    - Anyone can POST to your URL, so **verify the sender**.
-    - HMAC: the provider signs the raw body with a shared secret. You recompute the signature and compare with `hmac.compare_digest`.
-    - Verify against the **raw** request bytes, not re-serialised JSON, and reject old timestamps to stop replays.
-    - IP allow-lists are fragile, because providers change IP ranges.
 
 ## Check yourself
 

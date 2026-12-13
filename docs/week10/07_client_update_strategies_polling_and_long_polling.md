@@ -1,4 +1,4 @@
-# Topic 07: Client Update Strategies — Polling & Long Polling
+# Polling and long polling
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -10,9 +10,14 @@
 !!! prereq "Before you start"
     [Client-side updates](06_client_side_updates_and_push_to_client.md).
 
+!!! question "Start with a problem"
+    A user clicks "Export" and the work starts in Celery. The export finishes 30 seconds later, but HTTP only lets the browser *ask*; the server can't simply tell the page "done".
+
+    Polling and long polling are the simplest ways for the page to find out.
+
 ---
 
-## 1. Context: The Problem We're Solving
+## Context: The Problem We're Solving
 
 From Topic 6, we established that HTTP is **client-initiated and stateless** — the server cannot spontaneously push data to the browser after a page loads. The connection closes and there's no channel back.
 
@@ -27,7 +32,7 @@ Both are **pull-based** strategies that *simulate* push by cleverly managing the
 
 ---
 
-## 2. Strategy 1: Fixed-Interval Polling
+## Strategy 1: Fixed-Interval Polling
 
 ### How It Works
 
@@ -96,7 +101,7 @@ The server simply returns whatever it has **right now** and responds immediately
 
 ### Cons of Fixed-Interval Polling
 
-#### 1. Wasted Bandwidth & CPU
+#### Wasted Bandwidth & CPU
 
 The vast majority of poll responses carry **no new data**. The ratio of empty to useful responses can be enormous:
 
@@ -107,13 +112,13 @@ Useful responses   = 1
 Wasted responses   = 719  (99.86% waste)
 ```
 
-#### 2. Latency is Bounded by Poll Interval
+#### Latency is Bounded by Poll Interval
 
 If you poll every 5 seconds, your worst-case latency for receiving new data is **5 seconds** — even if the event happened 1ms after the last poll. This feels stale for real-time applications.
 
 Reducing the interval to 1 second makes it feel more real-time but **multiplies server load by 5×**.
 
-#### 3. The Thundering Herd / Server Overload
+#### The Thundering Herd / Server Overload
 
 Consider a live sports score dashboard with **50,000 concurrent users**, all polling every 5 seconds:
 
@@ -128,7 +133,7 @@ During a routine play where the score doesn't change, all 10,000 req/s return em
 1,000,000 users polling every 5s → 200,000 req/s (catastrophic)
 ```
 
-#### 4. Not Truly Real-Time
+#### Not Truly Real-Time
 
 Fixed-interval polling is an **approximation** of real-time — at best, updates arrive one poll-interval late.
 
@@ -154,7 +159,7 @@ GET /updates    │──► Process: data!   ──► 200 { items: [...] }  �
 
 ---
 
-## 3. Strategy 2: Long Polling
+## Strategy 2: Long Polling
 
 ### The Core Insight
 
@@ -265,7 +270,7 @@ def long_poll_updates():
 
 ### Cons of Long Polling
 
-#### 1. Server Threads / Connections Are Held Open
+#### Server Threads / Connections Are Held Open
 
 In traditional **thread-per-request** web servers (e.g., gunicorn with sync workers, older Tomcat configurations), each long-poll request holds a **worker thread** for up to 30 seconds:
 
@@ -279,7 +284,7 @@ Typical server thread pool: 100–500 threads
 
 **Mitigation**: Use **async / non-blocking** server architectures (e.g., `asyncio` with `aiohttp`/FastAPI, Node.js's event loop, Tornado, Nginx + async workers) where one OS thread can handle thousands of sleeping long-poll connections via I/O multiplexing.
 
-#### 2. Timeout Handling Adds Complexity
+#### Timeout Handling Adds Complexity
 
 The client must correctly handle:
 - **Timeout response** → immediately re-subscribe (not treat as an error)
@@ -288,11 +293,11 @@ The client must correctly handle:
 
 This state machine is more complex than a simple `setInterval` poll.
 
-#### 3. Latency Under Load
+#### Latency Under Load
 
 When the server is heavily loaded, the internal check loop may introduce slight delays even when data is available. Under very high concurrency, the `sleep` polling inside the server adds latency.
 
-#### 4. HTTP/1.1 Connection Limits
+#### HTTP/1.1 Connection Limits
 
 Browsers limit the number of concurrent HTTP connections **per domain** (typically 6 in HTTP/1.1). If a long-poll connection is always open, it consumes one of those 6 slots — potentially starving other resource requests.
 
@@ -307,7 +312,7 @@ Browsers limit the number of concurrent HTTP connections **per domain** (typical
 
 ---
 
-## 4. Direct Comparison: Fixed Polling vs. Long Polling
+## Direct Comparison: Fixed Polling vs. Long Polling
 
 | Dimension | Fixed Polling | Long Polling |
 | :--- | :--- | :--- |
@@ -323,7 +328,7 @@ Browsers limit the number of concurrent HTTP connections **per domain** (typical
 
 ---
 
-## 5. When to Use Each
+## When to Use Each
 
 | Scenario | Best Strategy |
 | :--- | :--- |
@@ -336,7 +341,55 @@ Browsers limit the number of concurrent HTTP connections **per domain** (typical
 
 ---
 
-## 6. Summary
+## Worked example: polling a background export
+
+The client starts a long job, gets a job id, then asks "is it done yet?" every couple of seconds. This is the pattern the [build-along](../project/build-along.md) uses for its CSV export.
+
+``` { .python title="polling.py" }
+from flask import Flask, jsonify
+
+app = Flask(__name__)
+jobs = {"7": {"progress": 0}}   # in a real app: Celery's AsyncResult
+
+@app.get("/api/exports/<job_id>")
+def export_status(job_id):
+    job = jobs[job_id]
+    job["progress"] = min(job["progress"] + 40, 100)   # pretend the worker made progress
+    state = "SUCCESS" if job["progress"] == 100 else "PROGRESS"
+    return jsonify(state=state, progress=job["progress"])
+
+# --- the client: poll until finished ---
+client = app.test_client()
+while True:
+    data = client.get("/api/exports/7").get_json()
+    print(data)
+    if data["state"] == "SUCCESS":
+        break
+    # in the browser: setTimeout(poll, 2000)
+```
+
+The last lines use Flask's **test client** to call the route without starting a server, so you can save the file and run `python polling.py` to see the same output.
+
+**Output:**
+
+```text
+{'progress': 40, 'state': 'PROGRESS'}
+{'progress': 80, 'state': 'PROGRESS'}
+{'progress': 100, 'state': 'SUCCESS'}
+```
+
+!!! tip "What to notice"
+    - Each poll is an ordinary, short GET request: easy to cache, retry and debug.
+    - The client stops as soon as it sees a final state (`SUCCESS`, or `FAILURE` in a real app). Always handle failure too, or the spinner runs forever.
+    - In Vue, start polling in a method, keep the timer id, and clear it in `beforeDestroy()`.
+
+## Summary
+
+!!! takeaways "Remember"
+    - **Polling**: ask every N seconds. Simple, but the delay is up to N seconds and most responses are empty.
+    - **Long polling**: the server holds the request until there's news (or a timeout), and the client re-asks immediately. Updates arrive almost at once.
+    - Long polling ties up a connection per client, so synchronous Flask workers run out quickly.
+    - In Vue, start the polling in `mounted` and **stop it in `beforeDestroy`**.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -355,14 +408,6 @@ Browsers limit the number of concurrent HTTP connections **per domain** (typical
 ```
 
 > **Next up:** A cleaner, more efficient solution for one-way server push → Topic 8: Server-Sent Events (SSE).
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - **Polling**: ask every N seconds. Simple, but the delay is up to N seconds and most responses are empty.
-    - **Long polling**: the server holds the request until there's news (or a timeout), and the client re-asks immediately. Updates arrive almost at once.
-    - Long polling ties up a connection per client, so synchronous Flask workers run out quickly.
-    - In Vue, start the polling in `mounted` and **stop it in `beforeDestroy`**.
 
 ## Check yourself
 

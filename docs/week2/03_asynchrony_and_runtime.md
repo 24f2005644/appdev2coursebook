@@ -1,4 +1,4 @@
-# 3. Asynchrony & The JavaScript Runtime
+# Asynchrony and the JavaScript runtime
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -10,7 +10,7 @@
 
 ---
 
-## 3.1 Asynchrony Overview
+## Asynchrony Overview
 
 ### The Core Problem
 Most interesting programs need to do things that take **unpredictable amounts of time**:
@@ -44,7 +44,7 @@ All three are built on the same underlying machinery: the **Call Stack**, **Task
 
 ---
 
-## 3.2 Execution Context & The Call Stack
+## Execution Context & The Call Stack
 
 ### What is an Execution Context?
 Every time a function is called, JavaScript creates an **execution context** — a record containing:
@@ -113,7 +113,7 @@ The tool **Loupe** (by Philip Roberts) is a widely used visual simulator for the
 
 ---
 
-## 3.3 Event Loop and Task Queue
+## Event Loop and Task Queue
 
 ### The Challenge
 The call stack can only do one thing at a time. But browsers need to handle many concurrent things: network responses, user clicks, timers, DOM events. How?
@@ -192,6 +192,31 @@ console.log("2 - End");
 
 This is the most commonly asked interview question about the event loop.
 
+### Microtasks: why Promise callbacks run first
+
+There are really **two** queues. Callbacks from `setTimeout`, events and I/O go to the **task queue** (macrotasks). Callbacks from Promises (`.then`, and the code after `await`) go to the **microtask queue**. Each time the stack empties, the event loop runs **every** waiting microtask before it takes the next task.
+
+```mermaid
+flowchart LR
+    S[Call stack] -- "fetch, setTimeout,<br/>addEventListener" --> W[Web APIs<br/>run outside JS]
+    W -- "timer fires,<br/>click happens" --> T[Task queue]
+    W -- "Promise settles" --> M[Microtask queue]
+    M -- "1 · all of them,<br/>when the stack is empty" --> S
+    T -- "2 · then one task" --> S
+```
+
+```javascript
+console.log('A');
+setTimeout(() => console.log('B'), 0);           // task queue
+Promise.resolve().then(() => console.log('C'));  // microtask queue
+console.log('D');
+```
+
+**Output:** `A`, `D`, `C`, `B`. `A` and `D` are synchronous. When the stack empties, the microtask `C` runs before the task `B`, even though the timer was 0 ms.
+
+!!! mistake "Common mistake: \"`setTimeout(fn, 0)` runs immediately\""
+    It runs *after* the current code finishes **and** after every pending Promise callback. Use it to defer work, never to order things relative to Promises.
+
 ---
 
 ### Run-to-Completion Guarantee
@@ -211,7 +236,7 @@ The callback had to wait the entire billion iterations. The event loop only chec
 
 ---
 
-## 3.4 The Single-Threaded Nature & Blocking the Browser
+## The Single-Threaded Nature & Blocking the Browser
 
 ### JavaScript is Single-Threaded
 > JavaScript runs on a **single thread** — there is only one call stack, and only one piece of code executes at any given instant.
@@ -263,7 +288,7 @@ expensiveComputation();  // browser is unresponsive during this
 
 ---
 
-## 3.5 Callbacks in Practice
+## Callbacks in Practice
 
 ### The Rationale
 Callbacks are the original solution to asynchrony:
@@ -384,7 +409,7 @@ This is what motivated the design of **Promises**.
 
 ---
 
-## 3.6 Modern Asynchronous Patterns
+## Modern Asynchronous Patterns
 
 ### Single-Threaded Throughput
 Counterintuitively, JavaScript's single-threaded + async model can achieve **high throughput** for I/O-heavy workloads.
@@ -489,6 +514,13 @@ All three are still in use today. `async`/`await` is the modern default, but und
 
 ## Summary
 
+!!! takeaways "Remember"
+    - One thread, one call stack: only one piece of JavaScript runs at a time (run-to-completion).
+    - Slow work (timers, network, file I/O) is handed to the host. Its callback waits in a queue until the stack is empty.
+    - `setTimeout(fn, 0)` means "run after the current code finishes", not "run now".
+    - Promise callbacks (microtasks) run before timer callbacks (macrotasks).
+    - `async`/`await` is promise code that reads top-to-bottom. Errors are handled with `try/catch`.
+
 | Concept | Key Idea | Key Term |
 |---------|----------|----------|
 | **Call Stack** | LIFO tracker of function execution contexts | Push / Pop |
@@ -502,15 +534,6 @@ All three are still in use today. `async`/`await` is the modern default, but und
 | **Callback Hell** | Deeply nested callbacks, hard to manage | Pyramid of doom |
 | **Promises** | Object representing a future value; chainable | `.then()`, `.catch()` |
 | **`async`/`await`** | Synchronous-looking syntax over Promises | `await`, `async function` |
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - One thread, one call stack: only one piece of JavaScript runs at a time (run-to-completion).
-    - Slow work (timers, network, file I/O) is handed to the host. Its callback waits in a queue until the stack is empty.
-    - `setTimeout(fn, 0)` means "run after the current code finishes", not "run now".
-    - Promise callbacks (microtasks) run before timer callbacks (macrotasks).
-    - `async`/`await` is promise code that reads top-to-bottom. Errors are handled with `try/catch`.
 
 ## Check yourself
 

@@ -99,7 +99,12 @@ plugins:
         week11/notes_server_architecture.md: week11/07_server_architecture.md
         week11/notes_monitoring_and_measuring.md: week11/08_monitoring_and_measuring.md
         week11/notes_caching.md: week11/09_caching.md
-        week11/notes_summary.md: week11/10_summary.md
+        week11/notes_summary.md: week11/11_summary.md
+        week11/10_summary.md: week11/11_summary.md
+        week4/04_reactivity_under_the_hood.md: week4/05_reactivity_under_the_hood.md
+        week7/02_vue_router.md: week7/03_vue_router.md
+        week7/03_spa_modern_web_architecture.md: week7/04_spa_modern_web_architecture.md
+        week7/04_vue_cli_single_file_components.md: week7/05_vue_cli_single_file_components.md
 
 nav:
   - Home: index.md
@@ -137,7 +142,8 @@ nav:
       - Declarative rendering: week4/01_declarative_rendering.md
       - The ViewModel pattern and Vue: week4/02_viewmodel_and_vue.md
       - Vue components: week4/03_vue_components.md
-      - Reactivity under the hood: week4/04_reactivity_under_the_hood.md
+      - Templates, render functions and slots: week4/04_templates_render_functions_and_slots.md
+      - Reactivity under the hood: week4/05_reactivity_under_the_hood.md
   - Week 5:
       - Overview: week5/index.md
       - Architecture and separation of concerns: week5/01_architecture_separation_of_concerns.md
@@ -154,9 +160,10 @@ nav:
   - Week 7:
       - Overview: week7/index.md
       - State management: week7/01_state_management.md
-      - Vue Router: week7/02_vue_router.md
-      - Single-page application architecture: week7/03_spa_modern_web_architecture.md
-      - Vue CLI and Single File Components: week7/04_vue_cli_single_file_components.md
+      - "Vuex: state, getters, mutations and actions": week7/02_vuex.md
+      - Vue Router: week7/03_vue_router.md
+      - Single-page application architecture: week7/04_spa_modern_web_architecture.md
+      - Vue CLI and Single File Components: week7/05_vue_cli_single_file_components.md
   - Week 8:
       - Overview: week8/index.md
       - Web API design with REST: week8/01_web_api_design_rest.md
@@ -164,6 +171,7 @@ nav:
       - Markup and text representations: week8/03_markup_text_representations.md
       - JAMstack architecture: week8/04_jamstack_architecture.md
       - Vue and Flask integration: week8/05_vue_flask_integration.md
+      - Authentication for Vue and Flask: week8/06_authentication.md
   - Week 9:
       - Overview: week9/index.md
       - Web servers and concurrency: week9/01_web_servers_concurrency.md
@@ -193,7 +201,8 @@ nav:
       - Server architecture: week11/07_server_architecture.md
       - Monitoring and measuring: week11/08_monitoring_and_measuring.md
       - Caching: week11/09_caching.md
-      - Summary: week11/10_summary.md
+      - Caching in Flask: week11/10_flask_caching.md
+      - Summary: week11/11_summary.md
   - Week 12:
       - Overview: week12/index.md
       - Privacy versus security: week12/01_fundamentals_privacy_vs_security.md

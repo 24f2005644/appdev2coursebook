@@ -1,4 +1,4 @@
-# Module 3: Single Page Applications (SPAs) & Modern Web Architecture
+# Single-page application architecture
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -10,9 +10,9 @@
 
 ---
 
-## 1. Traditional Web UX vs. SPA User Experience
+## Traditional Web UX vs. SPA User Experience
 
-### 1.1 The Multi-Page Application (MPA) Experience
+### The Multi-Page Application (MPA) Experience
 Every user action that changes the page content in a traditional MPA follows the same painful cycle:
 
 ```
@@ -40,37 +40,23 @@ New Page Renders (≈ 500ms – 3s of lost time per click)
 - **Lost client state**: Shopping cart UI, scroll position, sidebar open/closed, in-progress form data — all wiped clean.
 - **Poor perceived performance**: Even on fast connections, round-trip latency is noticeable.
 
-### 1.2 The Single Page Application Experience
+### The Single Page Application Experience
 In an SPA, the browser loads the application **once**. All subsequent navigation is handled entirely by client-side JavaScript.
 
-```
-Initial Load (Once)
-      │
-      ▼
-Browser downloads app shell (index.html + bundled JS/CSS)
-      │
-      ▼
-Vue boots, mounts #app, Vue Router initializes
-      │
-      ▼
-All future interactions handled by JS in memory
-
-User Clicks "Profile" link
-      │
-      ▼
-Vue Router intercepts → no HTTP request for HTML
-      │
-      ▼
-Router swaps <router-view> component to Profile
-      │
-      ▼
-Fetch API/Axios loads only JSON data needed
-      │
-      ▼
-Vue reactively updates only the changed DOM nodes
+```mermaid
+flowchart TD
+    subgraph first["Initial load, once"]
+        A[Browser downloads the app shell:<br/>index.html + bundled JS/CSS] --> B[Vue boots, mounts #app,<br/>Vue Router starts]
+    end
+    subgraph every["Every later click, e.g. 'Profile'"]
+        C[Vue Router intercepts the click:<br/>no request for a new HTML page] --> D["Router swaps the component<br/>in &lt;router-view&gt;"]
+        D --> E[fetch / Axios loads only the JSON needed]
+        E --> F[Vue updates only the changed DOM nodes]
+    end
+    B --> C
 ```
 
-### 1.3 Real-World SPA Examples
+### Real-World SPA Examples
 | Application | SPA Characteristic |
 | :--- | :--- |
 | **Gmail** | Reading/composing emails without full reload; background sync of new messages |
@@ -80,9 +66,9 @@ Vue reactively updates only the changed DOM nodes
 
 ---
 
-## 2. Evolution & Technical Mechanisms of SPAs
+## Evolution & Technical Mechanisms of SPAs
 
-### 2.1 Phase 1 — The Monolithic HTML Approach (Early 2000s)
+### Phase 1 — The Monolithic HTML Approach (Early 2000s)
 The first attempts at "no-reload" pages involved loading *all possible content* upfront and toggling visibility with CSS:
 
 ```javascript
@@ -98,7 +84,7 @@ function showPage(pageId) {
 - Enormous initial payload — even pages the user would never visit were downloaded.
 - Not scalable beyond trivially small sites.
 
-### 2.2 Phase 2 — The Plugin Era (2000s)
+### Phase 2 — The Plugin Era (2000s)
 To work around HTML/JS limitations of that era, browsers relied on third-party plugins for rich interactive applications:
 
 | Technology | Vendor | Demise |
@@ -109,7 +95,7 @@ To work around HTML/JS limitations of that era, browsers relied on third-party p
 
 These plugins delivered rich interactive UIs but at the cost of security vulnerabilities, battery drain, heavy runtimes, and zero mobile compatibility.
 
-### 2.3 Phase 3 — AJAX & the DOM Revolution (2005+)
+### Phase 3 — AJAX & the DOM Revolution (2005+)
 **AJAX (Asynchronous JavaScript and XML)** — later using JSON rather than XML — was the true breakthrough. Introduced famously with Gmail (2004) and Google Maps (2005).
 
 ```javascript
@@ -134,7 +120,7 @@ fetch('/api/user/1')
 
 **The key idea**: Instead of asking the server for a new HTML page, ask only for the **data** in JSON and reconstruct only the relevant DOM nodes.
 
-### 2.4 Phase 4 — Real-Time Streaming Protocols
+### Phase 4 — Real-Time Streaming Protocols
 For applications requiring live data (chat, trading dashboards, collaborative editors, live sports scores):
 
 | Protocol | Direction | Use Case | Notes |
@@ -162,7 +148,7 @@ sse.onmessage = (event) => {
 
 ---
 
-## 3. Architectural Impact on the Backend Server
+## Architectural Impact on the Backend Server
 
 As SPAs shift all rendering responsibility to the client, the backend server's role fundamentally changes. There are three recognized architectural patterns:
 
@@ -185,7 +171,7 @@ graph TD
     end
 ```
 
-### 3.1 Thin Server Architecture *(most common with SPAs)*
+### Thin Server Architecture *(most common with SPAs)*
 - The backend server provides only a **REST or GraphQL API** returning JSON payloads.
 - The server is **stateless**: it stores no user session information between requests.
 - All presentation logic — routing, rendering, validation feedback, UI state — lives in the client SPA.
@@ -196,7 +182,7 @@ graph TD
   - Initial page load requires downloading a JavaScript bundle before anything renders.
   - SEO is harder since crawlers may not execute JavaScript.
 
-### 3.2 Thick Stateful Server Architecture
+### Thick Stateful Server Architecture
 - The server **maintains user session state** in memory or a session store (e.g., Redis).
 - The server produces **partial HTML fragments or JSON snippets** rather than full pages, which the client injects into the DOM.
 - Technologies: HTMX, Hotwire/Turbo (Rails), traditional JSP sessions.
@@ -206,7 +192,7 @@ graph TD
   - Horizontal scaling is difficult because sessions are tied to specific server instances (requires sticky sessions or shared session stores).
   - Tight coupling between server and client presentation.
 
-### 3.3 Thick Stateless Server Architecture
+### Thick Stateless Server Architecture
 - The client packages the **entire application context** (user ID, current state) into each request.
 - The server reconstructs any necessary context purely from the request payload, applies business logic, and returns results — without storing anything between requests.
 - Implemented commonly via **JWT (JSON Web Tokens)** containing user identity and permissions in a signed, self-contained token.
@@ -219,9 +205,9 @@ graph TD
 
 ---
 
-## 4. Local Execution & Offline Web Storage
+## Local Execution & Offline Web Storage
 
-### 4.1 The `file://` Protocol
+### The `file://` Protocol
 SPAs can be loaded directly from the local filesystem using the `file://` protocol rather than a web server:
 
 ```
@@ -236,7 +222,7 @@ Use cases:
 > [!WARNING]
 > **CORS Restrictions**: The `file://` protocol restricts cross-origin requests. Fetch API calls to external URLs may fail due to security policies unless the browser is launched with relaxed security flags.
 
-### 4.2 Web Storage APIs
+### Web Storage APIs
 
 The browser provides three tiers of client-side data persistence:
 
@@ -263,7 +249,7 @@ request.onsuccess = (event) => {
 };
 ```
 
-### 4.3 Offline Cache & App Update Lifecycle
+### Offline Cache & App Update Lifecycle
 SPAs that implement Service Workers (see PWA section) can cache their application shell and assets:
 1. **First Visit**: Browser downloads and installs the Service Worker; caches `index.html`, CSS, and JS bundles.
 2. **Subsequent Visits (Online)**: Service Worker serves cached assets instantly; fetches only fresh data from network.
@@ -272,9 +258,9 @@ SPAs that implement Service Workers (see PWA section) can cache their applicatio
 
 ---
 
-## 5. SPA Challenges & Trade-offs
+## SPA Challenges & Trade-offs
 
-### 5.1 Search Engine Optimization (SEO)
+### Search Engine Optimization (SEO)
 
 **The Problem**: Traditional web crawlers (Googlebot, Bingbot) historically only executed HTML fetched from the server. Since an SPA's content is generated dynamically by JavaScript at runtime, the crawler may see only:
 
@@ -293,13 +279,13 @@ Rather than the fully-rendered product listings, article text, or user profiles.
 | **Pre-rendering** | A headless browser visits routes at build time and saves the HTML snapshots | Works for small finite sets of routes |
 | **Dynamic Rendering** | Serve a crawler-specific server-rendered version, serve the SPA to browsers | Requires maintaining two rendering pipelines |
 
-### 5.2 Browser History Management
+### Browser History Management
 The browser's back/forward navigation must remain intuitive in an SPA:
 - **Hash Mode** (`/#/route`): Changes to the hash portion of the URL never trigger HTTP requests, making it the safest default.
 - **HTML5 History Mode**: Uses `history.pushState()` to manipulate the URL without reload. Requires server-side fallback.
 - **Deep-Linking**: Sharing or bookmarking a specific route (e.g., `https://app.com/user/42/orders`) must produce the correct view when loaded directly — requiring the server to serve `index.html` for all paths and letting Vue Router re-initialize to the correct view.
 
-### 5.3 Analytics & Telemetry
+### Analytics & Telemetry
 Traditional analytics (e.g., Google Analytics UA) track page views via the browser's `pageload` event. Since SPAs trigger no `pageload` on navigation:
 
 ```javascript
@@ -315,7 +301,7 @@ router.afterEach((to, from) => {
 
 ---
 
-## 6. The Full Vue SPA Architecture
+## The Full Vue SPA Architecture
 
 A complete production Vue SPA combines all three pillars:
 
@@ -347,9 +333,9 @@ flowchart TD
 
 ---
 
-## 7. Progressive Web Apps (PWAs)
+## Progressive Web Apps (PWAs)
 
-### 7.1 SPA vs. PWA — Clearing the Confusion
+### SPA vs. PWA — Clearing the Confusion
 
 > [!IMPORTANT]
 > **SPA and PWA are independent concepts that can overlap.** An SPA is an *architectural pattern* about how content is rendered. A PWA is a *set of browser capabilities* that make web apps behave like native apps. You can have:
@@ -357,7 +343,7 @@ flowchart TD
 > - A PWA that is **not** an SPA (multi-page app with a Service Worker).
 > - An SPA that **is** a PWA (most modern Vue apps aim for this).
 
-### 7.2 The Three Core PWA Requirements
+### The Three Core PWA Requirements
 
 To qualify as a PWA (and receive the browser "Add to Home Screen" / "Install" prompt):
 
@@ -365,7 +351,7 @@ To qualify as a PWA (and receive the browser "Add to Home Screen" / "Install" pr
 2. **Web App Manifest** (`manifest.json`) present and linked.
 3. **Service Worker** registered.
 
-### 7.3 Web App Manifest (`manifest.json`)
+### Web App Manifest (`manifest.json`)
 The manifest provides metadata that tells the browser how to present the app when installed:
 
 ```json
@@ -394,7 +380,7 @@ The manifest provides metadata that tells the browser how to present the app whe
 - `"display": "standalone"` removes the browser navigation chrome; the app looks and feels like a native app.
 - `"start_url"` defines which route opens when the app is launched from the home screen icon.
 
-### 7.4 Service Workers
+### Service Workers
 A Service Worker is a JavaScript file that runs in a **background thread** entirely separate from the main browser page. It acts as a programmable network proxy between the web page and the internet.
 
 ```mermaid
@@ -421,7 +407,7 @@ if ('serviceWorker' in navigator) {
 }
 ```
 
-### 7.5 WebAssembly (Wasm) in PWAs
+### WebAssembly (Wasm) in PWAs
 - **WebAssembly** is a low-level binary instruction format that runs in the browser at near-native speed.
 - Languages like C, C++, Rust, and Go can be compiled to `.wasm` and loaded by JavaScript.
 - Enables computationally intensive tasks in the browser: image/video processing, 3D physics simulations, cryptography, complex spreadsheet calculations.
@@ -429,9 +415,9 @@ if ('serviceWorker' in navigator) {
 
 ---
 
-## 8. Multithreading with Web Workers
+## Multithreading with Web Workers
 
-### 8.1 JavaScript's Single-Threaded Limitation
+### JavaScript's Single-Threaded Limitation
 JavaScript, by design, runs in a **single-threaded event loop**. Only one piece of code can execute at a time. Long-running synchronous operations block the thread, causing the UI to freeze:
 
 ```javascript
@@ -443,7 +429,7 @@ function computeFibonacci(n) {
 const result = computeFibonacci(45); // UI completely frozen for ~5s
 ```
 
-### 8.2 Web Workers: True Background Threads
+### Web Workers: True Background Threads
 Web Workers allow CPU-intensive code to run in a completely **separate OS thread**, keeping the main UI thread free to respond to user input:
 
 ```mermaid
@@ -491,7 +477,7 @@ function fibonacci(n) {
 }
 ```
 
-### 8.3 Web Workers in SPAs — Practical Roles
+### Web Workers in SPAs — Practical Roles
 | Role | Example |
 | :--- | :--- |
 | **Heavy computation** | Parsing large CSV/JSON files, Fibonacci, matrix operations |
@@ -504,9 +490,9 @@ function fibonacci(n) {
 
 ---
 
-## 9. Architectural Comparison: Web Apps vs. Native Apps
+## Architectural Comparison: Web Apps vs. Native Apps
 
-### 9.1 Native Applications
+### Native Applications
 
 | Platform | Primary Language(s) | SDK |
 | :--- | :--- | :--- |
@@ -526,7 +512,7 @@ function fibonacci(n) {
 - **App Store distribution**: Must submit to review; updates can take days to approve.
 - **Installation friction**: Users must navigate to an app store, download, and install.
 
-### 9.2 Modern Web Applications
+### Modern Web Applications
 
 **Advantages of Web**:
 - **Write once, reach everywhere**: A single Vue.js codebase runs in every modern browser (desktop, mobile, tablet).
@@ -539,7 +525,7 @@ function fibonacci(n) {
 - **API coverage gap**: Until recently, native hardware features (camera, NFC, Bluetooth, File System) were inaccessible.
 - **Performance ceiling**: V8/SpiderMonkey JavaScript engines are fast but not as fast as compiled native code for intensive tasks (mitigated by WebAssembly).
 
-### 9.3 The Convergence of Web and Native
+### The Convergence of Web and Native
 
 The gap between web and native is narrowing dramatically:
 
@@ -556,7 +542,14 @@ The gap between web and native is narrowing dramatically:
 
 ---
 
-## Summary & Exam Key Points
+## Summary
+
+!!! takeaways "Remember"
+    - SPA: load once, then fetch JSON and swap views. It feels like an app, but the first load is heavier.
+    - With SPAs the server usually becomes a **thin JSON API**.
+    - SPA challenges: SEO (content rendered by JavaScript), the back button and deep links (solved by the router), and page-view analytics.
+    - PWA = SPA + manifest + service worker + HTTPS → installable, works offline, can receive push messages.
+    - Web Workers run CPU-heavy JavaScript in a background thread so the UI stays smooth.
 
 1. **SPA Core Idea**: Load once, navigate without page reloads; fetch only JSON data for updates.
 2. **Evolution**: Monolithic HTML → Flash/Plugins → AJAX → WebSockets/SSE.
@@ -571,15 +564,6 @@ The gap between web and native is narrowing dramatically:
 8. **WebAssembly**: Compile C/C++/Rust to near-native binary; runs in browser; used for compute-heavy tasks.
 9. **Web Workers**: Offload CPU-intensive tasks to a background thread to avoid freezing the UI event loop.
 10. **Web vs. Native**: Web = write once, zero install, instant deploy; Native = hardware API access, best performance. Gap rapidly closing via modern Web APIs.
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - SPA: load once, then fetch JSON and swap views. It feels like an app, but the first load is heavier.
-    - With SPAs the server usually becomes a **thin JSON API**.
-    - SPA challenges: SEO (content rendered by JavaScript), the back button and deep links (solved by the router), and page-view analytics.
-    - PWA = SPA + manifest + service worker + HTTPS → installable, works offline, can receive push messages.
-    - Web Workers run CPU-heavy JavaScript in a background thread so the UI stays smooth.
 
 ## Check yourself
 

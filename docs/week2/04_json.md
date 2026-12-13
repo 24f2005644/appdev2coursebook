@@ -1,4 +1,4 @@
-# 4. JSON (JavaScript Object Notation)
+# JSON
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -10,7 +10,7 @@
 
 ---
 
-## 4.1 JSON Overview & Specifications
+## JSON Overview & Specifications
 
 ### What is JSON?
 > **JSON** (JavaScript Object Notation) is a **lightweight, text-based data interchange format** used to represent structured data as a human-readable string.
@@ -152,7 +152,7 @@ All keys are double-quoted strings. Values use only the 6 allowed types. No trai
 
 ---
 
-## 4.2 The JSON API
+## The JSON API
 
 JavaScript provides a global `JSON` object with exactly two methods for working with JSON. No import is needed — it is available everywhere (browser and Node.js).
 
@@ -401,6 +401,12 @@ console.log(original.b.c);  // 2 — original unchanged ✅
 
 ## Summary
 
+!!! takeaways "Remember"
+    - JSON requires double quotes around keys and strings, and doesn't allow trailing commas, comments, `undefined` or functions.
+    - `JSON.stringify` drops `undefined` and functions, turns `Date` objects into strings, and fails on circular references.
+    - `JSON.parse` throws on invalid input, so wrap untrusted input in `try/catch`.
+    - JSON is the common language between your Flask API (`jsonify`) and your Vue frontend (`response.json()`).
+
 | Concept | Key Idea | Key Rule / Syntax |
 |---------|----------|-------------------|
 | **JSON** | Text format for structured data interchange | Language-independent, strict syntax |
@@ -413,14 +419,6 @@ console.log(original.b.c);  // 2 — original unchanged ✅
 | **Silent loss** | Functions, `undefined`, `Symbol` are silently dropped on stringify | Be explicit about what you're serializing |
 | **Circular refs** | `stringify()` throws on circular structures | Use `flatted` or a custom replacer |
 | **Round-trip** | `stringify` → transmit → `parse` | Core of every REST API interaction |
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - JSON requires double quotes around keys and strings, and doesn't allow trailing commas, comments, `undefined` or functions.
-    - `JSON.stringify` drops `undefined` and functions, turns `Date` objects into strings, and fails on circular references.
-    - `JSON.parse` throws on invalid input, so wrap untrusted input in `try/catch`.
-    - JSON is the common language between your Flask API (`jsonify`) and your Vue frontend (`response.json()`).
 
 ## Check yourself
 

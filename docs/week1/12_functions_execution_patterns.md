@@ -1,4 +1,4 @@
-# Topic 12: Functions & Execution Patterns
+# Functions and execution patterns
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -7,8 +7,6 @@
     - Write function declarations, function expressions and arrow functions.
     - Explain how arrow functions handle `this` differently.
     - Explain what an IIFE is and why modules replaced it.
-
-> **MAD-II Week 1 | Detailed Notes**
 
 ---
 
@@ -46,7 +44,7 @@ flowchart TD
 
 ---
 
-## 12.1 Function Concepts
+## Function Concepts
 
 A function encapsulates a block of reusable code designed to perform a specific task or calculate a result.
 
@@ -68,7 +66,7 @@ console.log(finalAmount);                        // 118
 - **Parameters**: The named identifiers listed in the function's definition/signature (`price`, `taxRate`). They act as local variable declarations inside the function body.
 - **Arguments**: The actual runtime values supplied to the function when it is invoked (`100`).
 
-#### 1. Default Parameters (ES6)
+#### Default Parameters (ES6)
 Before ES6, default parameters required defensive boilerplate checking:
 ```javascript
 // Pre-ES6 clumsy default parameter pattern:
@@ -84,7 +82,7 @@ connect();                  // "Connecting to localhost:8080"
 connect("127.0.0.1", 3000); // "Connecting to 127.0.0.1:3000"
 ```
 
-#### 2. Rest Parameters (`...args`) vs. The Legacy `arguments` Object
+#### Rest Parameters (`...args`) vs. The Legacy `arguments` Object
 JavaScript allows functions to be called with any number of arguments, regardless of how many parameters are declared:
 
 ```javascript
@@ -117,7 +115,7 @@ console.log(sumModern(1, 2, 3, 4, 5)); // 15
 
 In computer science, a programming language is said to have **First-Class Functions** when functions are treated as first-class citizens. This means functions can do anything a standard value (like a Number or String) can do:
 
-#### 1. Functions can be assigned to variables, object properties, or array slots
+#### Functions can be assigned to variables, object properties, or array slots
 ```javascript
 // Assigned to variable:
 const logger = function(msg) { console.log(msg); };
@@ -136,7 +134,7 @@ const operations = [
 ];
 ```
 
-#### 2. Functions can be passed as arguments to other functions (Callbacks)
+#### Functions can be passed as arguments to other functions (Callbacks)
 A function passed into another function to be executed later is called a **callback function**:
 ```javascript
 function performCalculation(a, b, operationCallback) {
@@ -152,7 +150,7 @@ console.log(performCalculation(5, 3, multiply)); // 15
 
 This capability is the bedrock of event handling in web browsers (e.g., `button.addEventListener("click", handleClick)`).
 
-#### 3. Functions can be returned from other functions (Higher-Order Functions & Factories)
+#### Functions can be returned from other functions (Higher-Order Functions & Factories)
 A **Higher-Order Function (HOF)** is a function that accepts another function as an argument, returns a function, or both:
 
 ```javascript
@@ -174,7 +172,7 @@ console.log(triple(10)); // 30
 > [!NOTE]
 > When `createMultiplier` returns the inner function, that inner function maintains access to the `factor` variable even after `createMultiplier` has finished executing and returned. This powerful mechanism is called a **Closure**.
 
-#### 4. Functions are Objects and can have properties attached to them
+#### Functions are Objects and can have properties attached to them
 Because functions inherit from `Function.prototype` (which inherits from `Object.prototype`), they can store custom properties:
 ```javascript
 function generateId() {
@@ -190,13 +188,13 @@ console.log(generateId.length); // 0 (number of declared parameters)
 
 ---
 
-## 12.2 Function Notations & Syntaxes
+## Function Notations & Syntaxes
 
 JavaScript provides three distinct ways to define functions, each with unique scoping, hoisting, and runtime semantics.
 
 ---
 
-### 1. Function Declarations (Statements)
+### Function Declarations (Statements)
 
 A **Function Declaration** begins with the `function` keyword, followed by a mandatory name identifier, parameter list, and body:
 
@@ -223,7 +221,7 @@ Brendan Eich designed this intentionally to allow developers to structure code n
 
 ---
 
-### 2. Function Expressions
+### Function Expressions
 
 A **Function Expression** creates a function as part of an assignment expression. The function is stored in a variable:
 
@@ -257,7 +255,7 @@ The variable `calculateArea` is declared with `const`, so it resides in the **Te
 
 ---
 
-### 3. Arrow Functions (`=>`) — ES6
+### Arrow Functions (`=>`) — ES6
 
 Introduced in ES6 (2015), **Arrow Functions** provide a concise syntax and resolve JavaScript's longstanding problems with the dynamic `this` keyword.
 
@@ -336,7 +334,7 @@ const timer = {
 
 ---
 
-## 12.3 Anonymous Functions & IIFEs
+## Anonymous Functions & IIFEs
 
 ### Anonymous Functions
 
@@ -463,7 +461,15 @@ In modern JavaScript (ES6+), **IIFEs are largely obsolete and considered an anti
 
 ---
 
-## Summary: Best Practices Checklist
+## Summary
+
+!!! takeaways "Remember"
+    - Functions are first-class: store them, pass them, return them. This is the basis of callbacks and event handlers.
+    - Declarations are hoisted completely. Expressions and arrow functions are not usable before their line.
+    - Arrow functions have no `this` of their own: they use the `this` of the surrounding code.
+    - In Vue's Options API, write `methods`, `computed` and lifecycle hooks as normal functions (`name() {}`), not arrows, so `this` is the component.
+
+### Best Practices Checklist
 
 1. **Default to Arrow Functions for Callbacks**: Use `arr.map(x => x * 2)` or `setTimeout(() => ..., 1000)` to ensure predictable lexical `this` behavior.
 2. **Use Function Declarations for Top-Level Utilities**: They hoist cleanly, making file organization natural and readable.
@@ -483,14 +489,6 @@ In modern JavaScript (ES6+), **IIFEs are largely obsolete and considered an anti
    ```
 4. **Use Rest Parameters (`...args`) instead of `arguments`**: Rest parameters yield true arrays and work consistently across both standard and arrow functions.
 5. **Replace IIFEs with ES Modules**: Structure your projects as modules using `import`/`export` rather than wrapping code in self-invoking function wrappers.
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Functions are first-class: store them, pass them, return them. This is the basis of callbacks and event handlers.
-    - Declarations are hoisted completely. Expressions and arrow functions are not usable before their line.
-    - Arrow functions have no `this` of their own: they use the `this` of the surrounding code.
-    - In Vue's Options API, write `methods`, `computed` and lifecycle hooks as normal functions (`name() {}`), not arrows, so `this` is the component.
 
 ## Check yourself
 

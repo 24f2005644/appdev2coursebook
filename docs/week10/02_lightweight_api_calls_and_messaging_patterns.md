@@ -1,4 +1,4 @@
-# Topic 02: Lightweight API Calls & Messaging Patterns
+# Lightweight API calls and messaging patterns
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -12,7 +12,7 @@
 
 ---
 
-## 1. The Problem: Cross-Organization Async Communication
+## The Problem: Cross-Organization Async Communication
 
 From Topic 1, we established that traditional message queues work well **within** a private infrastructure. But what happens when:
 - Your app needs **GitHub** to notify you whenever someone pushes a commit?
@@ -25,7 +25,7 @@ In all these cases, there is no shared message broker. Instead, both parties are
 
 ---
 
-## 2. What Is a Lightweight API Call (for Messaging)?
+## What Is a Lightweight API Call (for Messaging)?
 
 In the traditional mental model of APIs (e.g., REST), a client **pulls** data from a server:
 
@@ -59,7 +59,7 @@ Service A ◄─── 200 OK (acknowledge receipt) ──── Service B
 
 ---
 
-## 3. Core Motivation: Event-Driven Notification Without Polling
+## Core Motivation: Event-Driven Notification Without Polling
 
 The fundamental reason for lightweight API call messaging is **eliminating polling**.
 
@@ -94,7 +94,7 @@ Result:
 
 ---
 
-## 4. Real-World Examples & Scenarios
+## Real-World Examples & Scenarios
 
 ### Example A: GitHub Commits → Google Chat Notification
 
@@ -142,7 +142,7 @@ The key detail: **your app registers its own callback URL** as part of the initi
 
 ---
 
-## 5. The Anatomy of a Lightweight Messaging API Call
+## The Anatomy of a Lightweight Messaging API Call
 
 ```
 POST /webhook-receiver HTTP/1.1
@@ -171,7 +171,7 @@ X-Signature-256: sha256=abc123    ← optional: for security verification
 
 ---
 
-## 6. Lightweight vs. Heavy Messaging: At a Glance
+## Lightweight vs. Heavy Messaging: At a Glance
 
 | Dimension | Lightweight API Call / Webhook | Traditional Message Queue |
 | :--- | :--- | :--- |
@@ -185,7 +185,13 @@ X-Signature-256: sha256=abc123    ← optional: for security verification
 
 ---
 
-## 7. Summary
+## Summary
+
+!!! takeaways "Remember"
+    - Notify with a small `POST` carrying an event payload. The receiver replies quickly with 2xx.
+    - `POST`, because the call delivers data and triggers an action, which `GET` must not do.
+    - Polling another company's API every few seconds wastes resources on both sides and still adds delay.
+    - This pattern is the basis of webhooks.
 
 - Lightweight API calls solve the fundamental problem of **pushing event notifications** across organizational boundaries over the public internet.
 - The key insight is: **you expose an HTTP endpoint** and register it with the third-party service. The third-party **calls your endpoint** when the event occurs — this is the "reverse API" / webhook concept.
@@ -193,14 +199,6 @@ X-Signature-256: sha256=abc123    ← optional: for security verification
 - This pattern eliminates **polling** entirely, resulting in real-time responsiveness with zero wasted requests.
 
 > This sets the foundation for understanding **Webhooks** (Topic 3), which is the formalized, industry-standard implementation of this lightweight messaging pattern.
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Notify with a small `POST` carrying an event payload. The receiver replies quickly with 2xx.
-    - `POST`, because the call delivers data and triggers an action, which `GET` must not do.
-    - Polling another company's API every few seconds wastes resources on both sides and still adds delay.
-    - This pattern is the basis of webhooks.
 
 ## Check yourself
 

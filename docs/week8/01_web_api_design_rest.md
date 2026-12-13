@@ -1,4 +1,4 @@
-# Topic 1: Web API Design & REST Conventions
+# Web API design with REST
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -12,9 +12,14 @@
 !!! prereq "Before you start"
     [Web application development model](../week1/02_web_app_development_model.md) (REST basics from MAD1).
 
+!!! question "Start with a problem"
+    Two students build the same feature. One API has `/getAllCourses`, `/addCourseNew` and `/deleteCourse?id=4`, and returns 200 even on errors. The other has `GET /courses`, `POST /courses` and `DELETE /courses/4`, with proper status codes. Only one of them can be used without reading the source code.
+
+    Good API design is about the developer who calls it, usually your own Vue frontend.
+
 ---
 
-## 1.1 Purpose of an API & Developer-Centric Design
+## Purpose of an API & Developer-Centric Design
 
 ### What is a Web API?
 
@@ -78,7 +83,7 @@ This influential guide (now published by Google Cloud) formalizes best practices
 
 ---
 
-## 1.2 Data-Oriented API Modeling
+## Data-Oriented API Modeling
 
 Before writing a single endpoint, good API design starts with **modeling the domain**.
 
@@ -130,7 +135,7 @@ GET /students?course=CS101&min_gpa=3.5&missing_assignment=3&page=2&limit=20
 
 ---
 
-## 1.3 RPC-Style vs. Resource-Oriented REST Conventions
+## RPC-Style vs. Resource-Oriented REST Conventions
 
 ### The RPC Anti-Pattern
 
@@ -173,7 +178,7 @@ REST maps **HTTP verbs** (GET, POST, PUT, PATCH, DELETE) onto **resource nouns**
 
 ---
 
-## 1.4 URL Naming Conventions & Structure
+## URL Naming Conventions & Structure
 
 ### Nouns in URLs, Verbs in HTTP Methods
 
@@ -231,7 +236,7 @@ Every individual resource must have a **stable, unique URL** called a **permalin
 
 ---
 
-## 1.5 Hierarchical vs. Query URLs
+## Hierarchical vs. Query URLs
 
 ### Hierarchical Routes (Path Segments)
 
@@ -274,7 +279,7 @@ Prefer:
 
 ---
 
-## 1.6 HTTP Verbs & Semantics
+## HTTP Verbs & Semantics
 
 HTTP defines a fixed vocabulary of methods, each with precise semantics. Using them correctly unlocks HTTP-level benefits like caching and idempotency.
 
@@ -358,7 +363,7 @@ REST is an **architectural style**, not a strict protocol. Pragmatic deviations 
 
 ---
 
-## 1.7 Data Serialization & Output Formats
+## Data Serialization & Output Formats
 
 ### XML (eXtensible Markup Language)
 
@@ -412,7 +417,7 @@ It does **not** natively support:
 
 ---
 
-## 1.8 Hypermedia & Included Links (HATEOAS)
+## Hypermedia & Included Links (HATEOAS)
 
 ### The Problem with Isolated JSON Payloads
 
@@ -468,7 +473,7 @@ The client receives the data *and* the URLs for every related action — no exte
 
 ---
 
-## 1.9 API Authentication & Security
+## API Authentication & Security
 
 ### Token-Based Authentication
 
@@ -548,7 +553,7 @@ A **JWT (JSON Web Token)** is a compact, self-contained token. Structure: `heade
 
 ---
 
-## 1.10 Principles & Philosophy of Good API Design
+## Principles & Philosophy of Good API Design
 
 ### API Design as an Experience-Driven Craft
 
@@ -587,7 +592,7 @@ Strict theoretical REST purity is rarely the right goal:
 | Be consistent | Same conventions across all endpoints |
 | Design for developers | Optimize for DX, not theoretical purity |
 
-## Key takeaways
+## Summary
 
 !!! takeaways "Remember"
     - Nouns in URLs, verbs in methods: `GET /courses/5`, not `/getCourse?id=5`.

@@ -1,4 +1,4 @@
-# 1. JavaScript Collections
+# JavaScript collections
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -11,7 +11,7 @@
 
 ---
 
-## 1.1 Basic Arrays
+## Basic Arrays
 
 ### What is an Array?
 > An **array** is an ordered collection of values, where each value can be of **any type**.
@@ -97,7 +97,7 @@ b.forEach(x => console.log(x));  // logs: 1, undefined, 3
 
 ---
 
-## 1.2 Iteration & Iterable Protocol
+## Iteration & Iterable Protocol
 
 ### Definition
 > **Iteration** is the process of accessing elements of a collection, one at a time, sequentially.
@@ -175,7 +175,7 @@ for (const [key, value] of Object.entries(person)) {
 
 ---
 
-## 1.3 Iterations and Transformations (Functional Programming)
+## Iterations and Transformations (Functional Programming)
 
 ### Higher-Order Functions (HOFs)
 > A **Higher-Order Function** is a function that **accepts another function as an argument** (and/or returns one).
@@ -260,7 +260,7 @@ console.log(result);  // [36, 64, 100]
 
 ---
 
-## 1.4 Other Collections
+## Other Collections
 
 ### `Map` — Proper Key-Value Dictionary
 > A `Map` is an ordered collection of **key-value pairs** where **keys can be of any type** (not just strings like in plain objects).
@@ -345,7 +345,7 @@ for (const val of set) {
 
 ---
 
-## 1.5 Destructuring
+## Destructuring
 
 > **Destructuring** is a JavaScript syntax that lets you **unpack values from arrays or properties from objects** into individual variables, in a single, concise expression.
 
@@ -447,7 +447,7 @@ greet({ name: "Alice", age: 30 });  // "Alice is 30"
 
 ---
 
-## 1.6 Generators
+## Generators
 
 ### What is a Generator?
 > A **generator** is a special function that can **pause its execution** and **yield values one at a time**, resuming on demand. It produces an **iterator** automatically.
@@ -542,6 +542,13 @@ for (let i = 0; i < 7; i++) {
 
 ## Summary
 
+!!! takeaways "Remember"
+    - `map` → same length, transformed. `filter` → subset. `reduce` → one value. None of them change the original array.
+    - `for...of` loops over *values* of an iterable. `for...in` loops over *keys* of an object, so avoid it for arrays.
+    - Use `Map` for real dictionaries (any key type, preserves order, has `.size`) and `Set` for unique values (`[...new Set(arr)]` removes duplicates).
+    - Destructuring: `const { name, ...rest } = user` and `const [first, second] = list`.
+    - These methods are exactly what you'll use in Vue `computed` properties to filter and sort lists.
+
 | Concept | Key Idea | Key Syntax |
 |---------|----------|------------|
 | **Arrays** | Ordered, dynamic, heterogeneous collection | `[]`, `.push()`, `.pop()` |
@@ -552,15 +559,6 @@ for (let i = 0; i < 7; i++) {
 | **Set** | Collection of unique values | `new Set()`, `.add()`, `.has()` |
 | **Destructuring** | Unpack arrays/objects into variables | `const [a, b] = arr`, `const {x} = obj` |
 | **Generators** | Lazily produce values on demand | `function*`, `yield`, `.next()` |
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - `map` → same length, transformed. `filter` → subset. `reduce` → one value. None of them change the original array.
-    - `for...of` loops over *values* of an iterable. `for...in` loops over *keys* of an object, so avoid it for arrays.
-    - Use `Map` for real dictionaries (any key type, preserves order, has `.size`) and `Set` for unique values (`[...new Set(arr)]` removes duplicates).
-    - Destructuring: `const { name, ...rest } = user` and `const [first, second] = list`.
-    - These methods are exactly what you'll use in Vue `computed` properties to filter and sort lists.
 
 ## Check yourself
 

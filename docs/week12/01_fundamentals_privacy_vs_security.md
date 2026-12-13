@@ -1,4 +1,4 @@
-# Week 12 — Section 1: Fundamentals: Privacy vs Security
+# Privacy versus security
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -10,7 +10,7 @@
 
 ---
 
-## 1.1 Definitions & Scope
+## Definitions & Scope
 
 ### What is Privacy?
 - **Privacy** is about **who has access to information** — it concerns a person's right to control what data about them is collected, stored, shared, and used.
@@ -44,7 +44,7 @@
 
 ---
 
-## 1.2 Core Concepts of Privacy
+## Core Concepts of Privacy
 
 ### Personally Identifiable Information (PII)
 - **PII** is any data that can be used to **identify a specific individual**, either alone or in combination with other data.
@@ -101,7 +101,7 @@ Under modern privacy frameworks (especially GDPR), users hold several core right
 
 ---
 
-## 1.3 Core Concepts of Security
+## Core Concepts of Security
 
 ### Data Safeguarding, Storage & Lifecycle Management
 Security covers the **entire data lifecycle**, not just transmission:
@@ -139,7 +139,7 @@ Security covers the **entire data lifecycle**, not just transmission:
 
 ---
 
-## 1.4 Interplay Between Privacy & Security
+## Interplay Between Privacy & Security
 
 ### Privacy Without Security
 
@@ -183,7 +183,7 @@ A system can be technically secure but still be a **massive privacy violation**:
 
 ---
 
-## 1.5 Classification of Sensitive Information
+## Classification of Sensitive Information
 
 ### Direct PII
 Data that **directly and unambiguously identifies an individual**:
@@ -215,7 +215,7 @@ Data **about** communications or actions — not the content itself:
 
 ---
 
-## 1.6 Regulatory Frameworks
+## Regulatory Frameworks
 
 ### GDPR — General Data Protection Regulation (EU, 2018)
 - **Jurisdiction:** Applies to *any* organization processing data of EU residents, regardless of where the organization is based (**extraterritorial reach**).
@@ -263,7 +263,7 @@ Data **about** communications or actions — not the content itself:
 
 ---
 
-## 1.7 High-Level Mitigation Strategies
+## High-Level Mitigation Strategies
 
 ### Principle of Data Minimization
 > *"The best data to protect is data you don't have."*
@@ -295,7 +295,16 @@ Data **about** communications or actions — not the content itself:
 
 ---
 
-## Summary: Key Takeaways
+## Summary
+
+!!! takeaways "Remember"
+    - **Security** = protecting data from unauthorised access. **Privacy** = using personal data only in ways the person expects and agreed to.
+    - You can be secure but not private (well-protected data that is misused), and you can't be private without being secure.
+    - PII includes names, emails, phone numbers and IDs. Combinations of "harmless" data (location + time + device) can identify people too.
+    - Data minimisation: don't collect what you don't need. Data you never stored can't leak.
+    - GDPR gives users rights such as access, correction, deletion and portability, and requires a lawful basis for processing.
+
+### Quick reference
 
 | Concept | One-Liner |
 |---|---|
@@ -312,15 +321,6 @@ Data **about** communications or actions — not the content itself:
 ---
 
 *Next → Section 2: Frontend Security*
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - **Security** = protecting data from unauthorised access. **Privacy** = using personal data only in ways the person expects and agreed to.
-    - You can be secure but not private (well-protected data that is misused), and you can't be private without being secure.
-    - PII includes names, emails, phone numbers and IDs. Combinations of "harmless" data (location + time + device) can identify people too.
-    - Data minimisation: don't collect what you don't need. Data you never stored can't leak.
-    - GDPR gives users rights such as access, correction, deletion and portability, and requires a lawful basis for processing.
 
 ## Check yourself
 

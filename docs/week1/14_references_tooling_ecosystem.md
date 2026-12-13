@@ -1,4 +1,4 @@
-# Topic 14: References, Tooling & Ecosystem Utilities
+# References, tooling, and ecosystem
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -7,7 +7,9 @@
     - Use browser DevTools and the Node.js REPL to experiment.
     - Explain what a build pipeline (transpile, bundle, minify) does and why MAD2 meets one in Weeks 6–7.
 
-> **MAD-II Week 1 | Detailed Notes**
+
+!!! note "Optional background"
+    A reference list of tools and documentation. Use it when you need it rather than reading it end to end.
 
 ---
 
@@ -45,13 +47,13 @@ flowchart TD
 
 ---
 
-## 14.1 Recommended Reading & Documentation
+## Recommended Reading & Documentation
 
 In an ecosystem that moves as rapidly as JavaScript, relying on unverified blog posts or outdated tutorials (which often teach obsolete `var` patterns or deprecated DOM methods) is hazardous. The following resources represent the **gold standard of authoritative documentation**:
 
 ---
 
-### 1. MDN Web Docs (Mozilla Developer Network)
+### MDN Web Docs (Mozilla Developer Network)
 🌐 [developer.mozilla.org](https://developer.mozilla.org/)
 
 MDN is the **de facto canonical documentation** for the entire open web platform, maintained by Mozilla with contributions from Google, Microsoft, W3C, and thousands of open-source engineers.
@@ -80,7 +82,7 @@ MDN is the **de facto canonical documentation** for the entire open web platform
 
 ---
 
-### 2. *JavaScript for Impatient Programmers*
+### *JavaScript for Impatient Programmers*
 ✍️ **Dr. Axel Rauschmayer** | 🌐 [exploringjs.com/impatient-js/](https://exploringjs.com/impatient-js/)
 
 This book is specifically engineered for programmers who **already know another programming language** (such as Python from MAD-I or C/Java):
@@ -90,7 +92,7 @@ This book is specifically engineered for programmers who **already know another 
 
 ---
 
-### 3. Learn JavaScript Online
+### Learn JavaScript Online
 🌐 [learnjavascript.online](https://learnjavascript.online/)
 
 An interactive, test-driven learning platform created by Jad Joubran:
@@ -100,20 +102,20 @@ An interactive, test-driven learning platform created by Jad Joubran:
 
 ---
 
-### 4. The ECMAScript Specification (ECMA-262)
+### The ECMAScript Specification (ECMA-262)
 🌐 [tc39.es/ecma262/](https://tc39.es/ecma262/)
 
 The official, binding technical standard maintained by the **TC39 committee**. While dense and academic, referring to the spec is the ultimate way to resolve contentious language debates (such as the exact algorithms for `Abstract Equality Comparison` or `ToPrimitive`).
 
 ---
 
-## 14.2 Essential Utilities & Run-times
+## Essential Utilities & Run-times
 
 Modern web engineering relies on specific software tools to translate, execute, and debug code.
 
 ---
 
-### 1. Compilers & Transpilers: BabelJS
+### Compilers & Transpilers: BabelJS
 🌐 [babeljs.io](https://babeljs.io/)
 
 JavaScript is unusual among major languages because developers **do not control the runtime environment** where their code executes. Your code might run on a brand-new iPhone running Safari 17, or a budget Android phone running Chrome 80, or a corporate desktop locked to an older browser version.
@@ -149,7 +151,7 @@ var name = (_user$profile$name = (_user$profile = user) === null || _user$profil
 
 ---
 
-### 2. Interactive Evaluation: Browser Developer Tools (DevTools)
+### Interactive Evaluation: Browser Developer Tools (DevTools)
 
 Every modern web browser includes an integrated suite of development and debugging utilities known as **DevTools** (opened via `F12` or `Ctrl + Shift + I` / `Cmd + Option + I`).
 
@@ -196,7 +198,7 @@ console.table(users); // Displays an interactive grid with columns: (index), id,
 
 ---
 
-### 3. Server-Side Execution: Node.js
+### Server-Side Execution: Node.js
 🌐 [nodejs.org](https://nodejs.org/)
 
 Created by Ryan Dahl in 2009, **Node.js** took Google's open-source **V8 JavaScript engine** out of the Chrome browser and embedded it into a standalone C++ application with native OS bindings.
@@ -218,21 +220,21 @@ node
 
 ---
 
-### 4. Cloud & Sandbox Environments
+### Cloud & Sandbox Environments
 
 For rapid experimentation, homework assignments, and bug reproductions without installing local software:
 
-#### A. Replit (🌐 [replit.com](https://replit.com/))
+#### A. Replit ( [replit.com](https://replit.com/))
 - Provides full in-browser Linux virtual machines with Node.js, Python, Flask, and web preview capabilities.
 - Ideal for testing full-stack MAD-I / MAD-II integration projects with live collaboration.
 
-#### B. CodeSandbox & StackBlitz (🌐 [codesandbox.io](https://codesandbox.io/) / [stackblitz.com](https://stackblitz.com/))
+#### B. CodeSandbox & StackBlitz ( [codesandbox.io](https://codesandbox.io/) / [stackblitz.com](https://stackblitz.com/))
 - Purpose-built for modern frontend web applications (Vue.js, React, Vite).
 - Emulates instant live development servers directly inside web browser WebWorkers with zero local installation.
 
 ---
 
-## 14.3 The Modern Frontend Build Pipeline (Connecting to MAD-II)
+## The Modern Frontend Build Pipeline (Connecting to MAD-II)
 
 As you progress through MAD-II (moving from raw JavaScript into Vue.js, component architectures, and multi-file SPAs), you will utilize the modern build pipeline:
 
@@ -268,7 +270,15 @@ As you progress through MAD-II (moving from raw JavaScript into Vue.js, componen
 
 ---
 
-## Summary Reference Table
+## Summary
+
+!!! takeaways "Remember"
+    - MDN is the first place to look for any web API or JavaScript feature.
+    - The DevTools Console, Elements, Network and Sources tabs are your main debugging tools. The Network tab will matter a lot once you call APIs.
+    - Node.js runs JavaScript outside the browser and powers tools such as npm, Babel, Webpack and Vue CLI.
+    - A build pipeline turns modern source code (modules, `.vue` files) into files any browser can load.
+
+### Reference table
 
 | Tool / Resource | Category | Primary Purpose | URL |
 | :--- | :--- | :--- | :--- |
@@ -279,14 +289,6 @@ As you progress through MAD-II (moving from raw JavaScript into Vue.js, componen
 | **Node.js** | Runtime | Server-side JavaScript execution and tooling foundation | [nodejs.org](https://nodejs.org/) |
 | **Replit / CodeSandbox** | Sandbox | Zero-setup interactive cloud coding environments | [replit.com](https://replit.com/) |
 | **Vite** | Build Tool | Modern dev server and bundling engine for Vue.js apps | [vitejs.dev](https://vitejs.dev/) |
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - MDN is the first place to look for any web API or JavaScript feature.
-    - The DevTools Console, Elements, Network and Sources tabs are your main debugging tools. The Network tab will matter a lot once you call APIs.
-    - Node.js runs JavaScript outside the browser and powers tools such as npm, Babel, Webpack and Vue CLI.
-    - A build pipeline turns modern source code (modules, `.vue` files) into files any browser can load.
 
 ## Check yourself
 

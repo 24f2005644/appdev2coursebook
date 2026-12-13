@@ -1,4 +1,4 @@
-# 4. Client-Side Data Fetching: Fetch API & Axios
+# Fetch API and Axios
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -11,9 +11,14 @@
 !!! prereq "Before you start"
     [Promises and `async`/`await`](03_async_patterns_callbacks_events_promises.md) and [JSON](../week2/04_json.md).
 
+!!! question "Start with a problem"
+    Your Vue page calls `fetch('/api/courses')` and the course list stays empty. The Network tab shows the API returned **404**, yet your `.catch()` never ran, and no error appeared anywhere.
+
+    `fetch` and Axios treat failures differently. Knowing exactly how is the difference between a clear error message and a silently empty page.
+
 ---
 
-## 4.1 The Fetch API
+## The Fetch API
 
 ### Why Fetching a URL Must Be Asynchronous
 
@@ -179,7 +184,7 @@ fetch('/api/data').then(r => r.json()).then(console.log);
 
 ---
 
-## 4.2 Axios Library
+## Axios Library
 
 ### What is Axios?
 
@@ -347,7 +352,7 @@ axios.interceptors.response.use(
 
 ---
 
-## 4.3 Consuming Existing / Third-Party APIs
+## Consuming Existing / Third-Party APIs
 
 ### The Concept: Rich Frontends Without a Custom Backend
 
@@ -359,7 +364,7 @@ The public web exposes a vast ecosystem of free APIs that provide real-world, li
 
 ### Public API Ecosystem & Examples
 
-#### 🌤️ OpenWeatherMap API
+#### OpenWeatherMap API
 Provides current weather, forecasts, historical data for any city worldwide.
 
 ```js
@@ -383,7 +388,7 @@ async function getWeather() {
 
 ---
 
-#### 📰 HackerNews API
+#### HackerNews API
 Free, no-auth-required API for tech news stories and discussions from news.ycombinator.com.
 
 ```js
@@ -409,7 +414,7 @@ async function getTopStories() {
 
 ---
 
-#### 📖 Wikipedia API
+#### Wikipedia API
 Access Wikipedia article summaries, search results, and content in any language.
 
 ```js
@@ -435,7 +440,7 @@ searchWikipedia('Vue.js');
 
 ---
 
-#### 🐙 GitHub API
+#### GitHub API
 Access public repository data, user profiles, commits, issues, pull requests.
 
 ```js
@@ -568,6 +573,12 @@ The three-state pattern (`isLoading`, `error`, `data`) ensures the UI always has
 
 ## Summary
 
+!!! takeaways "Remember"
+    - `fetch` resolves even on 404 and 500. Check `response.ok` and throw yourself.
+    - With `fetch` you `JSON.stringify` the body and set `Content-Type` yourself. Axios does both for you.
+    - Axios interceptors are the clean place to attach an `Authorization` token to every request.
+    - Every data-loading component needs three states: `isLoading`, `error`, and the data itself.
+
 ```
 Topic 4: Client-Side Data Fetching — Fetch API & Axios
 │
@@ -595,14 +606,6 @@ Topic 4: Client-Side Data Fetching — Fetch API & Axios
       ├── GitHub       ──► Repos, users, stars, issues — rich public data
       └── Vue Pattern  ──► isLoading / error / data 3-state pattern in created() hook
 ```
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - `fetch` resolves even on 404 and 500. Check `response.ok` and throw yourself.
-    - With `fetch` you `JSON.stringify` the body and set `Content-Type` yourself. Axios does both for you.
-    - Axios interceptors are the clean place to attach an `Authorization` token to every request.
-    - Every data-loading component needs three states: `isLoading`, `error`, and the data itself.
 
 ## Check yourself
 

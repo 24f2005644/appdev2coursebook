@@ -324,7 +324,7 @@ Favourites now survive a reload, and the "add book" form validates its input. Us
 
 ## Stage 5 — Vuex and Vue Router (Week 7)
 
-**Concepts:** a Vuex store (state, getters, mutations, actions), routes with a `:id` parameter, `<router-link>`, `<router-view>`. See [State management](../week7/01_state_management.md) and [Vue Router](../week7/02_vue_router.md).
+**Concepts:** a Vuex store (state, getters, mutations, actions), routes with a `:id` parameter, `<router-link>`, `<router-view>`. See [Vuex](../week7/02_vuex.md) and [Vue Router](../week7/03_vue_router.md).
 
 Now there are two views, the list and a book's own page, and both read from one shared store.
 
@@ -442,7 +442,7 @@ Now there are two views, the list and a book's own page, and both read from one 
 
 ## Stage 6 — A real Flask API with login (Week 8)
 
-**Concepts:** a JSON REST API, JWT authentication, the CDN Vue page calling Flask from the same origin. See [Web API design](../week8/01_web_api_design_rest.md) and [Vue and Flask integration](../week8/05_vue_flask_integration.md).
+**Concepts:** a JSON REST API, JWT authentication, the CDN Vue page calling Flask from the same origin. See [Web API design](../week8/01_web_api_design_rest.md), [Vue and Flask integration](../week8/05_vue_flask_integration.md) and [Authentication](../week8/06_authentication.md).
 
 ```text
 library/
@@ -660,7 +660,7 @@ Vue.component('export-button', {
 
 ## Stage 9 — Make the book list fast (Week 11)
 
-**Concepts:** Flask-Caching with Redis, and invalidation on write. See [Caching](../week11/09_caching.md).
+**Concepts:** Flask-Caching with Redis, and invalidation on write. See [Caching in Flask](../week11/10_flask_caching.md).
 
 ```python title="app.py (additions)"
 from flask_caching import Cache

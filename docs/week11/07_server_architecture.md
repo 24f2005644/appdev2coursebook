@@ -1,4 +1,4 @@
-# Server Architecture Details — Detailed Notes
+# Server architecture
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -11,12 +11,11 @@
 !!! prereq "Before you start"
     [Components of an application](06_components_of_an_app.md).
 
-> **Parent Topic:** Scaling
-> **Scope:** Deep dive into the server-side architectural choices that determine how well an application scales — load balancing, proxies, databases, and language/runtime decisions.
+This page covers deep dive into the server-side architectural choices that determine how well an application scales — load balancing, proxies, databases, and language/runtime decisions.
 
 ---
 
-## 1. Overview
+## Overview
 
 Server architecture is the set of **decisions about how your backend infrastructure is organized**. Poor architectural choices become scaling ceilings — hard limits beyond which the system cannot grow without fundamental redesign.
 
@@ -42,9 +41,9 @@ The four pillars of server architecture for scaling:
 
 ---
 
-## 2. Server: Load Balancing
+## Server: Load Balancing
 
-### 2.1 Basic Functionality
+### Basic Functionality
 
 A **load balancer** is a server (hardware or software) that distributes incoming network traffic across a pool of backend servers. Its job is to ensure:
 
@@ -54,24 +53,12 @@ A **load balancer** is a server (hardware or software) that distributes incoming
 
 **Core Operation:**
 
-```
-                         ┌──────────────────────────────────┐
-                         │         LOAD BALANCER            │
-                         │                                  │
-Incoming Requests        │  1. Receive request              │
-─────────────────────▶   │  2. Select backend server        │
-                         │     (via algorithm)              │
-                         │  3. Forward request              │
-                         │  4. Return response to client    │
-                         └──────────┬───────────────────────┘
-                                    │
-               ┌────────────────────┼────────────────────┐
-               ▼                    ▼                    ▼
-         ┌──────────┐         ┌──────────┐         ┌──────────┐
-         │ Server A │         │ Server B │         │ Server C │
-         │  Flask   │         │  Flask   │         │  Flask   │
-         │  :5000   │         │  :5001   │         │  :5002   │
-         └──────────┘         └──────────┘         └──────────┘
+```mermaid
+flowchart LR
+    R([Incoming requests]) --> LB["Load balancer<br/><small>1. receive · 2. pick a server (algorithm)<br/>3. forward · 4. return the response</small>"]
+    LB --> A["Server A<br/>Flask :5000"]
+    LB --> B["Server B<br/>Flask :5001"]
+    LB --> C["Server C<br/>Flask :5002"]
 ```
 
 **Load Balancing Algorithms — In Depth:**
@@ -141,7 +128,7 @@ Load Balancer probes every 10s:
 
 ---
 
-### 2.2 Commercial Load Balancer Offerings
+### Commercial Load Balancer Offerings
 
 **Amazon Web Services (AWS)**
 
@@ -201,9 +188,9 @@ Internet ────────────────▶│  ALB (Applicatio
 
 ---
 
-## 3. Server: Proxy
+## Server: Proxy
 
-### 3.1 Caching Proxies
+### Caching Proxies
 
 A **caching proxy** (reverse proxy with caching) stores copies of backend responses and serves subsequent identical requests from cache — without contacting the origin server.
 
@@ -276,7 +263,7 @@ server {
 
 ---
 
-### 3.2 Content Delivery Networks (CDN)
+### Content Delivery Networks (CDN)
 
 A **CDN** is a globally distributed network of proxy/cache servers (called **edge nodes** or **Points of Presence / PoPs**) strategically placed around the world to serve content from locations geographically close to users.
 
@@ -359,9 +346,9 @@ Step 3: Subsequent requests for same resource served from edge
 
 ---
 
-## 4. Server: Database (DB)
+## Server: Database (DB)
 
-### 4.1 Choice of Database
+### Choice of Database
 
 **The single most impactful architectural decision** in backend engineering. There is no universally "best" database — the right choice depends on your data model, access patterns, and scaling requirements.
 
@@ -413,7 +400,7 @@ Does your data have complex relationships?
 
 ---
 
-### 4.2 Scaling Issues: Reading vs Writing
+### Scaling Issues: Reading vs Writing
 
 This is the **most important concept** in database scaling. Reads and writes have fundamentally different scaling properties.
 
@@ -523,11 +510,11 @@ Shard by user_id:
 
 ---
 
-## 5. Server: Language
+## Server: Language
 
 The choice of programming language and runtime determines **how fast requests are processed** and **how many can be handled concurrently**.
 
-### 5.1 Interpreted vs Compiled
+### Interpreted vs Compiled
 
 The execution model of a language has a direct impact on raw throughput.
 
@@ -576,7 +563,7 @@ Request timeline for typical web request:
 
 ---
 
-### 5.2 Threading and Asynchronous Capabilities
+### Threading and Asynchronous Capabilities
 
 How a language/runtime handles **concurrency** (many requests at the same time) is the most critical factor for web server scalability.
 
@@ -730,7 +717,7 @@ Go runtime with 8 OS threads:
 
 ---
 
-### 5.3 Programming Paradigms
+### Programming Paradigms
 
 The **programming paradigm** shapes how code is structured, and has real implications for testability, correctness, and scalability.
 
@@ -820,26 +807,19 @@ Most modern applications **mix paradigms** pragmatically:
 
 ---
 
-## 6. Key Takeaways
-
-- **Load balancing** enables horizontal scaling — choose the right algorithm (Round Robin for simplicity, Least Connections for variable-duration requests, IP Hash for sticky sessions).
-- **AWS ALB and GCP Cloud Load Balancing** are the dominant managed offerings — ALB for flexible L7 routing, GCP for true global anycast.
-- **Caching proxies** multiply effective server capacity — proper `Cache-Control` headers are what makes this work.
-- **CDNs** solve the latency and origin-load problem globally — serve static assets from the nearest edge node.
-- **Database choice** is the most consequential architectural decision — match the DB type to your data model and access pattern, not to trends.
-- **Reads scale easily** (add replicas); **writes are hard to scale** (sharding, CQRS, batching).
-- **Language performance matters less than concurrency model** for I/O-bound web apps — Python with asyncio or Go outperforms synchronous Java despite being "slower" languages.
-- **The GIL** makes Python multi-threading ineffective for CPU-bound work — use multiple processes (Gunicorn) or async I/O (FastAPI) instead.
-- **Async/event-loop** models (Node.js, asyncio, Go goroutines) are the most scalable for I/O-heavy workloads — thousands of concurrent connections on a single thread.
-- **Functional programming principles** (pure functions, immutability) make concurrent code dramatically safer and easier to reason about.
-
-## Key takeaways
+## Summary
 
 !!! takeaways "Remember"
-    - Round robin, least connections and IP hash: sticky sessions are a workaround for servers that keep state.
-    - Reads scale with replicas and caches. Writes need sharding or a different data model, which is much harder.
-    - SQLite is great for development and small apps, but it allows only one writer at a time, so production apps with many users use PostgreSQL or MySQL.
-    - Language speed rarely limits a web app. I/O and database design usually do.
+    - **Load balancing** enables horizontal scaling — choose the right algorithm (Round Robin for simplicity, Least Connections for variable-duration requests, IP Hash for sticky sessions).
+    - **AWS ALB and GCP Cloud Load Balancing** are the dominant managed offerings — ALB for flexible L7 routing, GCP for true global anycast.
+    - **Caching proxies** multiply effective server capacity — proper `Cache-Control` headers are what makes this work.
+    - **CDNs** solve the latency and origin-load problem globally — serve static assets from the nearest edge node.
+    - **Database choice** is the most consequential architectural decision — match the DB type to your data model and access pattern, not to trends.
+    - **Reads scale easily** (add replicas); **writes are hard to scale** (sharding, CQRS, batching).
+    - **Language performance matters less than concurrency model** for I/O-bound web apps — Python with asyncio or Go outperforms synchronous Java despite being "slower" languages.
+    - **The GIL** makes Python multi-threading ineffective for CPU-bound work — use multiple processes (Gunicorn) or async I/O (FastAPI) instead.
+    - **Async/event-loop** models (Node.js, asyncio, Go goroutines) are the most scalable for I/O-heavy workloads — thousands of concurrent connections on a single thread.
+    - **Functional programming principles** (pure functions, immutability) make concurrent code dramatically safer and easier to reason about.
 
 ## Check yourself
 

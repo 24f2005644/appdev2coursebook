@@ -1,4 +1,4 @@
-# Topic 10: Variables, Declarations & Scoping Rules
+# Variables, declarations, and scoping
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -7,8 +7,6 @@
     - Trace a variable lookup through the lexical scope chain.
     - Explain the temporal dead zone.
     - Explain why ES modules replaced IIFEs for isolation.
-
-> **MAD-II Week 1 | Detailed Notes**
 
 ---
 
@@ -48,7 +46,7 @@ flowchart TD
 
 ---
 
-## 10.1 Variable Declaration Paradigms
+## Variable Declaration Paradigms
 
 ### JavaScript vs. Python: Explicit Declaration Required
 
@@ -118,7 +116,7 @@ While dynamic typing provides flexibility and rapid prototyping, it removes comp
 
 ---
 
-## 10.2 Scope Mechanics
+## Scope Mechanics
 
 **Scope** defines the accessibility and visibility of variables, functions, and objects in some particular part of your code during runtime.
 
@@ -157,7 +155,7 @@ JavaScript features four distinct scoping levels:
 
 ---
 
-### 1. Global Scope
+### Global Scope
 A variable declared outside of any function or block resides in the **global scope**. It can be read and modified from anywhere in the application.
 
 - **In the Browser**: The global object is `window`.
@@ -171,7 +169,7 @@ A variable declared outside of any function or block resides in the **global sco
 
 ---
 
-### 2. Module Scope
+### Module Scope
 When JavaScript files are loaded as ES modules (e.g., `<script type="module" src="app.js">` or using `import`/`export` syntax), the top level of the file is **module-scoped**, not global-scoped.
 
 Variables declared at the top of a module are private to that file unless explicitly shared via the `export` keyword:
@@ -187,7 +185,7 @@ export function double(n) {   // Explicitly exposed
 
 ---
 
-### 3. Function Scope
+### Function Scope
 Variables declared inside a function are local to that function and cannot be accessed from outside:
 
 ```javascript
@@ -207,7 +205,7 @@ Historically (before ES6), functions were the **only** mechanism JavaScript had 
 
 ---
 
-### 4. Block Scope (ES6)
+### Block Scope (ES6)
 A **block** is any code enclosed within a pair of curly braces `{ ... }`. This includes:
 - `if (...) { ... }`
 - `for (...) { ... }`
@@ -262,7 +260,7 @@ console.log("Outside:", score);    // 100 (outer unchanged)
 
 ---
 
-## 10.3 Declaration Keywords: `var`, `let`, and `const`
+## Declaration Keywords: `var`, `let`, and `const`
 
 ### Comprehensive Comparison Table
 
@@ -278,7 +276,7 @@ console.log("Outside:", score);    // 100 (outer unchanged)
 
 ---
 
-### 1. Legacy `var`: Mechanics and Hazards
+### Legacy `var`: Mechanics and Hazards
 
 #### Hazard A: Block-Level Leakage in Loops
 Because `var` is function-scoped, a loop variable declared with `var` leaks outside the loop:
@@ -333,7 +331,7 @@ With `let` or `const`, this throws an immediate `SyntaxError: Identifier 'accoun
 
 ---
 
-### 2. Modern `let` & The Temporal Dead Zone (TDZ)
+### Modern `let` & The Temporal Dead Zone (TDZ)
 
 A variable declared with `let` is reassignable and block-scoped:
 
@@ -379,7 +377,7 @@ The error proves that the inner `let text` was hoisted and shadowed the outer `t
 
 ---
 
-### 3. Modern `const`: Immutable Bindings vs. Mutable Values
+### Modern `const`: Immutable Bindings vs. Mutable Values
 
 A variable declared with `const` has the same scoping and TDZ rules as `let`, with two critical differences:
 1. It **must be initialized** immediately upon declaration.
@@ -454,15 +452,15 @@ console.log(systemConfig.timeoutMs); // Still 5000
 
 ---
 
-## 10.4 Scope Leaks, Namespaces & Isolation Patterns
+## Scope Leaks, Namespaces & Isolation Patterns
 
-### 1. Accidental Scope Leaks
+### Accidental Scope Leaks
 Common causes of unintended memory leaks related to variable declarations:
 - **Forgetting `let` or `const`**: Creates an unintended property on `globalThis` / `window`.
 - **Dangling Event Listeners**: Attaching callbacks that close over large data structures without removing them when no longer needed.
 - **Accidental closures in timer loops**: Retaining variables in memory indefinitely through `setInterval`.
 
-### 2. Historical Namespace Isolation: IIFEs
+### Historical Namespace Isolation: IIFEs
 Before ES6 introduced modules and block scope, JavaScript developers had to wrap entire files and libraries in **Immediately Invoked Function Expressions (IIFEs)** to prevent polluting the global namespace:
 
 ```javascript
@@ -483,7 +481,7 @@ Before ES6 introduced modules and block scope, JavaScript developers had to wrap
 console.log(typeof privateKey); // "undefined" (not leaked!)
 ```
 
-### 3. The Modern Solution: ES Modules (ESM)
+### The Modern Solution: ES Modules (ESM)
 Today, **ES Modules have made IIFEs obsolete for namespace isolation**:
 - Every file loaded with `<script type="module">` or bundled via modern tools (Vite, Webpack) automatically has its own private scope.
 - Variables do not leak into the global environment.
@@ -491,7 +489,16 @@ Today, **ES Modules have made IIFEs obsolete for namespace isolation**:
 
 ---
 
-## Summary: Best Practices Checklist
+## Summary
+
+!!! takeaways "Remember"
+    - Default to `const`. Use `let` when you must reassign. Avoid `var`.
+    - `var` is function-scoped and hoisted as `undefined`. `let`/`const` are block-scoped and in the TDZ until their line runs.
+    - `const` stops *reassignment*, not mutation: `const arr = []; arr.push(1)` is fine.
+    - Scope is **lexical**: a function sees variables from where it was *written*, not where it is called.
+    - Each ES module has its own scope, which stops accidental globals.
+
+### Best Practices Checklist
 
 ```
                       ┌──────────────────────────────┐
@@ -520,15 +527,6 @@ Today, **ES Modules have made IIFEs obsolete for namespace isolation**:
 3. **Never use `var` in modern JavaScript**: It is a legacy keyword that breaks block scoping, hoists with `undefined`, permits silent re-declarations, and introduces subtle asynchronous bugs.
 4. **Remember the TDZ**: Variables declared with `let` and `const` exist throughout their block scope, but cannot be read or written until execution passes their declaration.
 5. **Remember `const` mutability**: `const` freezes the **binding**, not the **value**. Arrays and objects declared with `const` can still be mutated unless locked with `Object.freeze()`.
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Default to `const`. Use `let` when you must reassign. Avoid `var`.
-    - `var` is function-scoped and hoisted as `undefined`. `let`/`const` are block-scoped and in the TDZ until their line runs.
-    - `const` stops *reassignment*, not mutation: `const arr = []; arr.push(1)` is fine.
-    - Scope is **lexical**: a function sees variables from where it was *written*, not where it is called.
-    - Each ES module has its own scope, which stops accidental globals.
 
 ## Check yourself
 

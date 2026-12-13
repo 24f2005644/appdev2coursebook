@@ -27,7 +27,7 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 | 2 | [Frontend security](02_frontend_security.md) | ~18 min |
 | 3 | [Backend security](03_backend_security.md) | ~26 min |
 
-**Total: about 59 minutes** of reading, plus time to try the examples.
+**Total: about 59 minutes** of core reading, plus time to try the examples.
 
 ## Revision sheet
 

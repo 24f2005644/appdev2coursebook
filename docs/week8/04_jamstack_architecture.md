@@ -1,4 +1,4 @@
-# Topic 4: The JAMstack Architecture & Modern Web Paradigms
+# JAMstack architecture
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -8,11 +8,11 @@
     - Compare static, server-rendered and hybrid rendering, and the frameworks for each (Nuxt, Next.js).
 
 !!! prereq "Before you start"
-    [SPA architecture](../week7/03_spa_modern_web_architecture.md).
+    [SPA architecture](../week7/04_spa_modern_web_architecture.md).
 
 ---
 
-## 4.1 The Core Triad: JavaScript, APIs, and Markup (JAM)
+## The Core Triad: JavaScript, APIs, and Markup (JAM)
 
 ### What is JAMstack?
 
@@ -30,20 +30,13 @@
 
 **Traditional Monolithic Architecture (LAMP Stack)**:
 
-```
-Browser Request
-      │
-      ▼
-Web Server (Apache/Nginx)
-      │
-      ▼
-Application Server (PHP/Python/Ruby)
-      │  ← Generates HTML dynamically on every request
-      ▼
-Database (MySQL/PostgreSQL)
-      │
-      ▼
-Response (HTML built per-request)
+```mermaid
+flowchart TD
+    A([Browser request]) --> B["Web server<br/><small>Apache / Nginx</small>"]
+    B --> C["Application server<br/><small>PHP / Python / Ruby: builds HTML on every request</small>"]
+    C --> D[(Database)]
+    D --> C
+    C --> E([HTML response, built per request])
 ```
 
 Every request triggers: network → server → database → HTML generation → response.
@@ -94,7 +87,7 @@ Each piece can now be:
 
 ---
 
-## 4.2 The Three Fundamental Pillars of Web Applications
+## The Three Fundamental Pillars of Web Applications
 
 Every web application, no matter how complex, is built on three fundamental concerns:
 
@@ -183,7 +176,7 @@ exports.handler = async (event) => {
 
 ---
 
-## 4.3 Decoupled Content Management Systems (Headless CMS)
+## Decoupled Content Management Systems (Headless CMS)
 
 ### The Traditional (Monolithic) CMS
 
@@ -274,7 +267,7 @@ export async function getStaticProps() {
 
 ---
 
-## 4.4 Static Site Generators (SSGs)
+## Static Site Generators (SSGs)
 
 ### What is a Static Site Generator?
 
@@ -448,7 +441,7 @@ Hugo:   1,000 pages in ~0.5 seconds
 
 ---
 
-## 4.5 Performance Architecture of SSGs
+## Performance Architecture of SSGs
 
 ### Why SSGs Are Inherently Fast
 
@@ -533,7 +526,7 @@ FCP: 3-5 seconds (slow)                     FCP: 0.3-0.8 seconds (fast)
 
 ---
 
-## 4.6 Client-Side Rehydration (Hydration)
+## Client-Side Rehydration (Hydration)
 
 ### The Hydration Concept
 
@@ -631,7 +624,7 @@ This is being addressed by newer approaches:
 
 ---
 
-## 4.7 Evaluation of JAMstack: Strengths, Frontiers & Limits
+## Evaluation of JAMstack: Strengths, Frontiers & Limits
 
 ### Strengths: Comprehensive Coverage of Storage + Logic + Presentation
 
@@ -757,7 +750,7 @@ The boundary between "static" and "dynamic" continues to blur — the future is 
 | High-frequency trading / finance | No — latency and real-time requirements exceed JAMstack |
 | Social media feed (real-time updates) | Partially — hybrid approach needed |
 
-## Key takeaways
+## Summary
 
 !!! takeaways "Remember"
     - Pre-build HTML at deploy time and serve it from a CDN: fast, cheap and secure, with no server to attack.

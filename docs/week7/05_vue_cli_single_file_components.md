@@ -1,4 +1,4 @@
-# Module 4: Vue CLI & Single File Components (SFCs)
+# Vue CLI and Single File Components
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -9,13 +9,13 @@
     - Wire `main.js`, `App.vue`, the router (with lazy loading) and the Vuex store together.
 
 !!! prereq "Before you start"
-    [Single File Components](../week6/03_sfc_components.md), [State management](01_state_management.md) and [Vue Router](02_vue_router.md).
+    [Single File Components](../week6/03_sfc_components.md), [State management](01_state_management.md) and [Vue Router](03_vue_router.md).
 
 ---
 
-## 1. Motivation — Why Not Just Use CDN / Script Tags?
+## Motivation — Why Not Just Use CDN / Script Tags?
 
-### 1.1 How Vue Is Used Without a Build Tool
+### How Vue Is Used Without a Build Tool
 In its simplest form, Vue can be loaded as a plain CDN script tag in an HTML file:
 
 ```html
@@ -34,7 +34,7 @@ In its simplest form, Vue can be loaded as a plain CDN script tag in an HTML fil
 
 This approach is perfectly valid for quick prototypes, demos, or tiny widgets. But it breaks down immediately at any real application scale.
 
-### 1.2 Specific Limitations of the CDN / String-Template Approach
+### Specific Limitations of the CDN / String-Template Approach
 
 | Problem | Explanation |
 | :--- | :--- |
@@ -45,7 +45,7 @@ This approach is perfectly valid for quick prototypes, demos, or tiny widgets. B
 | **No module system** | Without a bundler, you cannot use `import` / `export` ES modules natively across files in a manageable way. Code must be split across multiple `<script>` tags with carefully ordered loading. |
 | **No code splitting or tree-shaking** | The entire Vue library and all component code is downloaded on initial load, even if 80% of it is for pages the user will never visit. |
 
-### 1.3 The Modern Tooling Ecosystem
+### The Modern Tooling Ecosystem
 
 A production Vue application relies on the following tools:
 
@@ -74,9 +74,9 @@ Developer writes .vue files
 
 ---
 
-## 2. Vue CLI — Overview & Project Scaffolding
+## Vue CLI — Overview & Project Scaffolding
 
-### 2.1 What Is Vue CLI?
+### What Is Vue CLI?
 **Vue CLI** (`@vue/cli`) is the official command-line interface for Vue.js. It provides:
 - **Instant scaffolding** of fully-configured projects with zero manual Webpack/Babel configuration.
 - **Interactive preset selection** to pick features relevant to your project.
@@ -87,7 +87,7 @@ The CLI has two main packages:
 - **`@vue/cli`**: The global CLI tool you install once.
 - **`@vue/cli-service`**: Installed per-project; wraps Webpack and provides `serve`, `build`, and `lint` commands.
 
-### 2.2 Installing and Creating a Project
+### Installing and Creating a Project
 
 ```bash
 # Install Vue CLI globally (once per machine)
@@ -121,7 +121,7 @@ The interactive wizard prompts you to select features:
   ◉ E2E Testing
 ```
 
-### 2.3 The `package.json` Scripts
+### The `package.json` Scripts
 
 Once created, your project's `package.json` provides these npm scripts:
 
@@ -143,7 +143,7 @@ npm run lint     # Fix linting errors
 
 ---
 
-## 3. Canonical Vue CLI Project Structure
+## Canonical Vue CLI Project Structure
 
 After running `vue create my-app`, the following directory structure is generated:
 
@@ -195,11 +195,11 @@ my-app/
 
 ---
 
-## 4. Structure & Syntax of a Single File Component (`.vue`)
+## Structure & Syntax of a Single File Component (`.vue`)
 
 A **Single File Component** is a custom file format (`.vue`) that co-locates the template, logic, and styles of a component into one cohesive, self-contained unit.
 
-### 4.1 The Three-Block Architecture
+### The Three-Block Architecture
 
 ```
 ┌─────────────────────────────────────────────┐
@@ -222,7 +222,7 @@ A **Single File Component** is a custom file format (`.vue`) that co-locates the
 └─────────────────────────────────────────────┘
 ```
 
-### 4.2 Complete Annotated Example
+### Complete Annotated Example
 
 ```html
 <!-- src/components/UserCard.vue -->
@@ -352,7 +352,7 @@ export default {
 </style>
 ```
 
-### 4.3 The `data()` Function Rule — Critical Gotcha
+### The `data()` Function Rule — Critical Gotcha
 
 > [!WARNING]
 > In a component (as opposed to the root Vue instance), `data` **must always be a function** that returns a **new object**, never a plain object literal.
@@ -385,9 +385,9 @@ data() {
 
 ---
 
-## 5. Scoped CSS & Style Encapsulation
+## Scoped CSS & Style Encapsulation
 
-### 5.1 The Global CSS Problem
+### The Global CSS Problem
 
 Without scoping, CSS written for one component bleeds into all others:
 
@@ -403,7 +403,7 @@ Without scoping, CSS written for one component bleeds into all others:
 </template>
 ```
 
-### 5.2 The `<style scoped>` Solution
+### The `<style scoped>` Solution
 
 Adding the `scoped` attribute to the `<style>` block restricts all CSS rules to **only the elements rendered by that component's template**:
 
@@ -413,7 +413,7 @@ Adding the `scoped` attribute to the `<style>` block restricts all CSS rules to 
 </style>
 ```
 
-### 5.3 How Scoped CSS Works Under the Hood (PostCSS)
+### How Scoped CSS Works Under the Hood (PostCSS)
 
 `vue-loader` uses PostCSS to transform scoped styles at build time via a two-step process:
 
@@ -436,7 +436,7 @@ Adding the `scoped` attribute to the `<style>` block restricts all CSS rules to 
 
 The result: `.follow-btn` from `ComponentA` targets `.follow-btn[data-v-7ba5bd90]`, which will **never match** a `.follow-btn` element in `ComponentB` (which would carry a different hash like `data-v-3c45f1ab`).
 
-### 5.4 Deep Selectors — Reaching Into Child Components
+### Deep Selectors — Reaching Into Child Components
 
 Because scoped styles don't penetrate child component boundaries, you sometimes need to style elements inside a child component (e.g., third-party UI library elements). Use the **deep selector**:
 
@@ -454,7 +454,7 @@ Because scoped styles don't penetrate child component boundaries, you sometimes 
 </style>
 ```
 
-### 5.5 Global Styles Alongside Scoped Styles
+### Global Styles Alongside Scoped Styles
 You can have both a global `<style>` block and a scoped one in the same component:
 
 ```html
@@ -472,9 +472,9 @@ You can have both a global `<style>` block and a scoped one in the same componen
 
 ---
 
-## 6. Under the Hood: The Compilation Pipeline & `vue-loader`
+## Under the Hood: The Compilation Pipeline & `vue-loader`
 
-### 6.1 What Does `vue-loader` Do?
+### What Does `vue-loader` Do?
 
 `vue-loader` is a Webpack loader that allows Webpack to understand `.vue` files. Webpack natively only understands `.js`. When Webpack encounters an `import` of a `.vue` file, `vue-loader` takes over:
 
@@ -495,7 +495,7 @@ flowchart TD
     ProcessedCSS --> ExtractedCSS["app.css"]
 ```
 
-### 6.2 Ahead-of-Time (AOT) Template Compilation
+### Ahead-of-Time (AOT) Template Compilation
 
 Vue has two builds:
 - **Full Build** (`vue.js`): Includes both the **runtime** and the **template compiler**. Templates (strings) are compiled in the browser. ≈ 30% larger.
@@ -517,7 +517,7 @@ render(h) {
 }
 ```
 
-### 6.3 Hot Module Replacement (HMR)
+### Hot Module Replacement (HMR)
 
 When you run `npm run serve`, Vue CLI starts a Webpack Dev Server with **Hot Module Replacement** enabled. When you save a `.vue` file:
 
@@ -546,9 +546,9 @@ UI updates instantly — without full page reload
 
 ---
 
-## 7. Component Composition & Modular Workflow in SFCs
+## Component Composition & Modular Workflow in SFCs
 
-### 7.1 Importing and Registering Child Components
+### Importing and Registering Child Components
 
 In a Vue CLI project, child SFCs are imported as ES modules and registered locally:
 
@@ -598,7 +598,7 @@ export default {
 </script>
 ```
 
-### 7.2 Local vs. Global Component Registration
+### Local vs. Global Component Registration
 
 | Registration Type | How | Scope | Best For |
 | :--- | :--- | :--- | :--- |
@@ -612,7 +612,7 @@ Vue.component('BaseButton', BaseButton);
 // Now <BaseButton> works in every .vue template without importing
 ```
 
-### 7.3 Inter-Component Data Flow in SFCs
+### Inter-Component Data Flow in SFCs
 
 ```mermaid
 flowchart TD
@@ -663,9 +663,9 @@ Slots allow parent components to inject arbitrary template content into designat
 
 ---
 
-## 8. Full Project Integration: `App.vue`, Router & Vuex
+## Full Project Integration: `App.vue`, Router & Vuex
 
-### 8.1 The Application Entry Point: `src/main.js`
+### The Application Entry Point: `src/main.js`
 
 `main.js` is the single file that bootstraps the entire application. It imports and assembles every top-level piece:
 
@@ -707,7 +707,7 @@ new Vue({
     - `Vue.config.productionTip` no longer exists.
     - Global setup (`Vue.use`, `Vue.component`, `Vue.prototype.$x`) moves onto the app: `app.use`, `app.component`, `app.config.globalProperties.$x`.
 
-### 8.2 The Root Layout: `src/App.vue`
+### The Root Layout: `src/App.vue`
 
 `App.vue` is the top-level SFC that defines the persistent application shell — elements that remain on screen during all route navigation:
 
@@ -754,7 +754,7 @@ body { font-family: 'Inter', sans-serif; }
 </style>
 ```
 
-### 8.3 Route Configuration: `src/router/index.js`
+### Route Configuration: `src/router/index.js`
 
 ```javascript
 // src/router/index.js
@@ -807,7 +807,7 @@ const router = new VueRouter({
 export default router
 ```
 
-### 8.4 Route-Level Code Splitting (Lazy Loading) — Explained
+### Route-Level Code Splitting (Lazy Loading) — Explained
 
 Dynamic `import()` is a JavaScript feature that tells Webpack to **split the component into a separate chunk file** that is only downloaded when that route is first visited:
 
@@ -823,7 +823,7 @@ With lazy loading:
   Initial load: only 400 KB → significantly faster Time-to-Interactive
 ```
 
-### 8.5 Vuex Store: `src/store/index.js`
+### Vuex Store: `src/store/index.js`
 
 ```javascript
 // src/store/index.js
@@ -891,7 +891,14 @@ export default new Vuex.Store({
 
 ---
 
-## Summary & Key Exam Concepts
+## Summary
+
+!!! takeaways "Remember"
+    - CDN setup: great for learning and small widgets. Vue CLI: modules, SFCs, hot reload, optimised builds.
+    - `main.js` creates the root instance: `new Vue({ router, store, render: h => h(App) }).$mount('#app')`.
+    - `App.vue` is the shell (navbar + `<router-view>`). `views/` = pages, `components/` = reusable parts.
+    - `component: () => import('./views/About.vue')` splits a route into its own chunk that loads on demand.
+    - Prefer **local** registration (`components: { X }`). Use global only for true base components.
 
 1. **Why SFCs over CDN**: Runtime compiler overhead, no scoped CSS, no editor tooling, no tree-shaking.
 2. **`vue create`**: Scaffolds a fully configured Webpack + Babel + ESLint project; `serve`, `build`, `lint` scripts.
@@ -904,15 +911,6 @@ export default new Vuex.Store({
 9. **HMR**: Saves file → Webpack patches only that module → UI updates in milliseconds without losing state.
 10. **`main.js` bootstrapping**: `new Vue({ router, store, render: h => h(App) }).$mount('#app')`.
 11. **Lazy loading routes**: Dynamic `import()` → Webpack splits component into separate chunk → only downloaded when route is first visited → smaller initial bundle.
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - CDN setup: great for learning and small widgets. Vue CLI: modules, SFCs, hot reload, optimised builds.
-    - `main.js` creates the root instance: `new Vue({ router, store, render: h => h(App) }).$mount('#app')`.
-    - `App.vue` is the shell (navbar + `<router-view>`). `views/` = pages, `components/` = reusable parts.
-    - `component: () => import('./views/About.vue')` splits a route into its own chunk that loads on demand.
-    - Prefer **local** registration (`components: { X }`). Use global only for true base components.
 
 ## Check yourself
 

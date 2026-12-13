@@ -1,4 +1,4 @@
-# Topic 4: Task Queue Mechanics & Asynchronous Execution
+# Task queue mechanics
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -13,33 +13,21 @@
 
 ---
 
-## 4.1 Task Queue Architecture
+## Task Queue Architecture
 
 ### The Full Pipeline
 
 A task queue system has a well-defined flow from the moment a task is dispatched to the moment its result is stored:
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                        TASK QUEUE PIPELINE                                  │
-│                                                                             │
-│  HTTP Request                                                               │
-│      │                                                                      │
-│      ▼                                                                      │
-│  [Request Handler]  ──enqueue task──►  [Queue Manager / Broker]            │
-│      │                                         │                           │
-│      ▼                                         ▼                           │
-│  HTTP 202 Accepted             [Worker pulls task from queue]               │
-│  (returns immediately)                         │                           │
-│                                                ▼                           │
-│                                     [Worker executes task]                 │
-│                                                │                           │
-│                                                ▼                           │
-│                                     [Result Backend / Storage]             │
-│                                                │                           │
-│                                                ▼                           │
-│                                  [Notify user / poll endpoint]             │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    R([HTTP request]) --> H[Request handler]
+    H -- "enqueue task" --> Q[["Broker / queue"]]
+    H -- "returns at once" --> A([HTTP 202 Accepted])
+    Q --> W[Worker pulls the task]
+    W --> X[Worker runs the task]
+    X --> B[(Result backend)]
+    B --> N([User is notified or polls for the result])
 ```
 
 **Step-by-step breakdown:**
@@ -101,7 +89,7 @@ A fundamental property of async task queues is that they provide **no strict rea
 
 ---
 
-## 4.2 Execution Models & Reliability Guarantees
+## Execution Models & Reliability Guarantees
 
 ### Language-Level Concurrency Mechanisms
 
@@ -196,7 +184,7 @@ Retry strategies:
 
 ---
 
-## 4.3 Foundational Principles of Task Queues
+## Foundational Principles of Task Queues
 
 ### Principle 1: Enqueue Latency Must Be Much Less Than Execution Latency
 
@@ -266,7 +254,7 @@ Queue depth: [■■] → [■■■■] → [■■■■■■■■] → [■
 
 ---
 
-## 4.4 Common Distributed Pitfalls
+## Common Distributed Pitfalls
 
 ### Pitfall 1: Deadlocks & Broker Unavailability
 
@@ -323,7 +311,7 @@ maxmemory-policy noeviction    ← broker returns error instead of losing messag
 
 ---
 
-## 4.5 Task Queue Delivery Models
+## Task Queue Delivery Models
 
 ### Push Queue
 
@@ -446,7 +434,7 @@ Worker: long-poll ────────── (server holds 20s) ────
 
 ---
 
-## 4.6 Industry Implementations & Ecosystem
+## Industry Implementations & Ecosystem
 
 ### Cloud Managed / High-End (Fully Managed Services)
 
@@ -494,7 +482,7 @@ Worker: long-poll ────────── (server holds 20s) ────
 
 **Celery** is the de facto standard for Python async tasks and is covered in detail in **Topic 5**.
 
-## Key takeaways
+## Summary
 
 !!! takeaways "Remember"
     - Enqueuing must be far faster than executing, or there's no point in queuing.

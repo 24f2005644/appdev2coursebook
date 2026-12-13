@@ -1,4 +1,4 @@
-# 5. Case Study / Application: Tic-Tac-Toe
+# Tic-Tac-Toe case study
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -48,7 +48,7 @@ State to track:
 
 ---
 
-## 5.1 Display Determination
+## Display Determination
 
 > **What is rendered on screen, and who decides it?**
 
@@ -113,7 +113,7 @@ Here, the developer must manually track which DOM elements to update. Forgetting
 
 ---
 
-## 5.2 User Input Lifecycle
+## User Input Lifecycle
 
 > **How are user inputs captured, validated, and processed?**
 
@@ -195,7 +195,7 @@ function handleCellClick(index) {
 
 ---
 
-## 5.3 State Categorization in Practice
+## State Categorization in Practice
 
 > **Distinguishing board data (system/application state) from UI-level interactions.**
 
@@ -285,7 +285,7 @@ Tic-Tac-Toe illustrates all the core frontend principles in one simple package:
 
 > Tic-Tac-Toe is a microcosm of every web application. Master the state and rendering model here, and the same principles apply whether you're building a game, a dashboard, or a social platform.
 
-## Key takeaways
+## Summary
 
 !!! takeaways "Remember"
     - The board's look is derived entirely from state (a 9-cell array plus whose turn it is), which is `UI = f(state)` in miniature.

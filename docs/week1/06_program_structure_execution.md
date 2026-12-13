@@ -1,4 +1,4 @@
-# Topic 6: JavaScript Program Structure & Execution
+# Program structure and execution
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -6,8 +6,6 @@
     - Run JavaScript in the browser (`<script>`) and on the command line (Node.js).
     - Explain that JavaScript runs top-to-bottom with no mandatory `main` entry point.
     - Explain where to place `<script>` tags and what `defer` changes.
-
-> **MAD-II Week 1 | Detailed Notes**
 
 ---
 
@@ -17,7 +15,7 @@ Before writing a single line of JavaScript, it's important to understand *where*
 
 ---
 
-## 6.1 Execution Contexts
+## Execution Contexts
 
 JavaScript can execute in two fundamentally different contexts. The environment determines what APIs are available, how code is loaded, and what the global object is.
 
@@ -241,7 +239,7 @@ globalThis.setTimeout(() => console.log("Universal timer"), 1000);
 
 ---
 
-## 6.2 Program Structure
+## Program Structure
 
 ### No Mandatory Entry Point
 
@@ -409,7 +407,12 @@ const SECONDS_PER_DAY = 86400;
 
 ---
 
-## Summary of Topic 6
+## Summary
+
+!!! takeaways "Remember"
+    - The same language runs in two hosts: the browser (with `window` and `document`) and Node.js (with `process` and the file system).
+    - A script runs from top to bottom when it loads. There is no `main()` function.
+    - A script in `<head>` runs before the body exists. Use `defer` or put scripts at the end of `<body>` when they touch the DOM.
 
 ```
 JAVASCRIPT PROGRAM STRUCTURE & EXECUTION
@@ -457,13 +460,6 @@ JAVASCRIPT PROGRAM STRUCTURE & EXECUTION
         └── JSDoc:       /** @param, @returns, @example */
               └── IDE tooltip documentation for functions
 ```
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - The same language runs in two hosts: the browser (with `window` and `document`) and Node.js (with `process` and the file system).
-    - A script runs from top to bottom when it loads. There is no `main()` function.
-    - A script in `<head>` runs before the body exists. Use `defer` or put scripts at the end of `<body>` when they touch the DOM.
 
 ## Check yourself
 

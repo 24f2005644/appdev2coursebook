@@ -1,4 +1,4 @@
-# 4. Testing Vue Applications
+# Testing Vue applications
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -10,7 +10,7 @@
 
 ---
 
-## 4.1 Testing Levels & Strategies
+## Testing Levels & Strategies
 
 ### Why Test?
 
@@ -23,7 +23,7 @@ There are **three primary levels** of testing for Vue applications, each with a 
 
 ---
 
-### 🔬 Level 1: Unit Testing
+### Level 1: Unit Testing
 
 **Scope**: Individual components or functions **in isolation**.
 
@@ -53,7 +53,7 @@ There are **three primary levels** of testing for Vue applications, each with a 
 
 ---
 
-### 🌐 Level 2: End-to-End (E2E) Testing
+### Level 2: End-to-End (E2E) Testing
 
 **Scope**: The **entire application stack** — frontend UI + backend APIs + database — as a real user would experience it.
 
@@ -81,7 +81,7 @@ There are **three primary levels** of testing for Vue applications, each with a 
 
 ---
 
-### 🖥️ Level 3: Cross-Browser Testing
+### Level 3: Cross-Browser Testing
 
 **Scope**: Verifying that the application functions correctly and looks right across **different browsers and versions** (Chrome, Firefox, Safari, Edge, and legacy versions like IE11).
 
@@ -126,7 +126,7 @@ A well-tested application has more low-level tests (fast, cheap) and fewer high-
 
 ---
 
-## 4.2 Test Mechanisms & Concepts
+## Test Mechanisms & Concepts
 
 ### Test Fixtures
 
@@ -251,7 +251,7 @@ expect(wrapper.find('.success').text()).toBe('Form submitted!');
 
 ---
 
-## 4.3 Tooling & Ecosystem
+## Tooling & Ecosystem
 
 ### The Testing Stack
 
@@ -269,7 +269,7 @@ Mock Library    →  Fakes API calls, timers, or modules
 
 ---
 
-### 🏃 Test Runners
+### Test Runners
 
 | Tool | Description |
 |---|---|
@@ -279,7 +279,7 @@ Mock Library    →  Fakes API calls, timers, or modules
 
 ---
 
-### ✅ Assertion Libraries
+### Assertion Libraries
 
 | Tool | Description |
 |---|---|
@@ -301,7 +301,7 @@ wrapper.find('h1').text().should.equal('Hello World');
 
 ---
 
-### 🔧 Vue Test Utils (`@vue/test-utils`)
+### Vue Test Utils (`@vue/test-utils`)
 
 The **official Vue testing library** — provides everything needed to mount and interact with Vue components in tests:
 
@@ -415,6 +415,13 @@ describe('Counter.vue', () => {
 
 ## Summary
 
+!!! takeaways "Remember"
+    - Many fast unit tests at the bottom, fewer slow end-to-end tests at the top.
+    - A test = arrange (fixture) → act (trigger an event) → assert (`expect`).
+    - Vue 2 uses Vue Test Utils **v1**: `mount(Comp, { propsData: {...} })`.
+    - `await` after `trigger`/`setValue`, because Vue updates the DOM asynchronously.
+    - `shallowMount` stubs child components to test one component in isolation.
+
 ```
 Testing Vue Applications
 ├── 4.1 Testing Levels
@@ -437,15 +444,6 @@ Testing Vue Applications
         ├── mount()         → Full render including child components
         └── shallowMount()  → Render component; stub children (true unit isolation)
 ```
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Many fast unit tests at the bottom, fewer slow end-to-end tests at the top.
-    - A test = arrange (fixture) → act (trigger an event) → assert (`expect`).
-    - Vue 2 uses Vue Test Utils **v1**: `mount(Comp, { propsData: {...} })`.
-    - `await` after `trigger`/`setValue`, because Vue updates the DOM asynchronously.
-    - `shallowMount` stubs child components to test one component in isolation.
 
 ## Check yourself
 

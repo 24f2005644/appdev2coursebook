@@ -1,4 +1,4 @@
-# Topic 5: Architectural Implications of JavaScript's Origins
+# Architectural implications
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -7,8 +7,6 @@
     - Use strict mode and explain what it changes.
     - Recognise the pitfalls of automatic semicolon insertion and `{}` ambiguity.
     - Explain why JavaScript does I/O through host APIs and the event loop.
-
-> **MAD-II Week 1 | Detailed Notes**
 
 ---
 
@@ -20,7 +18,7 @@ Understanding these implications is not just academic trivia. It makes you a bet
 
 ---
 
-## 5.1 Design Trade-offs
+## Design Trade-offs
 
 ### Trade-off 1: Ease-of-Use Prioritized Over Execution Speed
 
@@ -170,7 +168,7 @@ x = 10;           // ReferenceError: x is not defined
 
 ---
 
-## 5.2 Syntactic Ambiguities & Quirks
+## Syntactic Ambiguities & Quirks
 
 JavaScript's grammar has several points of **deliberate ambiguity** — places where the same syntax can be parsed in two different ways, and the parser must choose one. These are a direct result of the rushed 10-day design.
 
@@ -349,7 +347,7 @@ The parser needs to know which form it's dealing with **before reading the full 
 
 ---
 
-## 5.3 Execution Model & I/O
+## Execution Model & I/O
 
 ### Restricted Native I/O
 
@@ -402,129 +400,29 @@ The DOM is the **tight coupling** between JavaScript and the browser's presentat
 
 ---
 
-### Concurrency Model: The Event Loop
+### Concurrency model: a preview
 
-This is one of the most important and unique aspects of JavaScript's architecture.
+JavaScript runs your code on **one thread**. If a piece of code waits for something slow, such as a network response, nothing else (not even clicks or repainting) can happen until it finishes.
 
-#### JavaScript is Single-Threaded
-
-JavaScript has **one call stack** — it can only execute one thing at a time. There is no true parallelism in the language itself (Web Workers exist but are separate contexts).
-
-```
-Other languages (Python with threads, Java):
-  Thread 1: [task A running] ──────────────────────────►
-  Thread 2:         [task B running simultaneously] ────►
-  (True parallelism)
-
-JavaScript:
-  Single thread: [task A] → [task B] → [task C] → ...
-  (Sequential — only one thing at a time)
-```
-
-#### The Problem: What About Slow Operations?
-
-If JavaScript is single-threaded, how can it:
-- Wait for a network response (could take 5+ seconds)?
-- Wait for a user to click something?
-- Set a 3-second timer?
-
-If these operations **blocked** the single thread, the entire browser tab would freeze — no animations, no button responses, nothing.
-
-#### The Solution: The Event Loop + Asynchronous Model
-
-JavaScript's runtime environment (browser or Node.js) uses an **Event Loop** to handle this:
-
-```
-┌─────────────────────────────────────────────────────┐
-│                  JavaScript Runtime                  │
-│                                                     │
-│  ┌─────────────┐      ┌───────────────────────────┐ │
-│  │  Call Stack │      │      Web APIs / C++ APIs  │ │
-│  │             │      │  (browser/Node.js handles) │ │
-│  │ [main()]    │──────│  - setTimeout timer        │ │
-│  │ [greet()]   │      │  - fetch() network request │ │
-│  │             │      │  - addEventListener        │ │
-│  └──────┬──────┘      └───────────────┬───────────┘ │
-│         │                             │             │
-│         │         (When async work    │             │
-│         │          completes, its     │             │
-│         │          callback goes to)  │             │
-│         │                             ▼             │
-│         │             ┌──────────────────────────┐  │
-│         │             │     Callback Queue /     │  │
-│         │             │     Task Queue           │  │
-│         │             │  [callback1, callback2]  │  │
-│         │             └──────────────┬───────────┘  │
-│         │                            │              │
-│         │           ┌────────────────▼──────────┐   │
-│         └───────────│       Event Loop           │   │
-│                     │  "Is the call stack empty? │   │
-│                     │   If yes, take the next    │   │
-│                     │   callback from the queue" │   │
-│                     └───────────────────────────┘   │
-└─────────────────────────────────────────────────────┘
-```
-
-#### Step-by-Step Event Loop Example
+So slow operations are **non-blocking**: you start them, hand over a callback (or a Promise), and carry on. The browser does the waiting, and the **event loop** runs your callback once the current code has finished.
 
 ```javascript
-console.log("1: Start");
-
-setTimeout(function() {
-  console.log("3: Timeout callback");  // Scheduled for "later"
-}, 0);  // Even 0ms delay is async!
-
-console.log("2: End");
-
-// Output order:
-// 1: Start
-// 2: End
-// 3: Timeout callback   ← Runs AFTER the main code, even with 0ms delay!
+console.log('1');
+setTimeout(() => console.log('3'), 0);
+console.log('2');
+// prints 1, 2, 3
 ```
 
-**Why?** Even with `0` ms delay:
-1. `console.log("1: Start")` → Call Stack → executes → pops off
-2. `setTimeout(callback, 0)` → Web APIs handle the timer (immediately resolves)
-3. `console.log("2: End")` → Call Stack → executes → pops off
-4. Call stack is now **empty** → Event Loop checks the queue
-5. Finds the timeout callback → pushes to Call Stack → executes → "3: Timeout callback"
+!!! info "Covered properly in Week 2"
+    The call stack, task and microtask queues and the event loop are explained step by step in [Asynchrony and the JavaScript runtime](../week2/03_asynchrony_and_runtime.md). For now, remember: **one thread, never block it**.
 
-#### Non-Blocking Asynchronous Processing
+## Summary
 
-This model means JavaScript achieves **concurrency without threads**:
-
-```javascript
-// A network request in Python (blocking — thread freezes until response)
-response = requests.get("https://api.example.com/data")  # Entire thread waits here
-print(response.json())
-
-// Same in JavaScript (non-blocking — event loop continues)
-fetch("https://api.example.com/data")       // Dispatched to Web API — returns immediately
-  .then(response => response.json())        // Callback registered for when it completes
-  .then(data => console.log(data));         // Chained callback
-
-console.log("This runs BEFORE the fetch completes!");  // Executes immediately
-```
-
-#### Real Consequences of Single-Threaded Execution
-
-```javascript
-// DON'T block the event loop with heavy computation:
-function heavyComputation() {
-  let sum = 0;
-  for (let i = 0; i < 10_000_000_000; i++) {  // 10 billion iterations
-    sum += i;
-  }
-  return sum;
-}
-
-// While this runs, the ENTIRE tab freezes — no animations, no button clicks respond
-// This is why heavy work is offloaded to Web Workers or background tasks
-```
-
----
-
-## Summary of Topic 5
+!!! takeaways "Remember"
+    - JavaScript chose ease of use and error tolerance, so many mistakes fail *silently* instead of crashing.
+    - `"use strict"` turns some silent failures into errors. ES modules and classes are strict automatically.
+    - Automatic semicolon insertion: `return` followed by a newline returns `undefined`.
+    - JavaScript itself has no I/O. The browser (DOM, `fetch`) or Node.js provides it, and results come back through the event loop.
 
 ```
 ARCHITECTURAL IMPLICATIONS OF JAVASCRIPT'S ORIGINS
@@ -571,14 +469,6 @@ ARCHITECTURAL IMPLICATIONS OF JAVASCRIPT'S ORIGINS
         ├── Event Loop: "Is stack empty? → Run next callback from queue"
         └── Result: Non-blocking concurrency WITHOUT threads
 ```
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - JavaScript chose ease of use and error tolerance, so many mistakes fail *silently* instead of crashing.
-    - `"use strict"` turns some silent failures into errors. ES modules and classes are strict automatically.
-    - Automatic semicolon insertion: `return` followed by a newline returns `undefined`.
-    - JavaScript itself has no I/O. The browser (DOM, `fetch`) or Node.js provides it, and results come back through the event loop.
 
 ## Check yourself
 

@@ -1,4 +1,4 @@
-# Topic 08: Server-Sent Events (SSE)
+# Server-Sent Events
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -13,7 +13,7 @@
 
 ---
 
-## 1. Motivation: Why SSE Over Long Polling?
+## Motivation: Why SSE Over Long Polling?
 
 From Topic 7, we saw that long polling *simulates* push by cleverly holding HTTP connections open. But it has friction:
 
@@ -26,7 +26,7 @@ From Topic 7, we saw that long polling *simulates* push by cleverly holding HTTP
 
 ---
 
-## 2. What Is SSE? — Definition & Standard
+## What Is SSE? — Definition & Standard
 
 **Server-Sent Events** is a W3C standard (part of the HTML5 specification) that defines:
 1. A **wire format** for server-to-client event streams over HTTP
@@ -48,7 +48,7 @@ Key properties at a glance:
 
 ---
 
-## 3. The SSE Wire Format
+## The SSE Wire Format
 
 SSE uses a simple, human-readable **text-based protocol** over the HTTP response body. The server keeps the response body open and writes events as they occur.
 
@@ -93,7 +93,7 @@ Each double-newline `\n\n` signals the end of one event — the browser's `Event
 
 ---
 
-## 4. How SSE Works — End-to-End Flow
+## How SSE Works — End-to-End Flow
 
 ### Connection Lifecycle
 
@@ -125,7 +125,7 @@ Step 4: Auto-Reconnect on Disconnect
 
 ---
 
-## 5. Browser-Side: The `EventSource` API
+## Browser-Side: The `EventSource` API
 
 The browser provides a native `EventSource` object that abstracts all the connection management:
 
@@ -172,7 +172,7 @@ eventSource.onerror = function(err) {
 
 ---
 
-## 6. Server-Side: Implementing an SSE Endpoint
+## Server-Side: Implementing an SSE Endpoint
 
 ### Python / Flask
 
@@ -250,7 +250,7 @@ app.get('/api/events', (req, res) => {
 
 ---
 
-## 7. The Role of Web Workers & Service Workers
+## The Role of Web Workers & Service Workers
 
 The skeleton mentions **Web Workers** and **Service Workers** in the context of SSE. Here's how they relate:
 
@@ -307,7 +307,7 @@ A **Service Worker** is a more powerful script that runs as a **proxy between th
 
 ---
 
-## 8. SSE vs. Long Polling vs. WebSockets
+## SSE vs. Long Polling vs. WebSockets
 
 | Dimension | Long Polling | SSE | WebSockets |
 | :--- | :--- | :--- | :--- |
@@ -333,7 +333,7 @@ A **Service Worker** is a more powerful script that runs as a **proxy between th
 
 ---
 
-## 9. Trade-offs & Limitations of SSE
+## Trade-offs & Limitations of SSE
 
 | Trade-off | Detail |
 | :--- | :--- |
@@ -346,7 +346,7 @@ A **Service Worker** is a more powerful script that runs as a **proxy between th
 
 ---
 
-## 10. SSE in the Wild — Real-World Uses
+## SSE in the Wild — Real-World Uses
 
 | Application | How SSE Is Used |
 | :--- | :--- |
@@ -359,7 +359,62 @@ A **Service Worker** is a more powerful script that runs as a **proxy between th
 
 ---
 
-## 11. Summary
+## Worked example: what an SSE stream looks like on the wire
+
+An SSE endpoint is a Flask route that returns a **generator** with the `text/event-stream` type. Reading the raw response shows exactly what the browser's `EventSource` receives.
+
+``` { .python title="sse.py" }
+import json
+from flask import Flask, Response
+
+app = Flask(__name__)
+
+@app.get("/api/stream")
+def stream():
+    def events():
+        for pct in (25, 50, 100):
+            yield f"event: progress\ndata: {json.dumps({'percent': pct})}\n\n"
+        yield "event: done\ndata: {}\n\n"
+    return Response(events(), mimetype="text/event-stream")
+
+client = app.test_client()
+r = client.get("/api/stream")
+print(r.headers["Content-Type"])
+print(r.get_data(as_text=True))
+```
+
+The last lines use Flask's **test client** to call the route without starting a server, so you can save the file and run `python sse.py` to see the same output.
+
+**Output:**
+
+```text
+text/event-stream; charset=utf-8
+event: progress
+data: {"percent": 25}
+
+event: progress
+data: {"percent": 50}
+
+event: progress
+data: {"percent": 100}
+
+event: done
+data: {}
+```
+
+!!! tip "What to notice"
+    - Each event is plain text: optional `event:` name, a `data:` line, then a **blank line** that ends the event.
+    - In the browser, `source.addEventListener("progress", e => JSON.parse(e.data))` handles the named events.
+    - With a real server, each `yield` is sent as soon as it happens. Run behind a server that supports streaming (gunicorn with gevent, for example); the Flask dev server is fine for learning.
+
+## Summary
+
+!!! takeaways "Remember"
+    - SSE = server → client only, over plain HTTP, with **automatic reconnection** built into `EventSource`.
+    - Wire format: lines like `data: ...` and `event: ...`, with a blank line ending each message.
+    - Flask: return a generator with `mimetype='text/event-stream'`. Each open stream holds a worker.
+    - Need client → server too? Use normal `fetch` POSTs alongside SSE, or switch to WebSockets for heavy two-way traffic.
+    - Close the `EventSource` in `beforeDestroy`.
 
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
@@ -392,15 +447,6 @@ A **Service Worker** is a more powerful script that runs as a **proxy between th
 
 > **Next up (and final topic):** What about pushing to browsers/devices when the tab is closed? → Topic 9: Push Notifications & Modern Push Protocols.
 
-## Key takeaways
-
-!!! takeaways "Remember"
-    - SSE = server → client only, over plain HTTP, with **automatic reconnection** built into `EventSource`.
-    - Wire format: lines like `data: ...` and `event: ...`, with a blank line ending each message.
-    - Flask: return a generator with `mimetype='text/event-stream'`. Each open stream holds a worker.
-    - Need client → server too? Use normal `fetch` POSTs alongside SSE, or switch to WebSockets for heavy two-way traffic.
-    - Close the `EventSource` in `beforeDestroy`.
-
 ## Check yourself
 
 Try to answer before opening each answer.
@@ -427,7 +473,6 @@ Try to answer before opening each answer.
     ??? success "Show answer"
         ```text
         data: {"score": 42}
-
 
         ```
         The blank line ends the message.

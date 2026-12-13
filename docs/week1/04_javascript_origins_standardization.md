@@ -1,4 +1,4 @@
-# Topic 4: JavaScript — Evolution, Origins & Standardization
+# JavaScript origins and standardization
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -8,7 +8,9 @@
     - Explain the relationship between ECMAScript, TC39 and JavaScript.
     - Choose between polyfills and transpilation to support older environments.
 
-> **MAD-II Week 1 | Detailed Notes**
+
+!!! note "Optional background"
+    History of JavaScript and ECMAScript. Useful context, but you can skip it on a first pass and come back later.
 
 ---
 
@@ -18,7 +20,7 @@ To write JavaScript well, you need to understand why it is the way it is. Many o
 
 ---
 
-## 4.1 Origins & Historical Context (1995)
+## Origins & Historical Context (1995)
 
 ### The Creator & the Context
 
@@ -93,7 +95,7 @@ The rushed development and "glue language" design philosophy had real consequenc
 
 ---
 
-## 4.2 The Turning Point: Ajax & Dynamic Web Apps (~2005)
+## The Turning Point: Ajax & Dynamic Web Apps (~2005)
 
 ### The Pre-Ajax Web
 
@@ -184,7 +186,7 @@ Ajax's success triggered a fundamental rethinking of what the web could be:
 
 ---
 
-## 4.3 Standardization & ECMAScript
+## Standardization & ECMAScript
 
 ### Why Standardization Was Needed
 
@@ -281,7 +283,7 @@ New JavaScript features go through a **5-stage proposal process**:
 
 ---
 
-## 4.4 Target Environments & Version Compatibility
+## Target Environments & Version Compatibility
 
 ### The Compatibility Problem
 
@@ -419,7 +421,13 @@ With Node.js:
 
 ---
 
-## Summary of Topic 4
+## Summary
+
+!!! takeaways "Remember"
+    - JavaScript was built in 1995 in about 10 days, to add small bits of interactivity to pages. Many of its quirks come from that.
+    - Ajax (about 2005) let pages fetch data in the background, which made apps like Gmail and Google Maps possible.
+    - ECMAScript is the standard and JavaScript is an implementation of it. TC39 evolves it, with yearly releases since ES2015 (ES6).
+    - **Polyfill**: adds a missing *API* (for example `Promise`). **Transpiler** (Babel): rewrites new *syntax* (for example `=>`) into older syntax.
 
 ```
 JAVASCRIPT: EVOLUTION, ORIGINS & STANDARDIZATION
@@ -459,14 +467,6 @@ JAVASCRIPT: EVOLUTION, ORIGINS & STANDARDIZATION
     Node.js (2009): V8 + OS access, npm ecosystem, full-stack JS
     Deno (2018): Node.js successor, native TS, secure by default
 ```
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - JavaScript was built in 1995 in about 10 days, to add small bits of interactivity to pages. Many of its quirks come from that.
-    - Ajax (about 2005) let pages fetch data in the background, which made apps like Gmail and Google Maps possible.
-    - ECMAScript is the standard and JavaScript is an implementation of it. TC39 evolves it, with yearly releases since ES2015 (ES6).
-    - **Polyfill**: adds a missing *API* (for example `Promise`). **Transpiler** (Babel): rewrites new *syntax* (for example `=>`) into older syntax.
 
 ## Check yourself
 

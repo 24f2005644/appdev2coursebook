@@ -13,7 +13,8 @@ This week covers Vue’s declarative rendering model, the ViewModel pattern, reu
 ```mermaid
 flowchart LR
     A[Declarative templates and directives] --> B[Vue instance as ViewModel: data, computed, methods, watch]
-    B --> C[Components: props down, events up, slots]
+    B --> C[Components: props down, events up]
+    C --> C2[Templates, render functions, slots]
     B --> D[Reactivity: getters/setters, track and trigger]
     D --> E["Vue 2 caveats: $set"]
 ```
@@ -26,10 +27,11 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 |---|---|---|
 | 1 | [Declarative rendering](01_declarative_rendering.md) | ~19 min |
 | 2 | [The ViewModel pattern and Vue](02_viewmodel_and_vue.md) | ~23 min |
-| 3 | [Vue components](03_vue_components.md) | ~28 min |
-| 4 | [Reactivity under the hood](04_reactivity_under_the_hood.md) | ~20 min |
+| 3 | [Vue components](03_vue_components.md) | ~15 min |
+| 4 | [Templates, render functions and slots](04_templates_render_functions_and_slots.md) | ~14 min |
+| 5 | [Reactivity under the hood](05_reactivity_under_the_hood.md) | ~20 min |
 
-**Total: about 90 minutes** of reading, plus time to try the examples.
+**Total: about 91 minutes** of core reading, plus time to try the examples.
 
 ## Revision sheet
 
@@ -56,9 +58,14 @@ All of this week's key takeaways on one page, useful before a quiz. To print it,
 - A component's `data` must be a **function**, so each instance gets its own copy.
 - In HTML pages (CDN), write components in kebab-case with a closing tag: `<course-card></course-card>`.
 - Register global components *before* `new Vue(...)`.
-- Slots let the parent supply markup. Scoped slots let the child pass data back to that markup.
 
-### 4. Reactivity under the hood
+### 4. Templates, render functions and slots
+
+- A template is compiled into a **render function** that returns virtual DOM nodes. You can write that function yourself with `render(h)`.
+- Render functions (and JSX) suit output that is very dynamic; templates are clearer for everything else.
+- Slots let the parent supply markup. **Named** slots give several holes; **scoped** slots let the child pass data back to that markup.
+
+### 5. Reactivity under the hood
 
 - Getter → *track* who read the value. Setter → *trigger* everyone who depends on it.
 - Vue 2 converts each property in `data` into a getter and setter when the instance is created.

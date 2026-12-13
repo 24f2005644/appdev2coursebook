@@ -1,4 +1,4 @@
-# Topic 09: Push Notifications & Modern Push Protocols
+# Push notifications and modern push protocols
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -9,11 +9,11 @@
     - Compare push on the web with push in native apps.
 
 !!! prereq "Before you start"
-    [Server-Sent Events](08_server_sent_events_sse.md) and the PWA section of [SPA architecture](../week7/03_spa_modern_web_architecture.md).
+    [Server-Sent Events](08_server_sent_events_sse.md) and the PWA section of [SPA architecture](../week7/04_spa_modern_web_architecture.md).
 
 ---
 
-## 1. The Final Push Problem: What Happens When the Tab Is Closed?
+## The Final Push Problem: What Happens When the Tab Is Closed?
 
 All previous client-update strategies — polling, long polling, SSE, WebSockets — share one critical limitation:
 
@@ -33,7 +33,7 @@ These notifications arrive even when the browser is minimised, the tab is closed
 
 ---
 
-## 2. The Core Challenge: Standard HTTP Can't Do This
+## The Core Challenge: Standard HTTP Can't Do This
 
 Both SSE and WebSockets require:
 - The browser tab to be open
@@ -53,28 +53,18 @@ This is exactly what **Service Workers** + the **Web Push Protocol** provide for
 
 ---
 
-## 3. The Architecture: Three-Party Push System
+## The Architecture: Three-Party Push System
 
 All modern push notification systems — web and native — use the same fundamental three-party architecture:
 
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                    THREE-PARTY PUSH ARCHITECTURE                        │
-├─────────────────┬───────────────────────────┬───────────────────────────┤
-│   Your Server   │   Push Service (Broker)   │   Client Device/Browser   │
-│  (App Server)   │  (FCM / APNs / Browser    │                           │
-│                 │   Push Service)            │                           │
-└────────┬────────┴────────────┬──────────────┴──────────┬────────────────┘
-         │                    │                          │
-         │  1. Send push      │                          │
-         │  message           │                          │
-         │──────────────────► │  2. Deliver to           │
-         │                    │  registered device       │
-         │                    │─────────────────────────►│
-         │                    │                          │  3. Display
-         │                    │                          │  notification
-         │                    │                          │  (even if
-         │                    │                          │  page closed)
+```mermaid
+sequenceDiagram
+    participant S as Your server
+    participant P as Push service<br/>(FCM / APNs / browser push)
+    participant D as User's device or browser
+    S->>P: 1. Send push message
+    P->>D: 2. Deliver to the registered device
+    D->>D: 3. Show notification<br/>(even if the page is closed)
 ```
 
 The **Push Service** (the middle party) is the critical piece:
@@ -85,7 +75,7 @@ The **Push Service** (the middle party) is the critical piece:
 
 ---
 
-## 4. Web Push — Browser-Based Push Notifications
+## Web Push — Browser-Based Push Notifications
 
 ### The Components
 
@@ -286,7 +276,7 @@ Authorization: vapid t=<jwt_token>,k=<public_key>
 
 ---
 
-## 5. Public Push Notification Providers
+## Public Push Notification Providers
 
 ### Firebase Cloud Messaging (FCM) — Google
 
@@ -344,7 +334,7 @@ Step 6: FCM/APNs delivers to the exact device
 
 ---
 
-## 6. Web Apps vs. Native Apps — Key Distinctions
+## Web Apps vs. Native Apps — Key Distinctions
 
 This is a crucial comparison the course highlights:
 
@@ -377,7 +367,7 @@ Web browsers achieve something similar — Chrome maintains a persistent connect
 
 ---
 
-## 7. End-to-End Web Push Flow Summary
+## End-to-End Web Push Flow Summary
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────┐
@@ -408,7 +398,7 @@ Web browsers achieve something similar — Chrome maintains a persistent connect
 
 ---
 
-## 8. Importance of Push in Modern UX
+## Importance of Push in Modern UX
 
 Push notifications are a critical driver of **user retention and engagement**:
 
@@ -424,7 +414,15 @@ Modern best practices:
 
 ---
 
-## 9. Full Stack Summary: All Client Update Strategies
+## Summary
+
+!!! takeaways "Remember"
+    - When the tab is closed, no connection is open, so a **push service** run by the browser vendor delivers the message.
+    - Flow: ask permission → `pushManager.subscribe()` → send the subscription to your server → server sends with VAPID keys → the service worker shows the notification.
+    - Push payloads are encrypted, and only the user's browser can read them.
+    - Ask for permission at a meaningful moment, not on page load.
+
+### All client update strategies compared
 
 ```
 ┌──────────────────┬──────────────────────────────┬────────────────────────────────┐
@@ -440,14 +438,6 @@ Modern best practices:
 ```
 
 > This completes the full Week 10 topic on Messaging — from internal service message queues, through webhooks, to client-side push in all its forms.
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - When the tab is closed, no connection is open, so a **push service** run by the browser vendor delivers the message.
-    - Flow: ask permission → `pushManager.subscribe()` → send the subscription to your server → server sends with VAPID keys → the service worker shows the notification.
-    - Push payloads are encrypted, and only the user's browser can read them.
-    - Ask for permission at a meaningful moment, not on page load.
 
 ## Check yourself
 

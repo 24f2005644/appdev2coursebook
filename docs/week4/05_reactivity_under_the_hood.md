@@ -1,4 +1,4 @@
-# 4. Reactivity Under the Hood
+# Reactivity under the hood
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -11,12 +11,21 @@
 !!! prereq "Before you start"
     [Objects and `this`](../week2/02_modularity_and_oop.md) and [Declarative rendering](01_declarative_rendering.md).
 
-> **Module**: MAD II — Week 4 | **Topic**: Vue.js Fundamentals
-> **Subtopics**: 4.1 → 4.4
+!!! question "Start with a problem"
+    This code runs without errors, yet the page doesn't change:
+
+    ```javascript
+    this.user.email = 'a@b.com';   // email wasn't in data() at the start
+    this.items[0] = 'changed';     // setting an array item by index
+    ```
+
+    Meanwhile `this.items.push('new')` updates the page instantly.
+
+    To know which changes Vue 2 can see, you need to know *how* it watches your data.
 
 ---
 
-## 4.1 How Does Reactivity Work? (Tracking Access & Mutations)
+## How Does Reactivity Work? (Tracking Access & Mutations)
 
 ### The Core Question
 
@@ -104,7 +113,7 @@ We'll study the `Object.defineProperty()` approach (Vue 2 / conceptual basis) in
 
 ---
 
-## 4.2 JavaScript Property Interception: `Object.defineProperty()`
+## JavaScript Property Interception: `Object.defineProperty()`
 
 ### What is `Object.defineProperty()`?
 
@@ -173,7 +182,7 @@ A property **cannot be both** a data descriptor and an accessor descriptor simul
 
 ---
 
-## 4.3 Implementation Step 1 — Getter and Setter Binding
+## Implementation Step 1 — Getter and Setter Binding
 
 ### The Basic Interception Pattern
 
@@ -215,7 +224,6 @@ Code writes: newData.count = 20
                     │
                     ▼
              data.count = 20   (stored in the actual backing object)
-
 
 Code reads:  newData.count
                     │
@@ -273,7 +281,7 @@ Each property now has its own closure-scoped `value` variable that the getter re
 
 ---
 
-## 4.4 Implementation Step 2 — Track (get) and Trigger (set) Mechanism
+## Implementation Step 2 — Track (get) and Trigger (set) Mechanism
 
 ### Adding the Notification Hooks
 
@@ -648,7 +656,16 @@ Here's how everything ties together when you use Vue normally:
 
 ---
 
-## Quick Reference Summary
+## Summary
+
+!!! takeaways "Remember"
+    - Getter → *track* who read the value. Setter → *trigger* everyone who depends on it.
+    - Vue 2 converts each property in `data` into a getter and setter when the instance is created.
+    - **Vue 2 caveats**: it can't detect *new* properties or *index assignments* on arrays. Use `this.$set` or `splice`, or declare every key up front.
+    - Updates are batched: the DOM updates on the next tick, not immediately. Use `this.$nextTick()` to run code after it.
+    - Vue 3 uses `Proxy` and detects additions and deletions automatically.
+
+### Quick reference
 
 | Concept | Mechanism | Key Point |
 |---|---|---|
@@ -671,15 +688,6 @@ SET  →  trigger() →  "This changed. Notify all recorded dependents."
 ```
 
 Everything else in Vue's reactivity system — computed properties, watchers, component re-renders — is built on top of these two primitive operations.
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Getter → *track* who read the value. Setter → *trigger* everyone who depends on it.
-    - Vue 2 converts each property in `data` into a getter and setter when the instance is created.
-    - **Vue 2 caveats**: it can't detect *new* properties or *index assignments* on arrays. Use `this.$set` or `splice`, or declare every key up front.
-    - Updates are batched: the DOM updates on the next tick, not immediately. Use `this.$nextTick()` to run code after it.
-    - Vue 3 uses `Proxy` and detects additions and deletions automatically.
 
 ## Check yourself
 

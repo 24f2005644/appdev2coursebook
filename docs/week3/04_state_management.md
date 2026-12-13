@@ -1,4 +1,4 @@
-# 4. Application and UI State Management
+# State management
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -22,7 +22,7 @@ This section explores that tension and the two primary strategies for resolving 
 
 ---
 
-## 4.1 The Stateless HTTP Challenge
+## The Stateless HTTP Challenge
 
 ### What Does "Stateless" Mean?
 
@@ -73,7 +73,7 @@ All of these are tools — the **strategy** determines how they are used.
 
 ---
 
-## 4.2 Client vs. Server State Conveyance Strategies
+## Client vs. Server State Conveyance Strategies
 
 There are two fundamentally different philosophies for *who* owns and manages state during a user session.
 
@@ -220,20 +220,18 @@ User clicks "Add to Cart"
 
 ## Summary
 
+!!! takeaways "Remember"
+    - Each HTTP request is independent, and the server remembers nothing between requests by itself.
+    - Statelessness makes servers simple and easy to scale: any server can answer any request.
+    - Client-held state (JWT, URL parameters) scales well but can be tampered with unless it is signed. Server sessions are easy to revoke but must be stored and shared between servers.
+    - Typical setup: the server keeps the truth in a database, the client keeps a token and some cached data.
+
 - **The problem**: HTTP is stateless; users expect stateful experiences.
 - **Solution A — Client-maintained state**: Client owns state, queries server for data. Fast, interactive, but complex.
 - **Solution B — Server-maintained state**: Server owns and enforces state. Authoritative, secure, but slower.
 - **Real world**: Most apps use a thoughtful hybrid of both.
 
 The choice of strategy directly impacts **UX, security, scalability, and development complexity** — it is one of the most important architectural decisions in web development.
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Each HTTP request is independent, and the server remembers nothing between requests by itself.
-    - Statelessness makes servers simple and easy to scale: any server can answer any request.
-    - Client-held state (JWT, URL parameters) scales well but can be tampered with unless it is signed. Server sessions are easy to revoke but must be stored and shared between servers.
-    - Typical setup: the server keeps the truth in a database, the client keeps a token and some cached data.
 
 ## Check yourself
 

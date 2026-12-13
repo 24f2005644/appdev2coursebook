@@ -1,4 +1,4 @@
-# Week 12 — Section 3: Backend Security & Operations
+# Backend security
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -13,7 +13,7 @@
 
 ---
 
-## 3.1 Scope & Stack Layers
+## Scope & Stack Layers
 
 ### Why Backend Security is More Complex
 
@@ -43,7 +43,7 @@ The backend is not a single thing — it is an entire **stack of layers**, and e
 
 ---
 
-## 3.2 Package & Dependency Management
+## Package & Dependency Management
 
 ### Python/Flask Dependency Trees (`requirements.txt`)
 
@@ -106,7 +106,7 @@ You need to upgrade: requests 2.28.0 → 2.31.0 (security patch)
 
 ---
 
-## 3.3 Supply Chain Attacks & Third-Party Risks
+## Supply Chain Attacks & Third-Party Risks
 
 ### The Fragility of Modern Open-Source Dependencies
 
@@ -188,7 +188,7 @@ This comic is not a joke — it is an accurate description of the open-source su
 
 ---
 
-## 3.4 Server Communications & Network Security
+## Server Communications & Network Security
 
 ### Endpoint Security & Regular Patching
 - Every server is an endpoint that must be kept updated:
@@ -244,7 +244,7 @@ Internet → Load Balancer (443) → App Servers (8080) → Database (5432, inte
 
 ---
 
-## 3.5 Availability & Denial of Service
+## Availability & Denial of Service
 
 ### Denial of Service (DoS)
 
@@ -303,7 +303,7 @@ Internet → Load Balancer (443) → App Servers (8080) → Database (5432, inte
 
 ---
 
-## 3.6 DevOps, Deployment & Infrastructure Security
+## DevOps, Deployment & Infrastructure Security
 
 ### Automated CI/CD Pipelines
 
@@ -392,7 +392,7 @@ Once a secret enters **Git history**, it is **permanently compromised** — even
 
 ---
 
-## 3.7 Authentication & Password Guidelines
+## Authentication & Password Guidelines
 
 ### Modern NIST SP 800-63B Standards (2017, updated 2024)
 
@@ -478,7 +478,7 @@ bcrypt.checkpw(password, hashed)  # Returns True or False
 
 ---
 
-## 3.8 Logging & Monitoring
+## Logging & Monitoring
 
 ### Purpose of Logging
 
@@ -566,7 +566,50 @@ App Servers → [Log Shipper: Filebeat / Fluentd] → [Log Aggregator: Elasticse
 
 ---
 
-## 3.9 Backend Security Summary & Architectural Takeaways
+## Worked example: hashing passwords with Werkzeug
+
+Flask already ships with Werkzeug, which can hash and check passwords safely. Never store the password itself.
+
+``` { .python title="passwords.py" }
+from werkzeug.security import generate_password_hash, check_password_hash
+
+h1 = generate_password_hash("hunter2")
+h2 = generate_password_hash("hunter2")     # same password, new random salt
+
+print(h1[:60] + "...")
+print(h2[:60] + "...")
+print("same hash?      ", h1 == h2)
+print("right password? ", check_password_hash(h1, "hunter2"))
+print("wrong password? ", check_password_hash(h1, "Hunter2"))
+```
+
+The last lines use Flask's **test client** to call the route without starting a server, so you can save the file and run `python passwords.py` to see the same output.
+
+**Output:**
+
+```text
+scrypt:32768:8:1$tBzIGkC8hygVN3so$49bb5be7b9e188a7e7cc34b6b7...
+scrypt:32768:8:1$cZUhIg4ekomNkCL4$311644d20632087b8214de5e9b...
+same hash?       False
+right password?  True
+wrong password?  False
+```
+
+!!! tip "What to notice"
+    - The same password gives **different** hashes because each gets a random **salt** (the part between `$` signs). Identical passwords don't look identical in a leaked database.
+    - `scrypt:32768:8:1` records the algorithm and cost, so `check_password_hash` knows how to verify it later.
+    - You never "decrypt" a hash; you hash the login attempt and compare. Your hashes will differ from these because the salts are random.
+
+## Summary
+
+!!! takeaways "Remember"
+    - Pin versions (`requirements.txt`) and audit them (`pip-audit`, Dependabot). Upgrade on purpose, not by accident.
+    - Log4Shell and the faker.js sabotage showed that one dependency can compromise everything that uses it.
+    - Secrets go in environment variables or a secrets manager, never in Git. Rotate any secret that leaks.
+    - Hash passwords with bcrypt or argon2 (salted and slow). Follow NIST: favour long passphrases and breach checks over forced complexity rules.
+    - Use parameterised queries or the ORM to prevent SQL injection, and give the app's database user only the permissions it needs.
+
+### Architectural takeaways
 
 ### Defence in Depth — The Core Principle
 
@@ -617,15 +660,6 @@ Internet
 ---
 
 *← [Section 2: Frontend Security](./02_frontend_security.md)*
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Pin versions (`requirements.txt`) and audit them (`pip-audit`, Dependabot). Upgrade on purpose, not by accident.
-    - Log4Shell and the faker.js sabotage showed that one dependency can compromise everything that uses it.
-    - Secrets go in environment variables or a secrets manager, never in Git. Rotate any secret that leaks.
-    - Hash passwords with bcrypt or argon2 (salted and slow). Follow NIST: favour long passphrases and breach checks over forced complexity rules.
-    - Use parameterised queries or the ORM to prevent SQL injection, and give the app's database user only the permissions it needs.
 
 ## Check yourself
 

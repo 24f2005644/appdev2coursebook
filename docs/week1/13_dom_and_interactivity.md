@@ -1,4 +1,4 @@
-# Topic 13: The Document Object Model (DOM) & Interactivity
+# The DOM and interactivity
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -7,8 +7,6 @@
     - Select elements with `querySelector` and `querySelectorAll`.
     - Change text, attributes, classes and structure safely.
     - Handle events with `addEventListener`, bubbling and event delegation.
-
-> **MAD-II Week 1 | Detailed Notes**
 
 ---
 
@@ -44,7 +42,7 @@ flowchart LR
 
 ---
 
-## 13.1 What is the DOM?
+## What is the DOM?
 
 ### The DOM as an Object-Oriented Tree Representation
 
@@ -134,7 +132,7 @@ EventTarget
 
 ---
 
-## 13.2 Selecting & Querying DOM Elements
+## Selecting & Querying DOM Elements
 
 Before you can interact with or mutate an HTML element, you must obtain a reference to its node in the DOM tree.
 
@@ -142,7 +140,7 @@ Before you can interact with or mutate an HTML element, you must obtain a refere
 
 Modern JavaScript standardizes on CSS-selector-based querying via two methods available on `document` (or any individual `Element`):
 
-#### 1. `document.querySelector(cssSelector)`
+#### `document.querySelector(cssSelector)`
 Returns the **first** Element within the document that matches the specified CSS selector string. If no matches are found, it returns `null`.
 
 ```javascript
@@ -162,7 +160,7 @@ const emailInput = document.querySelector('input[type="email"]');
 const activeNavItem = document.querySelector("nav.navbar ul > li.active > a");
 ```
 
-#### 2. `document.querySelectorAll(cssSelector)`
+#### `document.querySelectorAll(cssSelector)`
 Returns a static **`NodeList`** containing all elements that match the selector. If no matches are found, it returns an empty `NodeList` (`[]`).
 
 ```javascript
@@ -197,7 +195,7 @@ Before `querySelector` was standardized in HTML5, developers relied on older DOM
 
 ---
 
-## 13.3 DOM Manipulation & Dynamic Outputs
+## DOM Manipulation & Dynamic Outputs
 
 ### Why `console.log` is Insufficient for Real Web Apps
 In backend development (or beginner tutorials), `console.log()` is used to display output. But end users do not open Browser Developer Tools (`F12`). 
@@ -208,7 +206,7 @@ In modern web development:
 
 ---
 
-### 1. Mutating Text Content: `textContent` vs. `innerHTML`
+### Mutating Text Content: `textContent` vs. `innerHTML`
 
 ```javascript
 const header = document.querySelector("#page-header");
@@ -242,7 +240,7 @@ header.innerHTML = '<span class="highlight">Welcome to MAD-II!</span>';
 
 ---
 
-### 2. Modifying Attributes & Properties
+### Modifying Attributes & Properties
 
 HTML attributes (written in HTML tags) map to properties on DOM objects:
 
@@ -279,7 +277,7 @@ console.log(product.dataset.categoryType); // "electronics"
 
 ---
 
-### 3. Mutating Styles and CSS Classes
+### Mutating Styles and CSS Classes
 
 #### A. Inline Styles via `element.style`
 You can modify inline CSS styles directly using the `style` property. CSS property names with hyphens are converted to **camelCase**:
@@ -329,7 +327,7 @@ if (card.classList.contains("card-active")) {
 
 ---
 
-### 4. Creating, Inserting & Removing DOM Nodes
+### Creating, Inserting & Removing DOM Nodes
 
 You can dynamically build elements and inject them into the live DOM tree:
 
@@ -356,7 +354,7 @@ newTodo.remove(); // Removes itself directly from the DOM!
 
 ---
 
-## 13.4 Event-Driven Inputs & Interactivity
+## Event-Driven Inputs & Interactivity
 
 Web applications are fundamentally **event-driven**. Rather than executing a pre-planned procedural sequence, the browser sits idle in its event loop, waiting for user-initiated signals (clicks, keypresses, mouse movements, scrolling, window resizing).
 
@@ -394,7 +392,7 @@ In ancient web development (1990s), handlers were written directly inside HTML t
 
 ### Common Event Categories
 
-#### 1. Mouse Events
+#### Mouse Events
 ```javascript
 const card = document.querySelector(".interactive-card");
 
@@ -404,7 +402,7 @@ card.addEventListener("mouseenter", () => card.classList.add("hovered"));
 card.addEventListener("mouseleave", () => card.classList.remove("hovered"));
 ```
 
-#### 2. Keyboard & Input Events
+#### Keyboard & Input Events
 ```javascript
 const searchInput = document.querySelector("#search-box");
 
@@ -421,7 +419,7 @@ searchInput.addEventListener("keydown", (event) => {
 });
 ```
 
-#### 3. Form Events
+#### Form Events
 ```javascript
 const registrationForm = document.querySelector("#register-form");
 
@@ -526,7 +524,7 @@ taskList.addEventListener("click", (event) => {
 
 ---
 
-## 13.5 Complete Interactive Application Example
+## Complete Interactive Application Example
 
 Let's combine element selection, DOM creation, class toggling, event handling, and form prevention into a clean, working interactive component:
 
@@ -600,7 +598,16 @@ Let's combine element selection, DOM creation, class toggling, event handling, a
 
 ---
 
-## Summary: Best Practices Checklist
+## Summary
+
+!!! takeaways "Remember"
+    - The DOM is a browser API, not part of the JavaScript language.
+    - Use `textContent` for user data. `innerHTML` parses HTML and opens the door to XSS.
+    - `classList.add/remove/toggle` beats editing `style` directly.
+    - Events bubble up, so one listener on a parent can handle clicks on many children (event delegation).
+    - Doing all this by hand gets complicated fast. That's the problem Vue's declarative rendering (Week 4) solves.
+
+### Best Practices Checklist
 
 | Practice | Recommended Approach | Anti-Pattern to Avoid |
 | :--- | :--- | :--- |
@@ -610,15 +617,6 @@ Let's combine element selection, DOM creation, class toggling, event handling, a
 | **Event Binding** | `element.addEventListener("click", handler)` | Inline HTML attributes (`onclick="..."`) |
 | **Form Submissions** | Always invoke `event.preventDefault()` | Allowing form to trigger default HTTP page refresh |
 | **Lists & Tables** | **Event Delegation** on container parent | Attaching hundreds of individual event listeners to children |
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - The DOM is a browser API, not part of the JavaScript language.
-    - Use `textContent` for user data. `innerHTML` parses HTML and opens the door to XSS.
-    - `classList.add/remove/toggle` beats editing `style` directly.
-    - Events bubble up, so one listener on a parent can handle clicks on many children (event delegation).
-    - Doing all this by hand gets complicated fast. That's the problem Vue's declarative rendering (Week 4) solves.
 
 ## Check yourself
 

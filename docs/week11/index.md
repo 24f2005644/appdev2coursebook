@@ -15,7 +15,8 @@ flowchart TD
     A[Performance: speed and UX] --> B[Measure: Lighthouse and Web Vitals]
     B --> C[Scale: load balancers, proxies, CDN, DB]
     C --> D[Monitor: logs, metrics, alerts]
-    C --> E[Cache: HTTP headers, Redis, Flask-Caching]
+    C --> E[Cache: layers and HTTP headers]
+    E --> F[Caching in Flask with Redis]
 ```
 
 ## Topics
@@ -24,18 +25,19 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 
 | # | Topic | Reading time |
 |---|---|---|
-| 1 | [Performance fundamentals](01_performance.md) | ~10 min |
+| 1 | [Performance fundamentals](01_performance.md) | ~3 min |
 | 2 | [Speed](02_speed.md) | ~14 min |
-| 3 | [User experience](03_user_experience.md) | ~9 min |
+| 3 | [User experience](03_user_experience.md) | ~8 min |
 | 4 | [Tools and measurement](04_tools_and_measurement.md) | ~18 min |
-| 5 | [Scaling](05_scaling.md) | ~21 min |
-| 6 | [Components of an application](06_components_of_an_app.md) | ~17 min |
+| 5 | [Scaling](05_scaling.md) | ~9 min |
+| 6 | [Components of an application](06_components_of_an_app.md) | ~16 min |
 | 7 | [Server architecture](07_server_architecture.md) | ~27 min |
-| 8 | [Monitoring and measuring](08_monitoring_and_measuring.md) | ~21 min |
-| 9 | [Caching](09_caching.md) | ~30 min |
-| 10 | [Summary](10_summary.md) | ~12 min |
+| 8 | [Monitoring and measuring](08_monitoring_and_measuring.md) | ~20 min |
+| 9 | [Caching](09_caching.md) | ~13 min |
+| 10 | [Caching in Flask](10_flask_caching.md) | ~17 min |
+| 11 | [Summary](11_summary.md) | ~12 min |
 
-**Total: about 179 minutes** of reading, plus time to try the examples.
+**Total: about 157 minutes** of core reading, plus time to try the examples.
 
 ## Revision sheet
 
@@ -43,71 +45,113 @@ All of this week's key takeaways on one page, useful before a quiz. To print it,
 
 ### 1. Performance fundamentals
 
-- Performance is what users *perceive*, not just server response time.
-- Measure first, then optimise. Guessing usually fixes the wrong thing.
-- Core Web Vitals: **LCP** (loading), **INP/TBT** (responsiveness), **CLS** (visual stability).
-- Lab tools (Lighthouse) are repeatable. Field data (real users) is the truth.
+- **Performance = Speed + Scaling.** Speed is single-user; scaling is multi-user.
+- Speed depends on **network latency, request count, response size, HTTP version and compression**.
+- **UX is inseparable from performance**: how fast a page *feels* matters as much as how fast it is.
+- Measure with tools such as **Lighthouse**, but remember a lab test is not your real users.
+- **Measure first, then optimize.** Never prematurely optimize without data.
 
 ### 2. Speed
 
-- Under 100 ms feels instant, about 1 s keeps the user's flow, and over 10 s loses their attention.
-- **Latency** × **number of round trips** often matters more than bandwidth.
-- Fewer and smaller requests: bundle, minify, compress (gzip/brotli), and resize images.
-- HTTP/2 multiplexes many requests over one connection, which reduces the cost of many small files.
-- Perceived speed can be improved with skeleton screens, optimistic UI and progressive loading.
+- **Speed is a single-user concern** — how fast does one request-response cycle feel?
+- The **100ms rule**: responses under 100ms feel instant; over 1s, users feel the wait.
+- **Perceived performance** can be improved independently of actual performance using skeleton screens and optimistic UI.
+- The **5 main contributing factors** are: Network, Number of Requests, Size of Response, HTTP version, and Compression.
+- **HTTP/2 multiplexing** is the single biggest protocol-level improvement — enable it on your server.
+- **Compression (Brotli preferred)** can cut text asset sizes by 60–75% for free.
+- **Images** are often the largest contributors to page weight — use modern formats (WebP/AVIF), resize correctly, and lazy-load.
+- Always **measure with Lighthouse and DevTools Network tab** before and after optimization.
 
 ### 3. User experience
 
-- UI = what it looks like. UX = how it feels to use, and speed is a big part of that.
-- Always give feedback: loading states, disabled buttons while submitting, progress for long tasks.
-- Avoid layout shift: reserve space for images and ads.
-- Combine analytics (numbers) with user testing (why people struggle).
+- **UI ≠ UX.** UI is how it looks; UX is how it feels. A beautiful UI can have terrible UX.
+- **Performance is a first-class UX concern** — slowness, layout shifts, and unresponsive elements are UX failures.
+- Users associate **speed with quality, trust, and brand credibility**.
+- **Perceived performance** matters as much as actual performance — use skeleton screens, optimistic UI, and progressive loading.
+- **Always show system status** — a loading indicator is better than a blank or frozen screen.
+- Performance is an **accessibility and inclusion issue** — not just a luxury for fast connections.
+- Measure UX with both **quantitative** (bounce rate, Core Web Vitals) and **qualitative** (user testing, recordings) methods.
+- Performance and good UX create a **virtuous cycle** that compounds into business outcomes.
 
 ### 4. Tools and measurement
 
-- Lighthouse is in Chrome DevTools: use an Incognito window (no extensions) and mobile throttling for realistic results.
-- FCP = first pixel of content. LCP = main content shown (aim for under 2.5 s). TBT = time the main thread is blocked (under 200 ms). CLS = layout jumps (under 0.1).
-- Big JavaScript bundles hurt TBT and TTI the most, which is a common problem in SPAs.
-- The score is a weighted mix of metrics. Look at each metric and the listed opportunities, not just the number.
+- **Always measure before optimizing** — guessing leads to wasted effort.
+- Use **both lab (Lighthouse) and field (RUM) data** for a complete picture.
+- **Lighthouse architecture:** headless Chrome + throttling + 50+ audits → 0–100 category scores.
+- Know the **6 performance metrics**, what each measures, and what "good" looks like.
+- **LCP, TBT, and CLS** carry the most weight in the Lighthouse Performance score (70% combined).
+- **LCP and CLS are Core Web Vitals** — they directly influence Google Search ranking.
+- Lighthouse also audits **Accessibility, Best Practices, and SEO** — treat all four categories seriously.
+- **Automated checks have real limits** — a high score doesn't guarantee a good experience. Use them as starting points, not final verdicts.
 
 ### 5. Scaling
 
-- **Vertical**: a bigger machine, simple but limited. **Horizontal**: more machines, which needs stateless servers.
-- Serve static files from a CDN, so app servers only handle dynamic requests.
-- The bottleneck is usually the **database**. Cache reads and scale reads with replicas.
-- Plan for spikes: queues, autoscaling, caching, and degrading gracefully.
+- **Scaling = multi-user performance.** Speed is for one user; scaling is for thousands.
+- **Vertical scaling** (bigger machine) is simple but has a ceiling. **Horizontal scaling** (more machines) is complex but unlimited.
+- **Static content scales trivially** (CDN); **dynamic content** is where the real scaling challenges live.
+- Know your load patterns — **predictable spikes** can be pre-scaled; **unpredictable spikes** require auto-scaling and resilience.
+- Every component — **load balancer, proxy/CDN, app server, database, language/runtime** — is a potential bottleneck.
+- **Reads scale easily** (replicas); **writes are the hard part** in database scaling.
+- **Language choice matters:** interpreted languages (Python) are slower and have concurrency limitations (GIL); async I/O (asyncio, Node.js) is key for I/O-bound scaling.
+- **You cannot scale what you cannot see** — implement server logs and live monitoring (ELK + Prometheus/Grafana) from day one.
+- **Measure first, then scale** — find your actual bottleneck before throwing more hardware at the problem.
 
 ### 6. Components of an application
 
-- A request may pass through DNS → CDN → load balancer → reverse proxy → app server → cache or database, and back.
-- A reverse proxy (Nginx) handles TLS, compression, static files and caching in front of Flask.
-- Mobile networks: higher latency and more variation, so reduce round trips and payload size.
-- Data-heavy apps scale the database and caches. Media-heavy apps scale the CDN and storage.
+- A production app is **never just one server** — it is a system of specialized components, each with a distinct role.
+- **Frontend server** (Nginx) handles static assets efficiently, freeing the app server for dynamic work.
+- **Database server** is the most common scaling bottleneck — separate it from the app server and scale it independently with replicas.
+- **Load balancer** enables horizontal scaling — add more app servers and distribute traffic across them.
+- **Proxy** adds caching, security, compression, and routing between clients and servers.
+- **Mobile networks** have much higher latency and lower bandwidth than broadband — optimize for mobile users by minimizing payload size and request count.
+- **Data-intensive apps** bottleneck at the database → optimize with indexes, caching, and read replicas.
+- **Image/script-intensive apps** bottleneck at asset delivery → optimize with CDN, compression, and modern formats.
+- Understanding which component is the bottleneck guides every scaling decision.
 
 ### 7. Server architecture
 
-- Round robin, least connections and IP hash: sticky sessions are a workaround for servers that keep state.
-- Reads scale with replicas and caches. Writes need sharding or a different data model, which is much harder.
-- SQLite is great for development and small apps, but it allows only one writer at a time, so production apps with many users use PostgreSQL or MySQL.
-- Language speed rarely limits a web app. I/O and database design usually do.
+- **Load balancing** enables horizontal scaling — choose the right algorithm (Round Robin for simplicity, Least Connections for variable-duration requests, IP Hash for sticky sessions).
+- **AWS ALB and GCP Cloud Load Balancing** are the dominant managed offerings — ALB for flexible L7 routing, GCP for true global anycast.
+- **Caching proxies** multiply effective server capacity — proper `Cache-Control` headers are what makes this work.
+- **CDNs** solve the latency and origin-load problem globally — serve static assets from the nearest edge node.
+- **Database choice** is the most consequential architectural decision — match the DB type to your data model and access pattern, not to trends.
+- **Reads scale easily** (add replicas); **writes are hard to scale** (sharding, CQRS, batching).
+- **Language performance matters less than concurrency model** for I/O-bound web apps — Python with asyncio or Go outperforms synchronous Java despite being "slower" languages.
+- **The GIL** makes Python multi-threading ineffective for CPU-bound work — use multiple processes (Gunicorn) or async I/O (FastAPI) instead.
+- **Async/event-loop** models (Node.js, asyncio, Go goroutines) are the most scalable for I/O-heavy workloads — thousands of concurrent connections on a single thread.
+- **Functional programming principles** (pure functions, immutability) make concurrent code dramatically safer and easier to reason about.
 
 ### 8. Monitoring and measuring
 
-- **Logs**: what happened (events). **Metrics**: how much and how often (numbers over time). **Traces**: where the time went in one request.
-- Log in a structured way (JSON), with levels, and never log passwords or tokens.
-- ELK = Elasticsearch (store and search) + Logstash (collect and process) + Kibana (dashboards).
-- Prometheus pulls metrics and evaluates alert rules. Grafana visualises them.
-- Watch latency (p95/p99, not only the average), error rate, traffic and saturation.
+- **Observability has three pillars:** Logs (what happened), Metrics (how much/how fast), Traces (how a request travelled). A mature system uses all three.
+- **Server logs** are the most fundamental tool — access logs, error logs, application logs, and slow query logs each reveal different problems.
+- **Structured logging** (JSON) makes logs machine-searchable and dramatically more useful in an ELK stack.
+- **Log rotation** is essential to prevent disk exhaustion — configure it on every server.
+- **ELK Stack** = collect logs (Filebeat/Logstash) → index them (Elasticsearch) → visualize and search (Kibana). Ideal for log aggregation and search.
+- **Prometheus** uses a pull model — it scrapes a `/metrics` endpoint from services. Stores numeric time-series data.
+- **The 4 metric types** in Prometheus: Counter (total counts), Gauge (current values), Histogram (distributions), Summary (pre-calculated quantiles).
+- **The Four Golden Signals** (Google SRE): Latency, Traffic, Errors, Saturation — monitor all four for every critical service.
+- **Grafana** visualizes data from any source (Prometheus, Elasticsearch, PostgreSQL) in unified dashboards with alerting.
+- **Alertmanager** routes alerts to Slack/PagerDuty/email when thresholds are breached — essential for on-call response.
+- Monitor at **every layer**: web server, app server, database, and system resources — the bottleneck can be anywhere.
 
 ### 9. Caching
 
-- Cache what's expensive to compute and read often. Set a TTL that matches how stale the data may be.
-- `Cache-Control: max-age=...` (fresh for N seconds), `no-cache` (revalidate first), `no-store` (never cache), `private` (browser only).
-- An ETag plus `If-None-Match` gives a `304 Not Modified` with no body when nothing changed.
-- `@cache.cached` caches a whole view per URL. `@cache.memoize` caches a function per set of arguments.
-- **Invalidate** when the data changes (`cache.delete_memoized(...)`), or users see stale results.
+- **Caching = store expensive results, skip the work next time.** The core trade-off is freshness vs performance.
+- Cache exists at **every layer**: browser, CDN, proxy, app, DB — each with different scope and control.
+- **`Cache-Control` headers** tell every cache layer what to do: `max-age`, `public`/`private`, `no-store`, `no-cache`, `immutable`.
+- **ETag** enables conditional requests: the browser asks "has this changed?" and gets a cheap 304 if it hasn't.
+- **Caching distorts analytics**: requests served by browser or CDN caches never reach your server.
 
-### 10. Summary
+### 10. Caching in Flask
+
+- **Flask-Caching** wraps caching in decorators: `@cache.cached()` for views, `@cache.memoize()` for any function.
+- **Cache keys must be unique per variant**: include query parameters, user id and language in the key.
+- **Memoization** caches return values keyed by arguments: `functools.lru_cache` in-process, `@cache.memoize()` backed by Redis.
+- Use NullCache for tests, SimpleCache for local development, and **RedisCache in production**.
+- **Invalidation is the hard part**: short TTLs for low-risk data, `delete_memoized` after writes for data that must be correct.
+
+### 11. Summary
 
 - **Measure → find the bottleneck → fix → measure again.**
 - Frontend: smaller bundles, fewer requests, compression, no layout shift.

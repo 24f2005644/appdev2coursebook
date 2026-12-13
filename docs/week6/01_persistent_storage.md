@@ -1,4 +1,4 @@
-# 1. Persistent Storage
+# Persistent storage
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -7,9 +7,14 @@
     - Compare cookies, `localStorage`, `sessionStorage` and IndexedDB.
     - Sync Vue state with `localStorage` using watchers and JSON.
 
+!!! question "Start with a problem"
+    A student picks dark mode and adds two courses to a wishlist. They refresh the page, and both are gone: Vue's data lives in memory, and a reload starts it from scratch.
+
+    The browser offers several places to keep data between visits. Each has different limits and security trade-offs.
+
 ---
 
-## 1.1 Concept & Definition — *What is Persistent Storage?*
+## Concept & Definition — *What is Persistent Storage?*
 
 ### The Problem
 By default, Vue (like any JavaScript framework) stores application data **in memory** (RAM). This means:
@@ -23,7 +28,7 @@ By default, Vue (like any JavaScript framework) stores application data **in mem
 
 ---
 
-## 1.2 Motivations & Use Cases — *Why use Client-Side Persistence?*
+## Motivations & Use Cases — *Why use Client-Side Persistence?*
 
 ### Server-side Persistence vs. Client-side Persistence
 
@@ -45,11 +50,11 @@ By default, Vue (like any JavaScript framework) stores application data **in mem
 
 ---
 
-## 1.3 Mechanisms & Comparison — *How do we persist data?*
+## Mechanisms & Comparison — *How do we persist data?*
 
 There are **three primary client-side storage mechanisms** available in the browser:
 
-### 🍪 1. Cookies (`document.cookie`)
+### 1. Cookies (`document.cookie`)
 
 - **Original purpose**: Session management and server communication (sent with every HTTP request).
 - **API**: Accessible via `document.cookie` in JavaScript. Typically wrapped in helper functions:
@@ -71,7 +76,7 @@ There are **three primary client-side storage mechanisms** available in the brow
 
 ---
 
-### 📦 2. Web Storage API — `localStorage` & `sessionStorage`
+### 2. Web Storage API — `localStorage` & `sessionStorage`
 
 Introduced in HTML5 as a cleaner, more capable alternative to cookies for client-side use.
 
@@ -116,7 +121,7 @@ Introduced in HTML5 as a cleaner, more capable alternative to cookies for client
 
 ---
 
-### 🗄️ 3. IndexedDB
+### 3. IndexedDB
 
 - A **low-level, transactional, object-oriented database** built into the browser.
 - Unlike localStorage (key-string pairs), IndexedDB stores **structured JavaScript objects**.
@@ -140,7 +145,7 @@ Introduced in HTML5 as a cleaner, more capable alternative to cookies for client
 
 ---
 
-## 1.4 WebStorage API — Deep Dive & Vue Integration
+## WebStorage API — Deep Dive & Vue Integration
 
 ### Storage Limits & Quota Handling
 
@@ -266,21 +271,19 @@ export default {
 
 ## Summary
 
-| Mechanism | Capacity | Lifespan | Complexity | Best Use |
-|---|---|---|---|---|
-| **Cookies** | ~4KB | Configurable | Low | Auth tokens, server communication |
-| **localStorage** | ~5MB | Permanent | Very Low | Preferences, simple app state |
-| **sessionStorage** | ~5MB | Tab session | Very Low | Temporary tab-scoped state |
-| **IndexedDB** | Hundreds of MB | Permanent | High | Large data, offline apps |
-
-## Key takeaways
-
 !!! takeaways "Remember"
     - Reload the page and every `data()` value starts again from scratch.
     - **Cookies**: small, sent to the server with every request. **localStorage**: about 5 MB, kept until cleared. **sessionStorage**: lasts for one tab. **IndexedDB**: large, structured, asynchronous.
     - Web Storage stores **strings** only, so use `JSON.stringify` and `JSON.parse`.
     - Load in `data()` (or `created`), save in a `watch` (`deep: true` for objects).
     - Never store secrets you can't afford to leak. Any script on the page can read `localStorage`.
+
+| Mechanism | Capacity | Lifespan | Complexity | Best Use |
+|---|---|---|---|---|
+| **Cookies** | ~4KB | Configurable | Low | Auth tokens, server communication |
+| **localStorage** | ~5MB | Permanent | Very Low | Preferences, simple app state |
+| **sessionStorage** | ~5MB | Tab session | Very Low | Temporary tab-scoped state |
+| **IndexedDB** | Hundreds of MB | Permanent | High | Large data, offline apps |
 
 ## Check yourself
 

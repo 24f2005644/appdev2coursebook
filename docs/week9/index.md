@@ -30,7 +30,7 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 | 4 | [Task queue mechanics](04_task_queue_mechanics.md) | ~16 min |
 | 5 | [Celery](05_celery.md) | ~16 min |
 
-**Total: about 69 minutes** of reading, plus time to try the examples.
+**Total: about 69 minutes** of core reading, plus time to try the examples.
 
 ## Revision sheet
 

@@ -13,7 +13,8 @@ This week reviews web application architecture and compares API styles and data 
 ```mermaid
 flowchart TD
     A[REST API design] --> B[REST's limits and GraphQL]
-    A --> E[Vue + Flask integration and JWT auth]
+    A --> E[Vue + Flask integration]
+    E --> F[JWT authentication]
     C[Markup and text formats] --> D[JAMstack]
     D --> E
 ```
@@ -28,9 +29,10 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 | 2 | [Problems with REST and GraphQL](02_rest_problems_graphql.md) | ~19 min |
 | 3 | [Markup and text representations](03_markup_text_representations.md) | ~19 min |
 | 4 | [JAMstack architecture](04_jamstack_architecture.md) | ~23 min |
-| 5 | [Vue and Flask integration](05_vue_flask_integration.md) | ~29 min |
+| 5 | [Vue and Flask integration](05_vue_flask_integration.md) | ~20 min |
+| 6 | [Authentication for Vue and Flask](06_authentication.md) | ~10 min |
 
-**Total: about 108 minutes** of reading, plus time to try the examples.
+**Total: about 109 minutes** of core reading, plus time to try the examples.
 
 ## Revision sheet
 
@@ -71,5 +73,10 @@ All of this week's key takeaways on one page, useful before a quiz. To print it,
 - **Embedded** (Vue CDN inside Jinja2): simple, same origin, no build. **Decoupled** (Vue CLI app + Flask API): SFCs and routing, but needs CORS and two servers.
 - Fix the clash with `delimiters: ['${', '}']` in Vue 2, or wrap Vue markup in `{% raw %}` in Jinja2.
 - In development, proxy `/api` to Flask (`vue.config.js` → `devServer.proxy`) to avoid CORS problems.
+- Fetch in `created()`, show a loading state, and abort pending requests in `beforeDestroy()`.
+
+### 6. Authentication for Vue and Flask
+
 - Login flow: POST credentials → Flask returns a JWT → Vue stores it → an Axios interceptor sends `Authorization: Bearer ...`.
 - Route guards hide pages. Only `@jwt_required()` and role checks on Flask actually protect data.
+- A token in `localStorage` survives reloads but is readable by any script on the page, so XSS protection matters.

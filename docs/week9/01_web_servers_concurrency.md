@@ -1,4 +1,4 @@
-# Topic 1: Web Servers & Concurrency Foundations
+# Web servers and concurrency
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -10,7 +10,7 @@
 
 ---
 
-## 1.1 How Web Servers Work
+## How Web Servers Work
 
 A web server, at its simplest, is a program that **listens on a network port** (typically **port 80** for HTTP, **port 443** for HTTPS) for incoming client connections and sends back responses.
 
@@ -48,7 +48,7 @@ while True:
 
 ---
 
-## 1.2 Connection Handling Modes in Web Frameworks (Flask)
+## Connection Handling Modes in Web Frameworks (Flask)
 
 Flask's built-in development server exposes a `threaded` parameter in `app.run()` that controls how it handles multiple simultaneous requests.
 
@@ -88,7 +88,7 @@ app.run(threaded=True)   # Flask default
 
 ---
 
-## 1.3 Threaded Web Server Architecture
+## Threaded Web Server Architecture
 
 ### The Request-per-Thread Model
 
@@ -106,18 +106,18 @@ Each thread independently owns its entire request lifecycle — from parsing the
 
 ### Limitations of Request-per-Thread
 
-#### 1. Memory / Resource Consumption
+#### Memory / Resource Consumption
 - Each OS thread requires its own **stack memory** (~1–8 MB per thread depending on OS).
 - 1000 concurrent requests = 1000 threads = potentially **~8 GB of RAM** just for thread stacks.
 - CPU has overhead for **context switching** — when the OS switches between threads, it must save/restore register state.
 
-#### 2. OS-Controlled Scheduling
+#### OS-Controlled Scheduling
 - Thread scheduling is done by the **OS kernel**, not the application.
 - The app cannot say "prioritize Thread 3 over Thread 1" — the OS decides.
 - This introduces **non-determinism** in execution order.
 - Context switch overhead adds **latency** especially when many threads are competing.
 
-#### 3. Thread Pool Exhaustion
+#### Thread Pool Exhaustion
 - In practice, servers use a **fixed-size thread pool** (e.g., 100 threads max) rather than unbounded spawning.
 - When all threads are busy, new requests must **wait or be dropped**.
 - Under bursty load, even a 200-thread pool can saturate instantly.
@@ -156,7 +156,7 @@ Core 3: [────────── C ──────────]
 
 ---
 
-## 1.4 The Blocking Server Problem
+## The Blocking Server Problem
 
 ### What Is Blocking?
 
@@ -203,7 +203,7 @@ Client C → Thread 3: ══ Short Task ══╗                              
 
 ---
 
-## 1.5 Long-Running Tasks Case Study: Face Recognition on Photo Upload
+## Long-Running Tasks Case Study: Face Recognition on Photo Upload
 
 ### Scenario
 
@@ -299,7 +299,7 @@ The core architectural mistake is that the **HTTP request-response cycle is used
 
 > This is the core motivation for **Asynchronous Task Queues** — the subject of the rest of Week 9.
 
-## Key takeaways
+## Summary
 
 !!! takeaways "Remember"
     - A single-threaded server handles one request at a time, so one slow request blocks everyone.

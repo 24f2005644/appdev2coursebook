@@ -26,10 +26,10 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 |---|---|---|
 | 1 | [JavaScript collections](01_javascript_collections.md) | ~15 min |
 | 2 | [Modularity and object-oriented JavaScript](02_modularity_and_oop.md) | ~17 min |
-| 3 | [Asynchrony and the JavaScript runtime](03_asynchrony_and_runtime.md) | ~16 min |
+| 3 | [Asynchrony and the JavaScript runtime](03_asynchrony_and_runtime.md) | ~17 min |
 | 4 | [JSON](04_json.md) | ~12 min |
 
-**Total: about 60 minutes** of reading, plus time to try the examples.
+**Total: about 61 minutes** of core reading, plus time to try the examples.
 
 ## Revision sheet
 

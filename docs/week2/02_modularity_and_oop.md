@@ -1,4 +1,4 @@
-# 2. Modularity & Object-Oriented JavaScript
+# Modularity and object-oriented JavaScript
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -10,7 +10,7 @@
 
 ---
 
-## 2.1 Modules Overview
+## Modules Overview
 
 ### The Problem Modules Solve
 Before modules, all JavaScript lived in the **global scope**. Every script tag dumped its variables and functions into one shared namespace. This caused:
@@ -54,7 +54,7 @@ console.log(multiply(4, 5));  // 20
 
 ---
 
-## 2.2 Evolution and Implementation of Modules
+## Evolution and Implementation of Modules
 
 JavaScript did not always have a built-in module system. The ecosystem evolved through several stages:
 
@@ -120,7 +120,7 @@ define(['dependency1', 'dependency2'], function(dep1, dep2) {
 
 ---
 
-### Stage 4 — ES6 Modules (`import` / `export`) ✅ Modern Standard
+### Stage 4 — ES6 Modules (`import` / `export`) Modern Standard
 ES2015 (ES6) introduced a **native, standardized** module system into the JavaScript language itself. This is what you should use today.
 
 ```javascript
@@ -166,7 +166,7 @@ MathUtils.square(4);  // 16
 
 ---
 
-## 2.3 Node.js & npm Ecosystem
+## Node.js & npm Ecosystem
 
 ### Node.js — JavaScript Beyond the Browser
 > **Node.js** is a JavaScript runtime built on Chrome's V8 engine that lets you run JavaScript **outside of a browser** — on the command line, on servers, or in build tools.
@@ -235,7 +235,7 @@ Browsers cannot natively import thousands of small files efficiently. **Module b
 
 ---
 
-## 2.4 Objects & Function Context
+## Objects & Function Context
 
 ### Everything is an Object (Almost)
 In JavaScript, nearly everything is an object or behaves like one:
@@ -367,7 +367,7 @@ Object.entries(obj);  // [["a",1],["b",2],["c",3]]  — array of [key, value] pa
 
 ---
 
-## 2.5 Prototype-based Inheritance
+## Prototype-based Inheritance
 
 ### JavaScript's Inheritance Model
 JavaScript uses **prototype-based inheritance** — objects inherit directly from other objects, not from classes (even though ES6 classes look class-based, they're syntactic sugar over prototypes).
@@ -421,7 +421,7 @@ MyClass → ParentClass → GrandparentClass → Object.prototype → null
 
 ---
 
-## 2.6 ES6 Classes
+## ES6 Classes
 
 ### Classes as Syntactic Sugar
 ES6 classes do **not** introduce a new inheritance model. They are syntactic sugar over the existing prototype-based system — more readable and familiar to developers coming from Java/Python/C++.
@@ -578,6 +578,13 @@ u.validate();   // true
 
 ## Summary
 
+!!! takeaways "Remember"
+    - ES modules (`import`/`export`) are the standard. CommonJS (`require`) is what older Node.js code uses.
+    - `this` depends on *how* a function is called, not where it is written. The exception is arrow functions, which inherit `this`.
+    - `bind` returns a new function with a fixed `this`. `call`/`apply` call the function immediately.
+    - Classes are syntactic sugar over prototypes. A property lookup walks up the prototype chain.
+    - Vue components and Vuex stores are configured with plain objects, while ES modules organise them into files.
+
 | Concept | Key Idea | Key Syntax / Tool |
 |---------|----------|-------------------|
 | **Modules** | Encapsulate code, explicit imports/exports | `import` / `export` |
@@ -593,15 +600,6 @@ u.validate();   // true
 | **Prototypes** | Delegation-based inheritance chain | `[[Prototype]]`, `__proto__` |
 | **ES6 Classes** | Syntactic sugar over prototypes | `class`, `extends`, `super()` |
 | **Mixins** | Simulate multiple inheritance | HOF returning a class |
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - ES modules (`import`/`export`) are the standard. CommonJS (`require`) is what older Node.js code uses.
-    - `this` depends on *how* a function is called, not where it is written. The exception is arrow functions, which inherit `this`.
-    - `bind` returns a new function with a fixed `this`. `call`/`apply` call the function immediately.
-    - Classes are syntactic sugar over prototypes. A property lookup walks up the prototype chain.
-    - Vue components and Vuex stores are configured with plain objects, while ES modules organise them into files.
 
 ## Check yourself
 

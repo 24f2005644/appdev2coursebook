@@ -1,4 +1,4 @@
-# Speed — Detailed Notes
+# Speed
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -7,12 +7,11 @@
     - Analyse how latency, request count and response size affect load time.
     - Explain how HTTP/2 and compression help.
 
-> **Parent Topic:** Performance
-> **Scope:** Single-user experience — how fast does *one* user get a usable response?
+This page covers single-user experience — how fast does *one* user get a usable response?.
 
 ---
 
-## 1. What is Speed?
+## What is Speed?
 
 Speed in web development is the measure of **how quickly a web page loads and becomes usable** for a single user. It is distinct from scaling (which deals with many users simultaneously).
 
@@ -27,7 +26,7 @@ Speed in web development is the measure of **how quickly a web page loads and be
 
 ---
 
-## 2. Quick Response
+## Quick Response
 
 "Quick response" is the user-facing goal — the user clicks something and gets feedback **immediately**.
 
@@ -57,44 +56,34 @@ Techniques to improve perceived performance (without changing actual speed):
 
 ---
 
-## 3. Contributing Factors to Speed
+## Contributing Factors to Speed
 
 Speed is not controlled by a single switch — it is the product of several interacting factors.
 
+```mermaid
+flowchart TD
+    A([User clicks a link]) --> B["1 · DNS lookup"]
+    B --> C["2 · TCP handshake"]
+    C --> D["3 · TLS handshake (HTTPS)"]
+    D --> E["4 · HTTP request sent"]
+    E --> F["5 · Server processes the request"]
+    F --> G["6 · Response sent back"]
+    G --> H["7 · Browser parses the HTML"]
+    H --> I["8 · CSS, JS, fonts and images fetched"]
+    I --> J([9 · Page rendered and interactive])
+    classDef net fill:#e3f2fd,stroke:#1e88e5,color:#000
+    classDef http fill:#fff3e0,stroke:#fb8c00,color:#000
+    classDef app fill:#e8f5e9,stroke:#43a047,color:#000
+    class B,C,D net
+    class E,G,I http
+    class F app
 ```
-User clicks a link
-      │
-      ▼
-[1] DNS Lookup          ← Network factor
-      │
-      ▼
-[2] TCP Handshake       ← Network factor
-      │
-      ▼
-[3] TLS Handshake       ← Network factor (HTTPS)
-      │
-      ▼
-[4] HTTP Request sent   ← HTTP version matters
-      │
-      ▼
-[5] Server processes    ← App-level factor
-      │
-      ▼
-[6] Response sent back  ← Size of response + Compression
-      │
-      ▼
-[7] Browser parses HTML ← Number of sub-requests triggered
-      │
-      ▼
-[8] Sub-resources fetched (CSS, JS, fonts, images) ← Number of requests + Size
-      │
-      ▼
-[9] Page rendered & interactive
-```
+
+*Blue steps depend on the **network**, orange on **HTTP version, number of requests, size and compression**, green on **your server code**.*
 
 ---
 
-### 3.1 Network
+### Network
 
 The network is the **physical and protocol layer** between the user and the server. It is often the factor developers have the *least* control over, but understanding it helps make smarter decisions.
 
@@ -132,7 +121,7 @@ The network is the **physical and protocol layer** between the user and the serv
 
 ---
 
-### 3.2 Number of Requests
+### Number of Requests
 
 Every resource a page needs triggers a separate HTTP request. Each request incurs:
 1. A DNS lookup (if new domain)
@@ -174,11 +163,11 @@ A complex real-world page can easily have **100–300 requests**.
 | **Lazy Loading** | Defer loading of off-screen images/components until needed |
 | **Icon Fonts / SVG Sprites** | Serve all icons in one request instead of many PNGs |
 | **Reduce 3rd-party scripts** | Each external script = a new domain = DNS + TCP + TLS overhead |
-| **HTTP/2 Multiplexing** | Mitigates the problem (see section 3.4) but doesn't eliminate it |
+| **HTTP/2 Multiplexing** | Mitigates the problem (see [HTTP/1 vs HTTP/2](#http1-vs-http2)) but doesn't eliminate it |
 
 ---
 
-### 3.3 Size of Response
+### Size of Response
 
 Larger files take longer to transfer. **Reducing the size of assets** is one of the highest-impact optimizations available.
 
@@ -236,7 +225,7 @@ Larger files take longer to transfer. **Reducing the size of assets** is one of 
 
 ---
 
-### 3.4 HTTP/1 vs HTTP/2
+### HTTP/1 vs HTTP/2
 
 The version of HTTP used has a **dramatic effect** on how efficiently multiple resources are fetched.
 
@@ -296,7 +285,7 @@ Single Connection:
 
 ---
 
-### 3.5 Compression
+### Compression
 
 Compression reduces the **number of bytes transferred** by encoding the response more efficiently. The browser decompresses it before use — this is transparent to the user.
 
@@ -382,7 +371,7 @@ Compress(app)  # automatically compresses responses
 
 ---
 
-## 4. How These Factors Interact
+## How These Factors Interact
 
 Real-world speed is a product of **all these factors simultaneously**:
 
@@ -408,25 +397,17 @@ Total Load Time ≈
 
 ---
 
-## 5. Key Takeaways
-
-- **Speed is a single-user concern** — how fast does one request-response cycle feel?
-- The **100ms rule**: responses under 100ms feel instant; over 1s, users feel the wait.
-- **Perceived performance** can be improved independently of actual performance using skeleton screens and optimistic UI.
-- The **5 main contributing factors** are: Network, Number of Requests, Size of Response, HTTP version, and Compression.
-- **HTTP/2 multiplexing** is the single biggest protocol-level improvement — enable it on your server.
-- **Compression (Brotli preferred)** can cut text asset sizes by 60–75% for free.
-- **Images** are often the largest contributors to page weight — use modern formats (WebP/AVIF), resize correctly, and lazy-load.
-- Always **measure with Lighthouse and DevTools Network tab** before and after optimization.
-
-## Key takeaways
+## Summary
 
 !!! takeaways "Remember"
-    - Under 100 ms feels instant, about 1 s keeps the user's flow, and over 10 s loses their attention.
-    - **Latency** × **number of round trips** often matters more than bandwidth.
-    - Fewer and smaller requests: bundle, minify, compress (gzip/brotli), and resize images.
-    - HTTP/2 multiplexes many requests over one connection, which reduces the cost of many small files.
-    - Perceived speed can be improved with skeleton screens, optimistic UI and progressive loading.
+    - **Speed is a single-user concern** — how fast does one request-response cycle feel?
+    - The **100ms rule**: responses under 100ms feel instant; over 1s, users feel the wait.
+    - **Perceived performance** can be improved independently of actual performance using skeleton screens and optimistic UI.
+    - The **5 main contributing factors** are: Network, Number of Requests, Size of Response, HTTP version, and Compression.
+    - **HTTP/2 multiplexing** is the single biggest protocol-level improvement — enable it on your server.
+    - **Compression (Brotli preferred)** can cut text asset sizes by 60–75% for free.
+    - **Images** are often the largest contributors to page weight — use modern formats (WebP/AVIF), resize correctly, and lazy-load.
+    - Always **measure with Lighthouse and DevTools Network tab** before and after optimization.
 
 ## Check yourself
 

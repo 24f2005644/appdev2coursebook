@@ -1,4 +1,4 @@
-# 3. Managing Components & Single File Components (SFC)
+# Single File Components
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -13,7 +13,7 @@
 
 ---
 
-## 3.1 Limitations of Traditional / In-browser Components — *The Need for SFCs*
+## Limitations of Traditional / In-browser Components — *The Need for SFCs*
 
 Before Single File Components existed, Vue components were defined entirely in plain JavaScript files or inline in the browser. This approach has several serious problems at scale:
 
@@ -95,7 +95,7 @@ In-browser Vue (loaded via CDN `<script>` tag) is fine for prototypes, but **not
 
 ---
 
-## 3.2 SFC Architecture & Structure — `.vue` Files
+## SFC Architecture & Structure — `.vue` Files
 
 A **Single File Component** is a custom file format (`.vue`) that encapsulates a component's template, logic, and styles into **one cohesive file**. It is NOT valid JavaScript or HTML on its own — it must be processed by a build tool (Vue CLI/Webpack, or Vite for Vue 3) before the browser can use it.
 
@@ -190,7 +190,7 @@ Without `scoped`, the style is still component-local in source but **global in e
 
 ---
 
-## 3.3 Re-evaluating Separation of Concerns
+## Re-evaluating Separation of Concerns
 
 ### Traditional Separation (File-Type-Based)
 The classic web development philosophy: **one file per technology type**.
@@ -233,7 +233,7 @@ True separation of concerns means separating **independent units of functionalit
 
 ---
 
-## 3.4 Modern Frontend Tooling & CLI Ecosystem
+## Modern Frontend Tooling & CLI Ecosystem
 
 ### Why a Build Step is Necessary
 
@@ -323,6 +323,13 @@ This generates a fully configured project with:
 
 ## Summary
 
+!!! takeaways "Remember"
+    - Global `Vue.component` names can collide, template strings get no editor help, and CSS leaks between components.
+    - A `.vue` file = `<template>` + `<script>` (`export default {...}`) + `<style scoped>`.
+    - Browsers can't read `.vue` files. A build tool (Vue CLI/Webpack, or Vite for Vue 3) compiles them.
+    - In Vue 2, a template must have **exactly one root element**.
+    - Vue CLI commands: `vue create app`, `npm run serve` (dev), `npm run build` (production into `dist/`).
+
 ```
 The Case for SFCs
 ├── Problems with traditional components
@@ -344,15 +351,6 @@ The Case for SFCs
     ├── Package mgr:  npm (package.json, node_modules)
     └── CLI scaffold: npm create vue@latest
 ```
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Global `Vue.component` names can collide, template strings get no editor help, and CSS leaks between components.
-    - A `.vue` file = `<template>` + `<script>` (`export default {...}`) + `<style scoped>`.
-    - Browsers can't read `.vue` files. A build tool (Vue CLI/Webpack, or Vite for Vue 3) compiles them.
-    - In Vue 2, a template must have **exactly one root element**.
-    - Vue CLI commands: `vue create app`, `npm run serve` (dev), `npm run build` (production into `dist/`).
 
 ## Check yourself
 

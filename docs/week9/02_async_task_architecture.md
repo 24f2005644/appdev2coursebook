@@ -1,4 +1,4 @@
-# Topic 2: Architecture for Heavy Compute & Async Task Frameworks
+# Asynchronous task architecture
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -11,9 +11,14 @@
 !!! prereq "Before you start"
     [Web servers and concurrency](01_web_servers_concurrency.md).
 
+!!! question "Start with a problem"
+    A "Download all results as PDF" button takes 40 seconds to build the file. While it runs, the user stares at a spinner, the request may time out, and that server worker can't serve anyone else.
+
+    The fix is to move slow work out of the request: answer at once, and do the work in the background.
+
 ---
 
-## 2.1 Core Architectural Separation
+## Core Architectural Separation
 
 ### The Fundamental Problem
 
@@ -33,21 +38,15 @@ Trying to run heavy compute **inside** the web server process is the root cause 
 
 The key insight is to **split responsibilities** across two distinct tiers:
 
-```
-┌─────────────────────────────────┐      ┌──────────────────────────────────┐
-│         WEB SERVER TIER         │      │        COMPUTE / WORKER TIER     │
-│                                 │      │                                  │
-│  • Handle HTTP requests         │      │  • Execute heavy tasks           │
-│  • Serve HTML / JSON / files    │      │  • CPU/GPU-intensive work        │
-│  • Business logic (fast paths)  │      │  • Long-running processing       │
-│  • Authentication / sessions    │      │  • External API calls (bulk)     │
-│  • Input validation             │      │  • Batch operations              │
-│                                 │      │                                  │
-│  Optimized for: Speed & I/O     │      │  Optimized for: Throughput       │
-└────────────────┬────────────────┘      └──────────────────────────────────┘
-                 │   enqueue task (fast)              ▲
-                 └────────────────────────────────────┘
-                          via Task Queue / Message Broker
+```mermaid
+flowchart LR
+    subgraph web["Web server tier · optimised for speed and I/O"]
+        W1["Handle HTTP requests<br/>Serve HTML / JSON / files<br/>Fast business logic<br/>Auth, sessions, validation"]
+    end
+    subgraph work["Worker tier · optimised for throughput"]
+        W2["Heavy CPU/GPU work<br/>Long-running jobs<br/>Bulk external API calls<br/>Batch operations"]
+    end
+    W1 -- "enqueue task (fast)<br/>via broker" --> W2
 ```
 
 ### What Gets Separated?
@@ -91,7 +90,7 @@ Workers:      [W1]                    Workers:      [W1][W2][W3][W4][W5]
 
 ---
 
-## 2.2 Goals of Asynchronous Task Frameworks
+## Goals of Asynchronous Task Frameworks
 
 An async task framework provides the infrastructure to:
 
@@ -158,13 +157,13 @@ result.get()     # Blocking wait for result (use carefully!)
 
 ---
 
-## 2.3 Decision Framework: When to Use vs. When NOT to Use Async Tasks
+## Decision Framework: When to Use vs. When NOT to Use Async Tasks
 
 Not every task should be made asynchronous. The key question is:
 
 > **"Does the user's immediate response depend on the result of this operation?"**
 
-### ✅ When TO Use Async Tasks
+### When TO Use Async Tasks
 
 Use async tasks when the **user does not need the result right away** — when you can return a confirmation immediately and complete the work later.
 
@@ -181,7 +180,7 @@ Use async tasks when the **user does not need the result right away** — when y
 
 **Pattern:** Submit task → return `202 Accepted` or "Your request is being processed" → notify user when done (polling endpoint, WebSocket push, email, notification).
 
-### ❌ When NOT to Use Async Tasks
+### When NOT to Use Async Tasks
 
 Do **not** use async tasks when the **response depends directly on the task result** — when the user is actively waiting for the answer.
 
@@ -227,7 +226,7 @@ HTTP 202 Accepted ────────────────────�
 
 ---
 
-## 2.4 Essential Architectural Components
+## Essential Architectural Components
 
 An async task system requires **two fundamental subsystems** working together:
 
@@ -312,7 +311,59 @@ Your Flask/Django App
 
 > Celery is covered in detail in **Topic 5**. The next topics (3 & 4) build the foundations of how messaging and queues actually work.
 
-## Key takeaways
+## Worked example: blocking vs queued work
+
+A route that does slow work itself makes every user wait. A route that **enqueues** the work answers at once. Here a Python `queue` and a thread stand in for Redis and a Celery worker, so you can run it without either.
+
+``` { .python title="background.py" }
+import time, threading, queue
+from flask import Flask, jsonify
+
+app = Flask(__name__)
+tasks = queue.Queue()            # stands in for Redis + Celery
+
+def send_report():
+    time.sleep(2)                # slow work: build a PDF, send email...
+
+@app.post("/report/blocking")
+def blocking():
+    send_report()
+    return jsonify(status="sent")
+
+@app.post("/report/queued")
+def queued():
+    tasks.put(send_report)       # Celery: send_report.delay()
+    return jsonify(status="queued"), 202
+
+def worker():                    # Celery: a separate `celery worker` process
+    while True:
+        job = tasks.get()
+        job()
+
+threading.Thread(target=worker, daemon=True).start()
+
+client = app.test_client()
+for url in ("/report/blocking", "/report/queued"):
+    t = time.perf_counter()
+    r = client.post(url)
+    print(f"{url:18} -> {r.status_code} in {time.perf_counter() - t:.2f}s")
+```
+
+The last lines use Flask's **test client** to call the route without starting a server, so you can save the file and run `python background.py` to see the same output.
+
+**Output:**
+
+```text
+/report/blocking   -> 200 in 2.00s
+/report/queued     -> 202 in 0.00s
+```
+
+!!! tip "What to notice"
+    - The blocking route holds the request (and a server worker) for the full 2 seconds.
+    - The queued route returns **202 Accepted** almost instantly; the work still happens, just elsewhere.
+    - With Celery the shape is identical: `send_report.delay()` instead of `tasks.put(...)`, and a `celery worker` process instead of the thread.
+
+## Summary
 
 !!! takeaways "Remember"
     - Web server = quick replies. Workers = slow jobs. Each can scale on its own.

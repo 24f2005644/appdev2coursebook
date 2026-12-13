@@ -174,7 +174,7 @@ Practise answering these about **your own** project in 2–3 sentences each.
     Vue POSTs → Flask calls `.delay()` and returns a task id (202) → the Celery worker builds the file → Vue polls the status endpoint → shows a download link. Explain why you didn't do it inside the request. See [Week 9](../week9/02_async_task_architecture.md).
 
 ??? quiz "Which endpoint did you cache, why that one, and how do you avoid stale data?"
-    Name a read-heavy endpoint, its TTL, and where you call `delete_memoized` or `cache.delete`. See [Week 11](../week11/09_caching.md).
+    Name a read-heavy endpoint, its TTL, and where you call `delete_memoized` or `cache.delete`. See [Caching in Flask](../week11/10_flask_caching.md).
 
 ??? quiz "How are passwords stored? What stops a non-admin from calling an admin API?"
     Hashed with Werkzeug or bcrypt, never in plain text. A role check in a server-side decorator, not only a route guard. See [Week 12](../week12/03_backend_security.md).

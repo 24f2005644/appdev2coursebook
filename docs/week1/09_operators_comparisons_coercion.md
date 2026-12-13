@@ -1,4 +1,4 @@
-# Topic 9: Operators, Comparisons & Type Coercion
+# Operators, comparisons, and coercion
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -7,8 +7,6 @@
     - Explain how JavaScript coerces values to numbers, strings and booleans.
     - Use `===` by default and recognise the classic `==` traps.
     - Explain that `&&` and `||` return one of their operands, not just `true`/`false`.
-
-> **MAD-II Week 1 | Detailed Notes**
 
 ---
 
@@ -35,7 +33,7 @@ flowchart TD
 
 ---
 
-## 9.1 Arithmetic & Assignment Operators
+## Arithmetic & Assignment Operators
 
 Operators in JavaScript fall into three structural categories based on operand count:
 1. **Unary operators**: Accept one operand (e.g., `+x`, `-x`, `++x`, `!x`, `typeof x`).
@@ -212,7 +210,7 @@ config.retries ??= 3;     // Becomes 3 (retries was undefined)
 
 ---
 
-## 9.2 Type Coercion Pitfalls
+## Type Coercion Pitfalls
 
 Type coercion occurs when JavaScript expects one data type in an operation or context, but receives another.
 
@@ -226,7 +224,7 @@ There are two forms of type casting:
 
 The ECMAScript specification defines internal algorithms that dictate all coercion. The three most critical are:
 
-#### 1. `ToBoolean`
+#### `ToBoolean`
 Evaluates any value to either `true` or `false`.
 
 There are **exactly 8 falsy values** in JavaScript. Every other value in the language is **truthy**.
@@ -264,7 +262,7 @@ if ("0") {
 
 ---
 
-#### 2. `ToNumber`
+#### `ToNumber`
 Converts non-numeric types to numbers when evaluated by arithmetic operators, unary `+`, or numeric comparisons:
 
 | Input Value | Converted Number (`ToNumber`) | Notes |
@@ -288,7 +286,7 @@ undefined + 10   // NaN  (undefined becomes NaN)
 
 ---
 
-#### 3. `ToPrimitive`
+#### `ToPrimitive`
 When an object (like an Array, Date, or Object literal) is used in a primitive context (e.g., `obj + 5` or `obj == "hello"`), JavaScript converts it to a primitive value.
 
 The algorithm checks for:
@@ -393,7 +391,7 @@ const renderDashboard = authenticated && showDashboard();
 
 ---
 
-## 9.3 Equality: Loose (`==`) vs. Strict (`===`)
+## Equality: Loose (`==`) vs. Strict (`===`)
 
 JavaScript provides two primary equality comparison operators:
 - **`==` (Loose Equality / Abstract Equality)**: Compares values **with** implicit type coercion.
@@ -603,7 +601,7 @@ JavaScript has a third equality mechanism called `Object.is()`, which implements
 
 ---
 
-## 9.4 Relational Comparisons (`<`, `<=`, `>`, `>=`)
+## Relational Comparisons (`<`, `<=`, `>`, `>=`)
 
 Relational comparison operators also perform type coercion, but follow different rules than equality operators:
 
@@ -636,7 +634,15 @@ null >= 0;  // true!  (null -> 0, 0 >= 0 is true!)
 
 ---
 
-## Summary & Best Practices
+## Summary
+
+!!! takeaways "Remember"
+    - `+` concatenates if *either* side is a string. `-`, `*` and `/` always convert to numbers.
+    - Falsy values: `false`, `0`, `-0`, `0n`, `''`, `null`, `undefined`, `NaN`. Everything else is truthy, including `'0'`, `[]` and `{}`.
+    - Use `===` and `!==`. The one accepted use of `==` is `x == null`, which checks for both `null` and `undefined`.
+    - `a || b` returns the first truthy operand. `a && b` returns the first falsy one, or the last operand.
+
+### Best Practices
 
 ```
                                     ┌───────────────────────┐
@@ -665,14 +671,6 @@ null >= 0;  // true!  (null -> 0, 0 >= 0 is true!)
 4. **Use Nullish Coalescing (`??`) instead of Logical OR (`||`)** when defaulting values where `0`, `""`, or `false` are valid inputs.
 5. **Remember the 8 Falsy values**: `false`, `0`, `-0`, `0n`, `""`, `null`, `undefined`, `NaN`. Everything else is truthy.
 6. **Arrays and Objects are compared by reference**: `[] === []` is always `false`. To compare object or array contents, inspect elements individually or serialize them.
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - `+` concatenates if *either* side is a string. `-`, `*` and `/` always convert to numbers.
-    - Falsy values: `false`, `0`, `-0`, `0n`, `''`, `null`, `undefined`, `NaN`. Everything else is truthy, including `'0'`, `[]` and `{}`.
-    - Use `===` and `!==`. The one accepted use of `==` is `x == null`, which checks for both `null` and `undefined`.
-    - `a || b` returns the first truthy operand. `a && b` returns the first falsy one, or the last operand.
 
 ## Check yourself
 

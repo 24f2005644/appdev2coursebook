@@ -1,4 +1,4 @@
-# Topic 3: Markup Alternatives & Text-Based Representations
+# Markup and text representations
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -10,7 +10,7 @@
 
 ---
 
-## 3.1 HTML in Modern Web Engineering
+## HTML in Modern Web Engineering
 
 ### What is HTML?
 
@@ -96,7 +96,7 @@ Benefits of semantic HTML:
 
 ---
 
-## 3.2 Inherent Limitations of HTML
+## Inherent Limitations of HTML
 
 Despite being universal, HTML has real shortcomings in several contexts.
 
@@ -166,7 +166,7 @@ For content authors (technical writers, bloggers, documentation writers) who wri
 
 ---
 
-## 3.3 Text-Based Lightweight Markup Languages
+## Text-Based Lightweight Markup Languages
 
 ### The Core Idea
 
@@ -325,7 +325,7 @@ Markdown wins on readability for simple content; RST and AsciiDoc win for comple
 
 ---
 
-## 3.4 Philosophy of Plain Text: Advantages vs. Trade-offs
+## Philosophy of Plain Text: Advantages vs. Trade-offs
 
 ### Why Text?
 
@@ -431,7 +431,7 @@ Unicode has largely solved the *encoding* problem, but legacy tools, assumptions
 
 ---
 
-## 3.5 Compilation, Transpilation & Format Conversion
+## Compilation, Transpilation & Format Conversion
 
 ### The Compilation Pipeline
 
@@ -509,7 +509,7 @@ Examples:
 
 ---
 
-## 3.6 Blurring Code and Content: Mixed Functionality
+## Blurring Code and Content: Mixed Functionality
 
 ### The Traditional Separation
 
@@ -650,7 +650,7 @@ Other examples:
 - **MDX**: Write React components inside Markdown files
 - **Jinja2 / Django Templates**: Python + HTML templating
 
-## Key takeaways
+## Summary
 
 !!! takeaways "Remember"
     - HTML is for *displaying* documents. JSON and XML are for *exchanging data*.

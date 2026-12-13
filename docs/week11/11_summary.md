@@ -1,4 +1,4 @@
-# Summary — Short Notes (Quick Revision)
+# Summary
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -10,7 +10,7 @@
 
 ---
 
-## ⚡ PERFORMANCE
+## PERFORMANCE
 
 ### What is Performance?
 - Two dimensions: **Speed** (single user) + **Scaling** (many users)
@@ -80,7 +80,7 @@
 
 ---
 
-## 📈 SCALING
+## SCALING
 
 ### What is Scaling?
 - Handling **increasing load** (more users, more requests) without performance degradation
@@ -243,7 +243,7 @@ App /metrics endpoint ← Prometheus scrapes every 15s → stores time-series �
 
 ---
 
-## 🗄️ CACHING
+## CACHING
 
 ### What is Caching?
 - Store result of expensive operation → serve from cache on repeat requests
@@ -342,7 +342,7 @@ cache.delete_memoized(get_user, user_id)  # invalidate on write
 
 ---
 
-## 🎯 MEASURE, THEN OPTIMIZE
+## MEASURE, THEN OPTIMIZE
 
 > The overriding principle across all topics.
 
@@ -356,7 +356,7 @@ cache.delete_memoized(get_user, user_id)  # invalidate on write
 
 ---
 
-## 👨‍💻 Developer Responsibilities
+## Developer Responsibilities
 
 | Area | Developer Controls |
 |---|---|
@@ -370,7 +370,15 @@ cache.delete_memoized(get_user, user_id)  # invalidate on write
 
 ---
 
-## 📋 Quick Reference Card
+## Summary
+
+!!! takeaways "Remember"
+    - **Measure → find the bottleneck → fix → measure again.**
+    - Frontend: smaller bundles, fewer requests, compression, no layout shift.
+    - Backend: stateless servers that scale out, a database tuned for reads, Redis caching, background jobs.
+    - Operations: logs, metrics and alerts, so you know before users complain.
+
+### Quick Reference Card
 
 ```
 SPEED WINS:
@@ -407,14 +415,6 @@ MONITORING WINS:
   ✅ Check slow query log regularly
   ✅ Track cache hit rate — low hit rate = cache is ineffective
 ```
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - **Measure → find the bottleneck → fix → measure again.**
-    - Frontend: smaller bundles, fewer requests, compression, no layout shift.
-    - Backend: stateless servers that scale out, a database tuned for reads, Redis caching, background jobs.
-    - Operations: logs, metrics and alerts, so you know before users complain.
 
 ## Check yourself
 

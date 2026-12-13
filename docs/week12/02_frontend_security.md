@@ -1,4 +1,4 @@
-# Week 12 — Section 2: Frontend Security
+# Frontend security
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -11,9 +11,14 @@
 !!! prereq "Before you start"
     [Fundamentals of privacy and security](01_fundamentals_privacy_vs_security.md) and [Persistent storage](../week6/01_persistent_storage.md).
 
+!!! question "Start with a problem"
+    A course forum displays comments with `v-html` so students can use bold text. One student posts a comment containing a `<script>` tag that sends `document.cookie` to their own server. Every student who opens the page runs it.
+
+    Frontend security is about what attackers can do through the browser, and the defences the browser gives you.
+
 ---
 
-## 2.1 Threat Landscape & Scenarios
+## Threat Landscape & Scenarios
 
 ### Interactivity Tiers & Data Risk
 
@@ -51,7 +56,7 @@ Beyond web attacks, the browser itself is a platform that can be abused:
 
 ---
 
-## 2.2 Cookie Security & Privacy
+## Cookie Security & Privacy
 
 Cookies are small pieces of data stored in the browser that websites use to maintain state across stateless HTTP requests.
 
@@ -100,7 +105,7 @@ Cookies can be made more secure using **security attributes**:
 
 ---
 
-## 2.3 Web Application Vulnerabilities & Client Attacks
+## Web Application Vulnerabilities & Client Attacks
 
 ### Cross-Site Scripting (XSS)
 
@@ -145,7 +150,7 @@ Cookies can be made more secure using **security attributes**:
 | **Server-side input validation** | Reject inputs containing unexpected characters at the API/server layer |
 | **Server-side output encoding** | HTML-encode all user-supplied data before inserting into HTML (`&lt;` instead of `<`) |
 | **Use safe DOM APIs** | Use `textContent` instead of `innerHTML`; avoid `eval()`, `document.write()` |
-| **Content Security Policy (CSP)** | Browser-enforced policy that blocks inline scripts and restricts script sources (see Section 2.4) |
+| **Content Security Policy (CSP)** | Browser-enforced policy that blocks inline scripts and restricts script sources (see [Browser security mechanisms](#browser-security-mechanisms-policies)) |
 | **HttpOnly cookies** | Prevents XSS from stealing session cookies even if script runs |
 | **Sanitization libraries** | Use battle-tested libraries like DOMPurify for any situation where HTML must be rendered |
 
@@ -224,7 +229,7 @@ Token requirements: **unique per session** (or per request), **cryptographically
 
 ---
 
-## 2.4 Browser Security Mechanisms & Policies
+## Browser Security Mechanisms & Policies
 
 ### Same-Origin Policy (SOP)
 
@@ -378,7 +383,54 @@ Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.trust
 
 ---
 
-## 2.5 Frontend Security Summary & Best Practices
+## Worked example: a session cookie with safe flags
+
+Most cookie protections are a single argument to `set_cookie`. Here is what Flask sends to the browser.
+
+``` { .python title="cookies.py" }
+from flask import Flask, make_response
+
+app = Flask(__name__)
+
+@app.post("/login")
+def login():
+    resp = make_response({"ok": True})
+    resp.set_cookie(
+        "session_id", "abc123",
+        httponly=True,      # JavaScript cannot read it -> XSS can't steal it
+        secure=True,        # only sent over HTTPS
+        samesite="Lax",     # not sent on cross-site POSTs -> blocks most CSRF
+        max_age=3600,
+    )
+    return resp
+
+print(app.test_client().post("/login").headers["Set-Cookie"])
+```
+
+The last lines use Flask's **test client** to call the route without starting a server, so you can save the file and run `python cookies.py` to see the same output.
+
+**Output:**
+
+```text
+session_id=abc123; Expires=Sun, 13 Dec 2026 11:15:08 GMT; Max-Age=3600; Secure; HttpOnly; Path=/; SameSite=Lax
+```
+
+!!! tip "What to notice"
+    - `HttpOnly`: page JavaScript cannot read the cookie, so an XSS bug can't simply copy it.
+    - `Secure`: the cookie is never sent over plain HTTP.
+    - `SameSite=Lax`: the browser doesn't attach it to cross-site POST requests, which blocks most CSRF.
+    - The `Expires` date in your output will differ; it is one hour after you run it.
+
+## Summary
+
+!!! takeaways "Remember"
+    - Never trust the client: anything in the browser can be read or changed.
+    - **XSS**: attacker script runs in your page. Vue's `{{ }}` escapes HTML, so avoid `v-html` on user content, and add a CSP.
+    - **CSRF**: another site makes the victim's browser send a request with their cookies. Defend with `SameSite` cookies and CSRF tokens. Bearer tokens in headers aren't sent automatically, so they aren't affected.
+    - Cookies: `HttpOnly` (JavaScript can't read it), `Secure` (HTTPS only), `SameSite=Lax/Strict`.
+    - CORS *relaxes* the same-origin policy for chosen origins. It's not a protection for your API.
+
+### Best practices
 
 | Area | Key Security Practice |
 |---|---|
@@ -398,15 +450,6 @@ Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.trust
 ---
 
 *← [Section 1: Fundamentals](./01_fundamentals_privacy_vs_security.md) | Next → Section 3: Backend Security*
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Never trust the client: anything in the browser can be read or changed.
-    - **XSS**: attacker script runs in your page. Vue's `{{ }}` escapes HTML, so avoid `v-html` on user content, and add a CSP.
-    - **CSRF**: another site makes the victim's browser send a request with their cookies. Defend with `SameSite` cookies and CSRF tokens. Bearer tokens in headers aren't sent automatically, so they aren't affected.
-    - Cookies: `HttpOnly` (JavaScript can't read it), `Secure` (HTTPS only), `SameSite=Lax/Strict`.
-    - CORS *relaxes* the same-origin policy for chosen origins. It's not a protection for your API.
 
 ## Check yourself
 

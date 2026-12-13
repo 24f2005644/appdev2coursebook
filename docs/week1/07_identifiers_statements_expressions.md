@@ -1,4 +1,4 @@
-# Topic 7: Identifiers, Statements, Expressions & Grammar
+# Identifiers, statements, and expressions
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -7,8 +7,6 @@
     - Recognise reserved words.
     - Tell a statement from an expression.
     - Explain why the difference matters, for example inside `{{ }}` in Vue templates.
-
-> **MAD-II Week 1 | Detailed Notes**
 
 ---
 
@@ -23,7 +21,7 @@ This topic covers the three layers of JavaScript grammar:
 
 ---
 
-## 7.1 Identifiers & Keywords
+## Identifiers & Keywords
 
 ### What is an Identifier?
 
@@ -245,7 +243,7 @@ const of = "preposition";     // Valid
 
 ---
 
-## 7.2 Statements vs. Expressions
+## Statements vs. Expressions
 
 This is one of the most fundamental distinctions in JavaScript's grammar — and one that trips up many developers coming from other languages.
 
@@ -413,7 +411,13 @@ console.log(`${if (true) { "yes" }}`);         // SyntaxError ❌
 
 ---
 
-## Summary of Topic 7
+## Summary
+
+!!! takeaways "Remember"
+    - Identifiers may contain letters, digits, `_` and `$`, can't start with a digit, and are case-sensitive.
+    - Conventions: `camelCase` for variables and functions, `PascalCase` for classes and components, `UPPER_SNAKE` for constants.
+    - An **expression** produces a value (`a + b`, `x ? 1 : 2`). A **statement** performs an action (`if`, `for`, `let`).
+    - Where only expressions are allowed (Vue `{{ }}`, arrow function bodies without braces, template literals), you can't use `if` or `for`.
 
 ```
 IDENTIFIERS, STATEMENTS, EXPRESSIONS & GRAMMAR
@@ -465,14 +469,6 @@ IDENTIFIERS, STATEMENTS, EXPRESSIONS & GRAMMAR
         │                    Statement body {} → explicit return required
         └── if/else is a STATEMENT → use ternary (?) for inline conditional values
 ```
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Identifiers may contain letters, digits, `_` and `$`, can't start with a digit, and are case-sensitive.
-    - Conventions: `camelCase` for variables and functions, `PascalCase` for classes and components, `UPPER_SNAKE` for constants.
-    - An **expression** produces a value (`a + b`, `x ? 1 : 2`). A **statement** performs an action (`if`, `for`, `let`).
-    - Where only expressions are allowed (Vue `{{ }}`, arrow function bodies without braces, template literals), you can't use `if` or `for`.
 
 ## Check yourself
 

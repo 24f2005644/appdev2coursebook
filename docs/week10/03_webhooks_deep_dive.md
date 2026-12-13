@@ -1,4 +1,4 @@
-# Topic 03: Webhooks Deep Dive
+# Webhooks
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -11,9 +11,14 @@
 !!! prereq "Before you start"
     [Lightweight API calls](02_lightweight_api_calls_and_messaging_patterns.md).
 
+!!! question "Start with a problem"
+    Your app needs to know when a payment succeeds. You could ask the payment provider "is it paid yet?" every 10 seconds, for every order, forever. Nearly all of those requests return "not yet".
+
+    A webhook reverses the direction: the provider calls *your* URL the moment something happens.
+
 ---
 
-## 1. What Is a Webhook? — Definition & Origin
+## What Is a Webhook? — Definition & Origin
 
 ### The Official Definition
 > *"A webhook is a way for an app to provide other apps with real-time information."*
@@ -36,7 +41,7 @@ The concept is known by several synonymous names across the industry:
 
 ---
 
-## 2. The "Reverse API" Mental Model
+## The "Reverse API" Mental Model
 
 Understanding webhooks is easiest by contrasting them with a traditional REST API call:
 
@@ -62,7 +67,7 @@ This inversion of roles is why it's called a **Reverse API**.
 
 ---
 
-## 3. How Webhooks Work — The Execution Model
+## How Webhooks Work — The Execution Model
 
 ### Step-by-Step Lifecycle
 
@@ -121,7 +126,7 @@ def process_github_push(payload):
 
 ---
 
-## 4. Webhook Payload — Message Contents
+## Webhook Payload — Message Contents
 
 ### Key Characteristics:
 
@@ -165,7 +170,7 @@ Notice: this tells your app *what happened* and *who did it* — but it doesn't 
 
 ---
 
-## 5. Webhook Responses — What Your Endpoint Should Return
+## Webhook Responses — What Your Endpoint Should Return
 
 Since webhooks are **machine-to-machine** (server calling server), the response semantics are different from browser-facing APIs:
 
@@ -189,7 +194,7 @@ This contrasts sharply with REST APIs where the response body is the primary val
 
 ---
 
-## 6. Webhooks Using Existing Web Infrastructure
+## Webhooks Using Existing Web Infrastructure
 
 A key advantage of webhooks over dedicated message queue systems:
 
@@ -206,7 +211,62 @@ A key advantage of webhooks over dedicated message queue systems:
 
 ---
 
-## 7. Summary: Webhooks at a Glance
+## Worked example: a webhook receiver that survives retries
+
+Providers resend a webhook if your reply is slow or fails, so the same event can arrive twice. This receiver acknowledges quickly and ignores duplicates by remembering the delivery id.
+
+``` { .python title="webhook_receiver.py" }
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+processed = set()          # remember delivery ids we have already handled
+
+@app.post("/webhooks/payments")
+def payment_webhook():
+    event = request.get_json()
+    delivery_id = request.headers.get("X-Delivery-Id")
+
+    if delivery_id in processed:                 # providers retry, so expect duplicates
+        return jsonify(status="duplicate ignored"), 200
+    processed.add(delivery_id)
+
+    if event["type"] == "payment.succeeded":
+        print(f"Mark order {event['order_id']} as paid")
+    return jsonify(status="ok"), 200             # reply fast; do slow work in Celery
+
+# --- simulate the provider calling us twice with the same delivery ---
+client = app.test_client()
+body = {"type": "payment.succeeded", "order_id": 42}
+for attempt in (1, 2):
+    r = client.post("/webhooks/payments", json=body, headers={"X-Delivery-Id": "evt_001"})
+    print(f"attempt {attempt}:", r.status_code, r.get_json())
+```
+
+The last lines use Flask's **test client** to call the route without starting a server, so you can save the file and run `python webhook_receiver.py` to see the same output.
+
+**Output:**
+
+```text
+Mark order 42 as paid
+attempt 1: 200 {'status': 'ok'}
+attempt 2: 200 {'status': 'duplicate ignored'}
+```
+
+!!! tip "What to notice"
+    - Both attempts get **200**, so the provider stops retrying, but the order is marked paid only once. This is called being **idempotent**.
+    - In production, store processed ids in the database (a unique column), not in a Python set that is lost on restart.
+    - Reply within a few seconds; hand slow work (emails, PDFs) to Celery.
+    - Real providers also sign each request: verify the HMAC signature first ([Webhook security](05_webhook_implementation_debugging_security.md)).
+
+## Summary
+
+!!! takeaways "Remember"
+    - Webhook = you register a URL, and the provider POSTs an event to it when something happens.
+    - **Respond first, process later**: return `200` within a few seconds, and hand the slow work to a Celery task.
+    - Non-2xx responses or timeouts usually trigger **retries**, so handle duplicate events idempotently, for example by event id.
+    - It's just an HTTP endpoint on your existing Flask app.
+
+### Webhooks at a Glance
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
@@ -233,14 +293,6 @@ A key advantage of webhooks over dedicated message queue systems:
 ```
 
 > **Next up:** How do webhooks compare to WebSockets, Pub/Sub, Polling, and REST APIs? → Topic 4: Webhooks vs. Alternative Architectures.
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Webhook = you register a URL, and the provider POSTs an event to it when something happens.
-    - **Respond first, process later**: return `200` within a few seconds, and hand the slow work to a Celery task.
-    - Non-2xx responses or timeouts usually trigger **retries**, so handle duplicate events idempotently, for example by event id.
-    - It's just an HTTP endpoint on your existing Flask app.
 
 ## Check yourself
 

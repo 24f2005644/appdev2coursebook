@@ -1,4 +1,4 @@
-# 2. Architectural Pattern: ViewModel & Vue
+# The ViewModel pattern and Vue
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -11,12 +11,14 @@
 !!! prereq "Before you start"
     [Declarative rendering](01_declarative_rendering.md) and [MVC](../week1/02_web_app_development_model.md#the-mvc-pattern-model-view-controller).
 
-> **Module**: MAD II — Week 4 | **Topic**: Vue.js Fundamentals
-> **Subtopics**: 2.1 → 2.7
+!!! question "Start with a problem"
+    A login form needs to show "Password too short" as the user types, disable the button until both fields are filled, and show a spinner while logging in. With plain DOM code, the logic for all of this ends up tangled with `querySelector` calls and event listeners.
+
+    Vue's answer is a **ViewModel**: one object holding the form's data and logic, which the template simply reflects.
 
 ---
 
-## 2.1 Model vs View (The Problem of Derived / UI State)
+## Model vs View (The Problem of Derived / UI State)
 
 ### The Classic Split
 
@@ -66,7 +68,7 @@ The **ViewModel** pattern was invented precisely to fill this gap.
 
 ---
 
-## 2.2 Concrete Examples: Model vs ViewModel Data
+## Concrete Examples: Model vs ViewModel Data
 
 ### Example 1: Registration Form
 
@@ -139,7 +141,7 @@ comments: id, post_id, author_id, body, created_at, like_count
 
 ---
 
-## 2.3 The ViewModel Pattern & Data Binding
+## The ViewModel Pattern & Data Binding
 
 ### What is a ViewModel?
 
@@ -195,7 +197,7 @@ All parts of the view that depend on `searchQuery` re-render instantly
 
 ---
 
-## 2.4 Vue as a ViewModel / Vue Instance
+## Vue as a ViewModel / Vue Instance
 
 ### Vue's Relationship with MVVM
 
@@ -397,7 +399,7 @@ User sees updated UI immediately (password strength label, button state, etc.)
 
 ---
 
-## 2.5 MVC vs MVVM Architecture
+## MVC vs MVVM Architecture
 
 ### MVC — Model-View-Controller
 
@@ -491,7 +493,7 @@ The **ViewModel** (Vue instance) handles:
 
 ---
 
-## 2.6 Computed Properties
+## Computed Properties
 
 ### The Problem They Solve
 
@@ -693,7 +695,7 @@ computed: {
 
 ---
 
-## 2.7 Watchers (and Computed vs Watchers)
+## Watchers (and Computed vs Watchers)
 
 ### What are Watchers?
 
@@ -826,7 +828,15 @@ computed: {
 
 ---
 
-## Quick Reference Summary
+## Summary
+
+!!! takeaways "Remember"
+    - **Model** = server data. **View** = template. **ViewModel** = the Vue instance that holds UI state and connects the two.
+    - `computed` = derived values, cached, no side effects. `methods` = actions. `watch` = side effects when something changes (API calls, saving).
+    - Keep the template free of logic: move expressions longer than a few words into `computed`.
+    - Vue 2: `new Vue({ el: '#app', ... })`. Vue 3: `createApp({...}).mount('#app')`.
+
+### Quick reference
 
 | Concept | Vue Feature | Key Point |
 |---|---|---|
@@ -850,14 +860,6 @@ Vue template (View)
      ↑ (user events via @click, v-model)
 User Interaction
 ```
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - **Model** = server data. **View** = template. **ViewModel** = the Vue instance that holds UI state and connects the two.
-    - `computed` = derived values, cached, no side effects. `methods` = actions. `watch` = side effects when something changes (API calls, saving).
-    - Keep the template free of logic: move expressions longer than a few words into `computed`.
-    - Vue 2: `new Vue({ el: '#app', ... })`. Vue 3: `createApp({...}).mount('#app')`.
 
 ## Check yourself
 

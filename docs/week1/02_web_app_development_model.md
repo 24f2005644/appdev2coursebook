@@ -1,4 +1,4 @@
-# Topic 2: Review of the Web Application Development Model
+# Web application development model
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -8,11 +8,9 @@
     - Describe how a REST API decouples data from presentation.
     - Distinguish authentication from authorization and explain role-based access control.
 
-> **MAD-II Week 1 | Detailed Notes**
-
 ---
 
-## 2.1 Presentation & Logic Layers
+## Presentation & Logic Layers
 
 Modern web applications are built with a **clear separation between what the user sees and what processes the data**. This separation is fundamental to maintainability and scalability.
 
@@ -73,34 +71,19 @@ The logic layer is responsible for **what the application does** — processing,
 
 ---
 
-## 2.2 Application Architecture
+## Application Architecture
 
 ### The MVC Pattern (Model-View-Controller)
 
 **MVC** is a design pattern that organizes a web application into **three distinct responsibilities**:
 
-```
-             USER INTERACTION
-                    │
-                    ▼
-         ┌─────────────────────┐
-         │    CONTROLLER       │  ← Receives input, orchestrates flow
-         │  (Flask Routes /    │
-         │   Request Handlers) │
-         └────────┬────────────┘
-                  │              │
-         Updates  │              │  Queries / Updates
-                  ▼              ▼
-         ┌──────────────┐  ┌──────────────┐
-         │     VIEW     │  │    MODEL     │
-         │  (Templates, │  │  (Database,  │
-         │   HTML/CSS)  │  │   Business   │
-         │              │  │    Logic)    │
-         └──────────────┘  └──────────────┘
-                  │
-                  ▼
-              USER SEES
-            (rendered page)
+```mermaid
+flowchart TD
+    U([User interaction]) --> C["Controller<br/><small>Flask routes: receive input, orchestrate</small>"]
+    C -- "queries / updates" --> M[("Model<br/><small>database and business logic</small>")]
+    M -- "data" --> C
+    C -- "passes data to" --> V["View<br/><small>Jinja2 templates, HTML/CSS</small>"]
+    V --> S([User sees the rendered page])
 ```
 
 ### Breaking Down Each Component
@@ -157,7 +140,7 @@ The logic layer is responsible for **what the application does** — processing,
 
 ---
 
-## 2.3 System & API Architecture
+## System & API Architecture
 
 ### REST Principles & Sessions
 
@@ -249,7 +232,7 @@ Client Request → Server → Query DB → Return JSON
 
 ---
 
-## 2.4 Supporting Concerns
+## Supporting Concerns
 
 These are the "non-functional" aspects of a web application that are essential for production systems.
 
@@ -343,7 +326,14 @@ Choosing the right frontend technology involves trade-offs:
 
 ---
 
-## Summary of Topic 2
+## Summary
+
+!!! takeaways "Remember"
+    - MVC: the **Model** holds data and rules, the **View** displays it, and the **Controller** handles input and coordinates the two.
+    - An API returns data (JSON) instead of pages, so many frontends (web, mobile) can share one backend.
+    - Real-world APIs are usually *pragmatically* RESTful rather than strictly REST.
+    - Authentication = *who are you?* Authorization = *what are you allowed to do?*
+    - Always validate input on the server. Client-side checks only improve the user experience.
 
 ```
 WEB APP DEVELOPMENT MODEL
@@ -376,15 +366,6 @@ WEB APP DEVELOPMENT MODEL
       ├── Database Schema: Normalization, indexes, constraints, migrations
       └── Frontend Stack Selection (Vanilla JS → Vue.js → JAMStack)
 ```
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - MVC: the **Model** holds data and rules, the **View** displays it, and the **Controller** handles input and coordinates the two.
-    - An API returns data (JSON) instead of pages, so many frontends (web, mobile) can share one backend.
-    - Real-world APIs are usually *pragmatically* RESTful rather than strictly REST.
-    - Authentication = *who are you?* Authorization = *what are you allowed to do?*
-    - Always validate input on the server. Client-side checks only improve the user experience.
 
 ## Check yourself
 

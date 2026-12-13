@@ -1,4 +1,4 @@
-# Module 2: Client-Side Routing & Vue Router
+# Vue Router
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -9,37 +9,38 @@
     - Compare hash mode with history mode, and fix the history-mode 404 on refresh.
 
 !!! prereq "Before you start"
-    [Vue components](../week4/03_vue_components.md). It also helps to have read [SPA architecture](03_spa_modern_web_architecture.md).
+    [Vue components](../week4/03_vue_components.md). It also helps to have read [SPA architecture](04_spa_modern_web_architecture.md).
+
+!!! question "Start with a problem"
+    Your Vue app has a home page, a course list and a profile page, all in one `index.html`. You show and hide them with `v-if`. But the URL never changes: the back button leaves the app, and you can't share a link to a course.
+
+    Vue Router maps URLs to components, so a single-page app behaves like a normal website.
 
 ---
 
-## 1. Page Composition — Server Pages vs. Component Trees
+## Page Composition — Server Pages vs. Component Trees
 
-### 1.1 How Traditional Servers Served Pages (Multi-Page Applications)
+### How Traditional Servers Served Pages (Multi-Page Applications)
 
 In classic server-rendered web development (think plain HTML sites, old Flask/Django with Jinja templates, PHP), the application is a **collection of separate HTML documents** living on the server. Every distinct URL maps to a distinct HTML file or a server-generated HTML response.
 
 **The classic request-response cycle:**
 
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant B as Browser
+    participant S as Server
+    U->>B: Types https://example.com/about
+    B->>S: GET /about
+    S->>S: Query DB, render Jinja template
+    S-->>B: 200 OK, a full HTML page
+    B->>B: Throw away the current page, parse the new HTML
+    B->>S: Download CSS, JS and images again
+    B-->>U: New page appears (~0.5–3 s)
 ```
-User types: https://example.com/about
-        │
-        ▼
-Browser sends:   GET /about HTTP/1.1
-        │
-        ▼
-Server receives request, queries DB if needed,
-renders Jinja/PHP template → full HTML string
-        │
-        ▼
-Browser receives full HTML (200 OK)
-Discards current page entirely
-Parses HTML from scratch
-Downloads CSS, JS, images again
-        │
-        ▼
-New page fully renders (~500ms – 3s)
-```
+
+*A traditional multi-page app: every click repeats this whole round trip. Compare it with the SPA flow below.*
 
 **What gets lost every single navigation:**
 - Scroll position on the previous page
@@ -52,7 +53,7 @@ New page fully renders (~500ms – 3s)
 - The same `app.css` and `app.js` files
 - Fonts, logo images, common icons
 
-### 1.2 The Modern Component Tree Model
+### The Modern Component Tree Model
 
 Vue applications are not a sequence of disconnected pages. They are a **single, persistent JavaScript application** structured as a tree of nested components:
 
@@ -73,7 +74,7 @@ Vue applications are not a sequence of disconnected pages. They are a **single, 
 
 ---
 
-## 2. What is Vue Router?
+## What is Vue Router?
 
 **Vue Router** is the **official routing library** for Vue.js, maintained by the Vue core team. It provides deep integration with Vue's reactivity system so URL changes automatically drive component rendering.
 
@@ -85,9 +86,9 @@ Vue applications are not a sequence of disconnected pages. They are a **single, 
 
 ---
 
-## 3. Vue Router Setup & Core Directives
+## Vue Router Setup & Core Directives
 
-### 3.1 The Two Essential Template Elements
+### The Two Essential Template Elements
 
 #### `<router-link>`
 
@@ -128,7 +129,7 @@ This is the **dynamic outlet** — a placeholder in the template that gets repla
 
 There is **nothing to configure** on `<router-view>` itself for basic usage — it just sits in your template and Vue Router handles the rest.
 
-### 3.2 Complete Step-by-Step Setup
+### Complete Step-by-Step Setup
 
 Setting up Vue Router from scratch requires four steps:
 
@@ -254,7 +255,7 @@ const app = new Vue({
     - The catch-all `'*'` route is now `'/:pathMatch(.*)*'`
     - In components, `this.$router` and `this.$route` still work. With the Composition API you use `useRouter()` / `useRoute()` instead.
 
-### 3.3 Two Key Injected Properties
+### Two Key Injected Properties
 
 Once the router is injected into the root instance, **every component** (no matter how deeply nested) has automatic access to:
 
@@ -284,9 +285,9 @@ this.$route.fullPath  // '/user/42?tab=posts#section-3'
 
 ---
 
-## 4. Advantages of Client-Side Routing
+## Advantages of Client-Side Routing
 
-### 4.1 Zero Full-Page Reloads
+### Zero Full-Page Reloads
 
 ```
 MPA Navigation:          SPA Navigation (Vue Router):
@@ -301,7 +302,7 @@ MPA Navigation:          SPA Navigation (Vue Router):
 
 Navigation feels **instantaneous** because no network request is made for HTML — the component is already in JavaScript memory (or is lazily loaded as a small chunk).
 
-### 4.2 Preserved Application State
+### Preserved Application State
 
 Because the shell application is never destroyed, all state persists through navigation:
 - Vuex store data stays intact
@@ -310,7 +311,7 @@ Because the shell application is never destroyed, all state persists through nav
 - WebSocket connections remain open
 - Scroll restoration can be precisely controlled
 
-### 4.3 Reduced Network Traffic
+### Reduced Network Traffic
 
 Instead of fetching full HTML pages, the app fetches **only the data it needs** as JSON:
 
@@ -323,7 +324,7 @@ SPA navigation to /products:
     Component already in memory, only data changes
 ```
 
-### 4.4 Smooth Transitions & Animations
+### Smooth Transitions & Animations
 
 Since Vue controls exactly when old and new components mount/unmount, it is trivial to add animated transitions between views using Vue's built-in `<transition>` wrapper:
 
@@ -340,9 +341,9 @@ Since Vue controls exactly when old and new components mount/unmount, it is triv
 
 ---
 
-## 5. Dynamic Route Matching & Params
+## Dynamic Route Matching & Params
 
-### 5.1 The Problem Dynamic Routes Solve
+### The Problem Dynamic Routes Solve
 
 A social network has millions of users. You don't create a separate route for each one:
 ```
@@ -360,7 +361,7 @@ Instead, you define **one route with a dynamic segment** that captures the varia
 // Matches: /user/alice, /user/bob, /user/charlie, /user/any-name-at-all
 ```
 
-### 5.2 Defining Dynamic Segments — Colon Syntax
+### Defining Dynamic Segments — Colon Syntax
 
 A colon (`:`) before a path segment name marks it as a **dynamic parameter**:
 
@@ -372,7 +373,7 @@ const routes = [
 ]
 ```
 
-### 5.3 Accessing Params Inside Components
+### Accessing Params Inside Components
 
 When a dynamic route is matched, Vue Router populates `this.$route.params` with an object containing each named segment's value:
 
@@ -408,7 +409,7 @@ export default {
 </script>
 ```
 
-### 5.4 Multi-Segment Param Table
+### Multi-Segment Param Table
 
 | Route Pattern | Matched URL | `$route.params` result |
 | :--- | :--- | :--- |
@@ -422,9 +423,9 @@ export default {
 
 ---
 
-## 6. Component Reuse & Reactivity Caveats
+## Component Reuse & Reactivity Caveats
 
-### 6.1 Vue's Component Reuse Optimization
+### Vue's Component Reuse Optimization
 
 When you navigate from `/user/alice` to `/user/bob`, both routes match the **same component** (`UserProfile`). Vue Router takes an optimization shortcut:
 
@@ -432,7 +433,7 @@ When you navigate from `/user/alice` to `/user/bob`, both routes match the **sam
 
 This is efficient — teardown and creation of a component involves DOM manipulation, garbage collection of event listeners, and re-initialization. For identical components, this is unnecessary overhead.
 
-### 6.2 The Critical Problem
+### The Critical Problem
 
 Because the component is **reused** (not recreated), its lifecycle hooks **do not fire again**:
 
@@ -449,7 +450,7 @@ export default {
 
 **Result**: Navigating from `/user/alice` to `/user/bob` leaves `alice`'s profile data on screen even though the URL shows `/user/bob`. The component thinks it's still alice's page.
 
-### 6.3 Solution 1 — Watch `$route`
+### Solution 1 — Watch `$route`
 
 React to parameter changes by placing a watcher on `$route`:
 
@@ -485,7 +486,7 @@ export default {
 };
 ```
 
-### 6.4 Solution 2 — In-Component Navigation Guard (`beforeRouteUpdate`)
+### Solution 2 — In-Component Navigation Guard (`beforeRouteUpdate`)
 
 Vue Router provides a dedicated lifecycle hook that fires specifically when the component's route updates while it is being reused:
 
@@ -513,7 +514,7 @@ export default {
 };
 ```
 
-### 6.5 Solution 3 — Force Recreation with `:key`
+### Solution 3 — Force Recreation with `:key`
 
 If you explicitly want Vue to destroy and recreate the component on every param change, bind a `:key` attribute to `<router-view>`:
 
@@ -531,9 +532,9 @@ If you explicitly want Vue to destroy and recreate the component on every param 
 
 ---
 
-## 7. Advanced Vue Router Capabilities
+## Advanced Vue Router Capabilities
 
-### 7.1 Nested Routes
+### Nested Routes
 
 Real UIs have nested layouts. A user settings page might have sub-sections: Account, Privacy, Notifications — each with its own URL but all sharing the same settings sidebar layout.
 
@@ -580,7 +581,7 @@ const routes = [
 </template>
 ```
 
-### 7.2 Named Routes
+### Named Routes
 
 Instead of hardcoding path strings throughout your codebase, give routes a `name`:
 
@@ -616,7 +617,7 @@ this.$router.push({
 // Navigates to: /post/vue-router-guide?ref=newsletter#comments
 ```
 
-### 7.3 Named Views (Multiple Simultaneous Viewports)
+### Named Views (Multiple Simultaneous Viewports)
 
 Sometimes a single route needs to render **multiple independent components side by side**, not nested inside each other. For example, a dashboard layout with a dedicated header area, a sidebar, and a main content area — all driven by the same route.
 
@@ -658,7 +659,7 @@ const routes = [
 > [!IMPORTANT]
 > The property is **`components`** (plural) when using named views, versus **`component`** (singular) for a single view. Mixing them up is a very common mistake.
 
-### 7.4 HTML5 History Mode vs. Hash Mode
+### HTML5 History Mode vs. Hash Mode
 
 Vue Router supports two URL modes. The choice affects how URLs look and whether you need server configuration.
 
@@ -735,7 +736,7 @@ Once `index.html` is served, Vue boots up and Vue Router reads the URL (`/user/4
 
 ---
 
-## 8. Why Client-Side Routing Leads to Single Page Applications
+## Why Client-Side Routing Leads to Single Page Applications
 
 Client-side routing is the structural backbone that makes SPAs possible:
 
@@ -762,7 +763,14 @@ When you hand navigation entirely to JavaScript:
 
 ---
 
-## Summary — Key Exam Points
+## Summary
+
+!!! takeaways "Remember"
+    - `<router-link to="/x">` navigates without a reload. `<router-view>` is where the matched component appears.
+    - `this.$route` = the current location (params, query). `this.$router` = the navigation methods (`push`, `back`).
+    - Hash mode (`/#/user/42`) works on any static host. History mode (`/user/42`) needs the server to return `index.html` for unknown paths.
+    - Reusing a component for `/user/1` → `/user/2` does **not** recreate it. `watch` `$route` to reload data.
+    - Navigation guards (`beforeEach`) improve the user experience. Real access control belongs on the server.
 
 | Concept | Key Fact |
 | :--- | :--- |
@@ -778,15 +786,6 @@ When you hand navigation entirely to JavaScript:
 | Named views | `components: { default, name1, name2 }` (plural!); multiple `<router-view name="...">` outlets |
 | Hash mode | Default; `/#/path`; no server config needed; hash never sent to server |
 | History mode | `mode: 'history'`; clean URLs; **requires server fallback** to `index.html` to avoid 404s |
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - `<router-link to="/x">` navigates without a reload. `<router-view>` is where the matched component appears.
-    - `this.$route` = the current location (params, query). `this.$router` = the navigation methods (`push`, `back`).
-    - Hash mode (`/#/user/42`) works on any static host. History mode (`/user/42`) needs the server to return `index.html` for unknown paths.
-    - Reusing a component for `/user/1` → `/user/2` does **not** recreate it. `watch` `$route` to reload data.
-    - Navigation guards (`beforeEach`) improve the user experience. Real access control belongs on the server.
 
 ## Check yourself
 

@@ -1,4 +1,4 @@
-# Components of an App — Detailed Notes
+# Components of an application
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -8,60 +8,37 @@
     - Match the application type (data-heavy vs media-heavy) to the architecture.
     - Trace a full request through every component.
 
-> **Parent Topic:** Scaling
-> **Scope:** The distinct infrastructure components that make up a production web application, how they interact, and their role in scaling.
+This page covers the distinct infrastructure components that make up a production web application, how they interact, and their role in scaling.
 
 ---
 
-## 1. Overview
+## Overview
 
 A production web application is never just "a server." It is a **system of interconnected components**, each with a distinct responsibility. Understanding each component is the first step to understanding where bottlenecks occur and how to scale.
 
 ### High-Level Architecture
 
-```
-                        Internet
-                           │
-                           ▼
-                ┌─────────────────────┐
-                │     CDN / Proxy     │  ← Serves static assets, caches responses
-                └──────────┬──────────┘
-                           │
-                           ▼
-                ┌─────────────────────┐
-                │    Load Balancer    │  ← Distributes requests across app servers
-                └──────┬──────┬───────┘
-                       │      │
-              ┌────────┘      └────────┐
-              ▼                        ▼
-   ┌──────────────────┐    ┌──────────────────┐
-   │   App Server 1   │    │   App Server 2   │  ← Runs business logic
-   │  (Frontend +     │    │  (Frontend +     │
-   │   Backend code)  │    │   Backend code)  │
-   └────────┬─────────┘    └────────┬─────────┘
-            │                       │
-            └──────────┬────────────┘
-                       │
-            ┌──────────▼──────────┐
-            │    Cache Layer      │  ← Redis / Memcached (fast in-memory store)
-            └──────────┬──────────┘
-                       │
-            ┌──────────▼──────────┐
-            │     Database        │  ← Persistent data store (PostgreSQL, MongoDB)
-            └─────────────────────┘
+```mermaid
+flowchart TD
+    I([Internet]) --> CDN["CDN / proxy<br/><small>serves static files, caches responses</small>"]
+    CDN --> LB["Load balancer<br/><small>spreads requests across app servers</small>"]
+    LB --> A1["App server 1<br/><small>business logic</small>"]
+    LB --> A2["App server 2<br/><small>business logic</small>"]
+    A1 & A2 --> C[("Cache<br/><small>Redis / Memcached</small>")]
+    C --> DB[("Database<br/><small>PostgreSQL, MongoDB</small>")]
 ```
 
 Each layer is independent — they can be scaled, upgraded, or replaced without affecting the others.
 
 ---
 
-## 2. Server
+## Server
 
 The "server" in a web app is not a single thing. It is typically split into **multiple specialized server types**, each doing a distinct job.
 
 ---
 
-### 2.1 Frontend Server
+### Frontend Server
 
 **What it is:**
 The component responsible for **serving static assets** — HTML, CSS, JavaScript, images, fonts, and other files — directly to the client.
@@ -122,7 +99,7 @@ Proxy to App Server (Flask/Django)
 
 ---
 
-### 2.2 Database Server
+### Database Server
 
 **What it is:**
 The component responsible for **storing, organizing, and retrieving persistent data**. Runs as a separate process (often on a separate machine) from the app server.
@@ -183,7 +160,7 @@ Writes ─▶   Primary   │─── replicates to ───▶ Replica 1 (rea
 
 ---
 
-### 2.3 Load Balancer
+### Load Balancer
 
 **What it is:**
 A component that **sits in front of multiple app servers** and distributes incoming requests across them, ensuring no single server is overwhelmed.
@@ -241,7 +218,7 @@ Load Balancer checks every 30s:
 
 ---
 
-### 2.4 Proxy
+### Proxy
 
 **What it is:**
 A **proxy** is an intermediary server that sits between the client and the origin server, forwarding requests and responses. In web infrastructure, this is almost always a **reverse proxy** (the client talks to the proxy, not the origin directly).
@@ -295,13 +272,13 @@ t=65s User C: GET /api/products  ──▶  Proxy (MISS, expired) ──▶ App 
 
 ---
 
-## 3. Network
+## Network
 
 The network is the physical and logical medium through which data travels between users and your servers. Developers have limited control over the user's network, but understanding it informs many optimization decisions.
 
 ---
 
-### 3.1 Mobile vs Broadband
+### Mobile vs Broadband
 
 The performance characteristics of mobile networks vs fixed broadband are dramatically different and require different optimization strategies.
 
@@ -373,13 +350,13 @@ if (connection && connection.effectiveType === '2g') {
 
 ---
 
-## 4. Application
+## Application
 
 Beyond the infrastructure (servers, network), the **nature of your application** itself determines what kind of bottleneck you'll face and how to address it.
 
 ---
 
-### 4.1 Data-Intensive Applications
+### Data-Intensive Applications
 
 **Definition:** Apps where the primary bottleneck is **reading and writing large amounts of data** from a database or data store.
 
@@ -425,7 +402,7 @@ def get_sales_dashboard():
 
 ---
 
-### 4.2 Image/Script-Intensive Applications
+### Image/Script-Intensive Applications
 
 **Definition:** Apps where the primary bottleneck is **the size and number of static assets** — images, JavaScript bundles, CSS, video, fonts.
 
@@ -475,7 +452,7 @@ Tools: **Cloudinary**, **Imgix**, **Sharp** (Node.js), **Pillow** (Python), **Sq
 
 ---
 
-### 4.3 Matching App Type to Architecture
+### Matching App Type to Architecture
 
 ```
 App Type         Primary Bottleneck     Key Architecture Choices
@@ -495,7 +472,7 @@ Compute-heavy    CPU / GPU              Job queues (Celery, BullMQ),
 
 ---
 
-## 5. How the Components Interact — Full Request Flow
+## How the Components Interact — Full Request Flow
 
 Putting it all together — the journey of a single request through the full stack:
 
@@ -544,25 +521,18 @@ User types URL in browser
 
 ---
 
-## 6. Key Takeaways
-
-- A production app is **never just one server** — it is a system of specialized components, each with a distinct role.
-- **Frontend server** (Nginx) handles static assets efficiently, freeing the app server for dynamic work.
-- **Database server** is the most common scaling bottleneck — separate it from the app server and scale it independently with replicas.
-- **Load balancer** enables horizontal scaling — add more app servers and distribute traffic across them.
-- **Proxy** adds caching, security, compression, and routing between clients and servers.
-- **Mobile networks** have much higher latency and lower bandwidth than broadband — optimize for mobile users by minimizing payload size and request count.
-- **Data-intensive apps** bottleneck at the database → optimize with indexes, caching, and read replicas.
-- **Image/script-intensive apps** bottleneck at asset delivery → optimize with CDN, compression, and modern formats.
-- Understanding which component is the bottleneck guides every scaling decision.
-
-## Key takeaways
+## Summary
 
 !!! takeaways "Remember"
-    - A request may pass through DNS → CDN → load balancer → reverse proxy → app server → cache or database, and back.
-    - A reverse proxy (Nginx) handles TLS, compression, static files and caching in front of Flask.
-    - Mobile networks: higher latency and more variation, so reduce round trips and payload size.
-    - Data-heavy apps scale the database and caches. Media-heavy apps scale the CDN and storage.
+    - A production app is **never just one server** — it is a system of specialized components, each with a distinct role.
+    - **Frontend server** (Nginx) handles static assets efficiently, freeing the app server for dynamic work.
+    - **Database server** is the most common scaling bottleneck — separate it from the app server and scale it independently with replicas.
+    - **Load balancer** enables horizontal scaling — add more app servers and distribute traffic across them.
+    - **Proxy** adds caching, security, compression, and routing between clients and servers.
+    - **Mobile networks** have much higher latency and lower bandwidth than broadband — optimize for mobile users by minimizing payload size and request count.
+    - **Data-intensive apps** bottleneck at the database → optimize with indexes, caching, and read replicas.
+    - **Image/script-intensive apps** bottleneck at asset delivery → optimize with CDN, compression, and modern formats.
+    - Understanding which component is the bottleneck guides every scaling decision.
 
 ## Check yourself
 

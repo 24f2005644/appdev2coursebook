@@ -1,4 +1,4 @@
-# 1. Architecture & Separation of Concerns
+# Architecture and separation of concerns
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -9,7 +9,7 @@
 
 ---
 
-## 1.1 Architectural Separation of Concerns
+## Architectural Separation of Concerns
 
 ### What is "Separation of Concerns"?
 
@@ -64,7 +64,7 @@ The boundary between frontend and backend must be crossed through a **well-defin
 
 ---
 
-## 1.2 System-Level Design Requirements
+## System-Level Design Requirements
 
 For the architectural separation to actually work in practice, a set of concrete rules must be enforced at the system design level:
 
@@ -136,7 +136,7 @@ The frontend communicates data *to* the backend through standard HTTP mechanisms
 
 ---
 
-## 1.3 Fetching & Rendering Paradigms: SSR vs. CSR
+## Fetching & Rendering Paradigms: SSR vs. CSR
 
 The separation of concerns changes the fundamental model of how web pages are delivered and updated.
 
@@ -218,6 +218,13 @@ Browser ─── fetch('/api/products/42') [async] ────► API Server
 
 ## Summary
 
+!!! takeaways "Remember"
+    - Backend = data and rules, exposed through an API. Frontend = presentation. They meet only at the API contract.
+    - A UI-agnostic backend returns JSON, not HTML, so web, mobile and other services can all use it.
+    - **SSR**: the server sends finished HTML. Fast first paint and good for SEO, but every interaction is a round trip.
+    - **CSR**: the server sends JavaScript, and the browser fetches JSON and renders. Rich interaction, but a slower first load and harder SEO.
+    - MAD1 was mostly SSR (Jinja2). MAD2 moves toward CSR (Vue + a Flask API).
+
 ```
 Topic 1: Architecture & Separation of Concerns
 │
@@ -235,15 +242,6 @@ Topic 1: Architecture & Separation of Concerns
       ├── SSR (Push)  ──► Server renders full HTML, pushes to browser, full reloads
       └── CSR (Pull)  ──► Browser boots JS app, pulls JSON via API, updates DOM dynamically
 ```
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Backend = data and rules, exposed through an API. Frontend = presentation. They meet only at the API contract.
-    - A UI-agnostic backend returns JSON, not HTML, so web, mobile and other services can all use it.
-    - **SSR**: the server sends finished HTML. Fast first paint and good for SEO, but every interaction is a round trip.
-    - **CSR**: the server sends JavaScript, and the browser fetches JSON and renders. Rich interaction, but a slower first load and harder SEO.
-    - MAD1 was mostly SSR (Jinja2). MAD2 moves toward CSR (Vue + a Flask API).
 
 ## Check yourself
 

@@ -1,4 +1,4 @@
-# Tools & Measurement — Detailed Notes
+# Tools and measurement
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -11,12 +11,11 @@
 !!! prereq "Before you start"
     [Performance fundamentals](01_performance.md).
 
-> **Parent Topic:** Performance
-> **Scope:** How to objectively measure web performance, what tools exist, what each metric means, and where automated tools fall short.
+This page covers how to objectively measure web performance, what tools exist, what each metric means, and where automated tools fall short.
 
 ---
 
-## 1. How to Measure Performance
+## How to Measure Performance
 
 > **Golden Rule: Measure first, then optimize. Never guess.**
 
@@ -61,7 +60,7 @@ in DevTools          against realistic            (CrUX, Analytics)
 
 ---
 
-## 2. Google Lighthouse
+## Google Lighthouse
 
 **Lighthouse** is the most widely used web performance auditing tool. It is open-source, maintained by Google, and built directly into Chrome DevTools.
 
@@ -78,7 +77,7 @@ in DevTools          against realistic            (CrUX, Analytics)
 
 ---
 
-### 2.1 Lighthouse Architecture
+### Lighthouse Architecture
 
 Understanding how Lighthouse works helps you interpret its results correctly.
 
@@ -116,7 +115,7 @@ Understanding how Lighthouse works helps you interpret its results correctly.
 └────────────────────────────────────────────────────────────────┘
 ```
 
-### 2.2 What Does Lighthouse Do?
+### What Does Lighthouse Do?
 
 Lighthouse runs **two types of evaluations** per category:
 
@@ -149,13 +148,13 @@ The Performance score is a **weighted average** of 6 metrics:
 
 ---
 
-## 3. Performance Metrics
+## Performance Metrics
 
 These 6 metrics are the core of what Lighthouse measures for performance. Each captures a different dimension of the loading experience.
 
 ---
 
-### 3.1 First Contentful Paint (FCP)
+### First Contentful Paint (FCP)
 
 **What it measures:**
 The time from when the user navigates to the page until the browser renders the **first piece of DOM content** — any text, image, SVG, or non-white `<canvas>` element.
@@ -195,7 +194,7 @@ Navigation Start ─────────────────────
 
 ---
 
-### 3.2 Speed Index (SI)
+### Speed Index (SI)
 
 **What it measures:**
 A composite metric that measures **how quickly the visual content of a page is populated** over time. It considers the entire loading process, not just the first or last moment of content appearing.
@@ -229,7 +228,7 @@ Page B: [▓▓▓▓░░░░░] → [▓▓▓▓▓▓▓░░] → [▓
 
 ---
 
-### 3.3 Largest Contentful Paint (LCP)
+### Largest Contentful Paint (LCP)
 
 **What it measures:**
 The time from navigation start until the **largest visible content element** in the viewport is fully rendered. Tracked elements: `<img>`, `<image>` in SVG, `<video>` (poster frame), elements with a CSS `background-image`, and large block-level text nodes.
@@ -274,7 +273,7 @@ The time from navigation start until the **largest visible content element** in 
 
 ---
 
-### 3.4 Time to Interactive (TTI)
+### Time to Interactive (TTI)
 
 **What it measures:**
 The time from navigation start until the page is **reliably interactive** — defined as:
@@ -319,7 +318,7 @@ Navigation ───────────────────────
 
 ---
 
-### 3.5 Total Blocking Time (TBT)
+### Total Blocking Time (TBT)
 
 **What it measures:**
 The **total time** between FCP and TTI during which the main thread was blocked for **more than 50ms** at a time (by "long tasks"). Only the portion *over* 50ms is counted.
@@ -360,7 +359,7 @@ TBT = 150ms + 30ms = 180ms
 
 ---
 
-### 3.6 Cumulative Layout Shift (CLS)
+### Cumulative Layout Shift (CLS)
 
 **What it measures:**
 A measure of **visual stability** — how much the page layout unexpectedly shifts during the entire lifetime of the page. Calculated as:
@@ -437,13 +436,13 @@ Before shift:                    After shift:
 
 ---
 
-## 4. Other Parameters Lighthouse Audits
+## Other Parameters Lighthouse Audits
 
 Beyond the performance score, Lighthouse audits three other categories, each producing its own 0–100 score.
 
 ---
 
-### 4.1 Accessibility
+### Accessibility
 
 **What it checks:**
 Whether the site is usable by people with disabilities — visual, motor, auditory, or cognitive.
@@ -465,7 +464,7 @@ Whether the site is usable by people with disabilities — visual, motor, audito
 
 ---
 
-### 4.2 Best Practices
+### Best Practices
 
 **What it checks:**
 General web hygiene — secure, modern, and correct usage of browser APIs.
@@ -484,7 +483,7 @@ General web hygiene — secure, modern, and correct usage of browser APIs.
 
 ---
 
-### 4.3 Search Engine Optimization (SEO)
+### Search Engine Optimization (SEO)
 
 **What it checks:**
 Basic signals that help search engines discover, crawl, and understand the page.
@@ -506,11 +505,11 @@ Basic signals that help search engines discover, crawl, and understand the page.
 
 ---
 
-## 5. Problems & Limitations of Automated Checks
+## Problems & Limitations of Automated Checks
 
 Lighthouse is a powerful tool, but it has **real limitations** that developers must understand to avoid misusing the results.
 
-### 5.1 Lab ≠ Real World
+### Lab ≠ Real World
 
 Lighthouse simulates one specific device + network condition (mid-range Android, Slow 4G). Real users have:
 - Different devices (low-end phones to high-end desktops)
@@ -520,7 +519,7 @@ Lighthouse simulates one specific device + network condition (mid-range Android,
 
 A score of 95 in Lighthouse might correspond to a score of 60 in the field for users on older devices in rural areas.
 
-### 5.2 Single Point-in-Time Measurement
+### Single Point-in-Time Measurement
 
 - A Lighthouse run is a **snapshot** — one run, one moment.
 - Scores can vary significantly between runs (±10–15 points) due to:
@@ -529,7 +528,7 @@ A score of 95 in Lighthouse might correspond to a score of 60 in the field for u
   - Randomness in Chrome's internal processes
 - **Solution:** Run Lighthouse 3–5 times and use the median score. Use Lighthouse CI for consistent automated baselines.
 
-### 5.3 Doesn't Capture Dynamic Behavior
+### Doesn't Capture Dynamic Behavior
 
 Lighthouse tests the **initial page load only**. It does not capture:
 - Performance of Single Page Application (SPA) route transitions
@@ -537,14 +536,14 @@ Lighthouse tests the **initial page load only**. It does not capture:
 - Performance of features behind authentication (dashboards, admin panels)
 - Long-session performance (memory leaks, accumulated slowdowns)
 
-### 5.4 Score Gaming
+### Score Gaming
 
 Developers can achieve a high Lighthouse score without delivering a genuinely good user experience:
 - Lazy-loading everything (good for score, bad if users never see content)
 - Deferring all JS (score improves, but app is unusable until JS loads)
 - Running Lighthouse on a page with no real content (empty state scores well)
 
-### 5.5 No User Behavior Data
+### No User Behavior Data
 
 Lighthouse cannot tell you:
 - Where users are rage-clicking (clicking repeatedly because something isn't working)
@@ -552,13 +551,13 @@ Lighthouse cannot tell you:
 - Which pages have the most real-world performance problems
 - What the 95th percentile experience looks like (outliers who have it worst)
 
-### 5.6 Accessibility Gaps
+### Accessibility Gaps
 
 - Lighthouse catches only **~30% of accessibility issues** automatically.
 - Many issues require human judgment: meaningful alt text, logical reading order, cognitive clarity.
 - A score of 100 in accessibility does **not** mean the site is fully accessible.
 
-### 5.7 Does Not Test All Pages
+### Does Not Test All Pages
 
 - Typically run on one or a few URLs.
 - Large sites have hundreds or thousands of pages — Lighthouse won't find performance issues on product detail pages, checkout flows, or paginated lists.
@@ -579,24 +578,17 @@ Lighthouse cannot tell you:
 
 ---
 
-## 6. Key Takeaways
-
-- **Always measure before optimizing** — guessing leads to wasted effort.
-- Use **both lab (Lighthouse) and field (RUM) data** for a complete picture.
-- **Lighthouse architecture:** headless Chrome + throttling + 50+ audits → 0–100 category scores.
-- Know the **6 performance metrics**, what each measures, and what "good" looks like.
-- **LCP, TBT, and CLS** carry the most weight in the Lighthouse Performance score (70% combined).
-- **LCP and CLS are Core Web Vitals** — they directly influence Google Search ranking.
-- Lighthouse also audits **Accessibility, Best Practices, and SEO** — treat all four categories seriously.
-- **Automated checks have real limits** — a high score doesn't guarantee a good experience. Use them as starting points, not final verdicts.
-
-## Key takeaways
+## Summary
 
 !!! takeaways "Remember"
-    - Lighthouse is in Chrome DevTools: use an Incognito window (no extensions) and mobile throttling for realistic results.
-    - FCP = first pixel of content. LCP = main content shown (aim for under 2.5 s). TBT = time the main thread is blocked (under 200 ms). CLS = layout jumps (under 0.1).
-    - Big JavaScript bundles hurt TBT and TTI the most, which is a common problem in SPAs.
-    - The score is a weighted mix of metrics. Look at each metric and the listed opportunities, not just the number.
+    - **Always measure before optimizing** — guessing leads to wasted effort.
+    - Use **both lab (Lighthouse) and field (RUM) data** for a complete picture.
+    - **Lighthouse architecture:** headless Chrome + throttling + 50+ audits → 0–100 category scores.
+    - Know the **6 performance metrics**, what each measures, and what "good" looks like.
+    - **LCP, TBT, and CLS** carry the most weight in the Lighthouse Performance score (70% combined).
+    - **LCP and CLS are Core Web Vitals** — they directly influence Google Search ranking.
+    - Lighthouse also audits **Accessibility, Best Practices, and SEO** — treat all four categories seriously.
+    - **Automated checks have real limits** — a high score doesn't guarantee a good experience. Use them as starting points, not final verdicts.
 
 ## Check yourself
 

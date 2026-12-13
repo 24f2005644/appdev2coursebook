@@ -31,7 +31,7 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 | 4 | [State management](04_state_management.md) | ~9 min |
 | 5 | [Tic-Tac-Toe case study](05_case_study_tictactoe.md) | ~10 min |
 
-**Total: about 38 minutes** of reading, plus time to try the examples.
+**Total: about 38 minutes** of core reading, plus time to try the examples.
 
 ## Revision sheet
 

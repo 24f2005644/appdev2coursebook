@@ -1,4 +1,4 @@
-# Topic 1: Review of MAD-I & Web Application Fundamentals
+# Review: MAD1 web fundamentals
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -8,11 +8,9 @@
     - Describe the client–server, request–response cycle.
     - Explain why the web is the default platform for most new applications.
 
-> **MAD-II Week 1 | Detailed Notes**
-
 ---
 
-## 1.1 What is an App?
+## What is an App?
 
 ### Definition
 An **application (app)** is a program that **interacts with a computing system** to perform **useful tasks for a user**.
@@ -40,21 +38,21 @@ This deceptively simple definition has three key components:
 
 ---
 
-## 1.2 Core Components of an App
+## Core Components of an App
 
 A web application is typically divided into two major parts:
 
 ### Backend
 The **backend** is the "brains" of the application — the part that runs on a server, invisible to the end user. It handles:
 
-#### 1. Data Storage
+#### Data Storage
 - **Databases**: Structured storage of all application data
   - Relational (SQL): PostgreSQL, MySQL, SQLite — data in tables with defined schemas
   - Non-relational (NoSQL): MongoDB, Redis — flexible, document/key-value based
 - **File Systems**: Storing media, uploads, and generated content
 - **Caches**: Temporary fast-access storage (e.g., Redis, Memcached) for reducing database load
 
-#### 2. Business Logic
+#### Business Logic
 - The **rules** that govern how data is processed and transformed
 - Examples:
   - "A user can only post if their account is verified"
@@ -62,7 +60,7 @@ The **backend** is the "brains" of the application — the part that runs on a s
   - "Send an email notification when a new comment is posted"
 - Implemented in a programming language (Python, Node.js, Java, etc.)
 
-#### 3. Relations Between Data Elements
+#### Relations Between Data Elements
 - Defining how different pieces of data connect to each other
 - Example:
   - A `User` has many `Posts`; a `Post` belongs to one `User`
@@ -72,12 +70,12 @@ The **backend** is the "brains" of the application — the part that runs on a s
 ### Frontend
 The **frontend** is what the user actually sees and interacts with — it runs in the browser. It is responsible for:
 
-#### 1. User-Facing Views
+#### User-Facing Views
 - Rendering information in a visually meaningful way
 - Organizing and presenting data (lists, forms, charts, dashboards)
 - Technologies: **HTML** (structure), **CSS** (styling), **JavaScript** (interactivity)
 
-#### 2. Abstraction Layer for Human-Machine Interaction
+#### Abstraction Layer for Human-Machine Interaction
 - The frontend **translates** complex machine data into human-readable interfaces
 - Instead of raw JSON, users see a formatted table or card
 - Instead of API endpoints, users click buttons
@@ -87,27 +85,20 @@ The **frontend** is what the user actually sees and interacts with — it runs i
 
 This is the **fundamental architectural model** of web applications:
 
-```
-USER
- │
- │  1. User action (click, form submit, URL navigation)
- ▼
-[BROWSER / CLIENT]
- │
- │  2. HTTP Request ──────────────────────────►  [WEB SERVER]
- │                                                     │
- │                                              3. Process request
- │                                              4. Query database
- │                                              5. Apply business logic
- │                                              6. Generate response
- │
- │  7. HTTP Response  ◄──────────────────────  [WEB SERVER]
- │
- ▼
-[BROWSER renders the response]
- │
- ▼
-USER sees updated page / data
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant B as Browser (client)
+    participant S as Web server
+    participant D as Database
+    U->>B: 1. Click, submit a form or type a URL
+    B->>S: 2. HTTP request
+    S->>S: 3. Process the request
+    S->>D: 4. Query
+    D-->>S: rows
+    S->>S: 5–6. Apply business logic, build the response
+    S-->>B: 7. HTTP response
+    B-->>U: Renders the updated page
 ```
 
 Key Points:
@@ -118,11 +109,11 @@ Key Points:
 
 ---
 
-## 1.3 Why the Web Platform?
+## Why the Web Platform?
 
 There are many possible platforms for building apps (desktop, mobile, embedded systems). The web is chosen for very compelling reasons:
 
-### 1. Universal Platform with Standardized Client-Server Model
+### Universal Platform with Standardized Client-Server Model
 
 - **Every modern device has a browser** — laptops, phones, tablets, smart TVs
 - No platform-specific code needed:
@@ -133,7 +124,7 @@ There are many possible platforms for building apps (desktop, mobile, embedded s
 
 > "Build once, run anywhere" is the implicit promise of the web platform.
 
-### 2. Low Barrier to Entry: Rapid Prototyping
+### Low Barrier to Entry: Rapid Prototyping
 
 - **Minimal setup**: A simple HTML file opened in a browser is already a web "page"
 - No compilation step needed for basic pages (unlike C++, Java)
@@ -142,7 +133,7 @@ There are many possible platforms for building apps (desktop, mobile, embedded s
 - **Free hosting options**: GitHub Pages, Netlify, Vercel — a prototype can be live in minutes
 - Great for **MVPs (Minimum Viable Products)** and early-stage ideas
 
-### 3. High Degree of Flexibility: Complex, Rich Systems
+### High Degree of Flexibility: Complex, Rich Systems
 
 - The web platform can scale from **simple static pages → complex enterprise applications**:
   - Static blog (HTML + CSS)
@@ -172,7 +163,13 @@ There are many possible platforms for building apps (desktop, mobile, embedded s
 
 ---
 
-## Summary of Topic 1
+## Summary
+
+!!! takeaways "Remember"
+    - An app = a user-facing program that stores and manipulates data to solve a task.
+    - Backend: data storage and business logic. Frontend: presentation and user interaction.
+    - The browser (client) sends an HTTP request, and the server returns a response. Every interaction in MAD1 followed this loop.
+    - The web wins on reach (any device with a browser), low cost to start, and flexibility.
 
 ```
 APP = Program + Computing System Interaction + Useful User Tasks
@@ -193,14 +190,6 @@ WHY WEB?
   ✓ Low barrier to entry (rapid prototyping)
   ✓ High flexibility (simple pages → complex systems)
 ```
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - An app = a user-facing program that stores and manipulates data to solve a task.
-    - Backend: data storage and business logic. Frontend: presentation and user interaction.
-    - The browser (client) sends an HTTP request, and the server returns a response. Every interaction in MAD1 followed this loop.
-    - The web wins on reach (any device with a browser), low cost to start, and flexibility.
 
 ## Check yourself
 

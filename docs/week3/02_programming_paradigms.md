@@ -1,4 +1,4 @@
-# 2. Programming Paradigms in Frontend Development
+# Programming paradigms
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -22,7 +22,7 @@ When building a frontend, developers can approach the problem from two fundament
 
 ---
 
-## 2.1 Imperative Programming
+## Imperative Programming
 
 ### Core Idea
 > **"Tell the computer *how* to do it, step by step."**
@@ -70,7 +70,7 @@ Every step is spelled out — create the element, append it, listen for events, 
 
 ---
 
-## 2.2 Declarative Programming
+## Declarative Programming
 
 ### Core Idea
 > **"Tell the computer *what* the result should look like — let it figure out *how*."**
@@ -119,7 +119,7 @@ Notice: there is **no** `document.createElement`, no manual DOM update. You simp
 
 ---
 
-## 2.3 The Declarative Paradigm: `UI = f(state)`
+## The Declarative Paradigm: `UI = f(state)`
 
 This is the **foundational equation** of modern frontend development, formalized by frameworks like **React** and **Flutter**.
 
@@ -170,6 +170,12 @@ This idea was popularized by:
 
 ## Summary
 
+!!! takeaways "Remember"
+    - Imperative: *how* (step-by-step DOM edits). Declarative: *what* (describe the result and let the framework do the steps).
+    - In imperative UI code, every new feature multiplies the DOM updates you have to keep in sync, which causes bugs.
+    - `UI = f(state)`: the screen is a pure function of the data. Change the state, and the UI follows.
+    - SQL, HTML and Vue templates are all declarative.
+
 ```
 Imperative  →  "Do this, then this, then update that element..."
 Declarative →  "This is what the UI should look like. Now figure it out."
@@ -178,14 +184,6 @@ Declarative →  "This is what the UI should look like. Now figure it out."
 - The **imperative** approach gives full control but is fragile and hard to scale.
 - The **declarative** approach is the foundation of all modern frontend frameworks.
 - `UI = f(state)` is the elegant mathematical expression of the declarative paradigm: the UI is always a **deterministic function** of the current state.
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Imperative: *how* (step-by-step DOM edits). Declarative: *what* (describe the result and let the framework do the steps).
-    - In imperative UI code, every new feature multiplies the DOM updates you have to keep in sync, which causes bugs.
-    - `UI = f(state)`: the screen is a pure function of the data. Change the state, and the UI follows.
-    - SQL, HTML and Vue templates are all declarative.
 
 ## Check yourself
 

@@ -1,4 +1,4 @@
-# Topic 3: Distributed Messaging & Message Queues
+# Distributed messaging
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -13,7 +13,7 @@
 
 ---
 
-## 3.1 Server-to-Server Communication Topology
+## Server-to-Server Communication Topology
 
 ### Client-Server vs. Server-Server Communication
 
@@ -98,7 +98,7 @@ In a direct server-to-server model, failures and scale changes are painful:
 
 ---
 
-## 3.2 The Role of Message Brokers
+## The Role of Message Brokers
 
 A **Message Broker** is a dedicated intermediary server that sits between producers and consumers and manages message routing, storage, and delivery.
 
@@ -189,9 +189,9 @@ Message queues typically guarantee **FIFO (First In, First Out)** ordering withi
 
 ---
 
-## 3.3 Potential Benefits of Message Queues
+## Potential Benefits of Message Queues
 
-### 1. Scalability — Horizontal Scaling of Consumers
+### Scalability — Horizontal Scaling of Consumers
 
 Because consumers are **decoupled** from producers, you can add or remove worker instances without any changes to the producer code:
 
@@ -210,7 +210,7 @@ Low traffic:             High traffic:
 
 **No coordination needed between workers** — the queue is the single source of truth. Each task is claimed by exactly one worker (guaranteed by the broker's acknowledge mechanism).
 
-### 2. Absorbing Traffic Spikes
+### Absorbing Traffic Spikes
 
 Without a queue, a traffic spike overwhelms consumers immediately:
 
@@ -232,7 +232,7 @@ Spike: 1000 requests/sec ──────────────► [■■�
 - Users get an immediate acknowledgement ("Your request is queued") even during peak load.
 - This is the key trade-off: **latency increases** during spikes, but **reliability is maintained**.
 
-### 3. System Monitoring & Metrics
+### System Monitoring & Metrics
 
 Queue depth (number of unprocessed messages) is a **first-class health and load metric**:
 
@@ -247,7 +247,7 @@ Queue depth (number of unprocessed messages) is a **first-class health and load 
 - Queue depth can trigger **auto-scaling** (e.g., AWS SQS → CloudWatch alarm → add EC2 instances).
 - **Dead letter queues (DLQ)**: Messages that fail repeatedly are moved to a DLQ for inspection — a clear signal of bugs or infrastructure issues.
 
-### 4. Batch Processing
+### Batch Processing
 
 Instead of processing each task individually as it arrives, consumers can **accumulate messages** and process them together in batches:
 
@@ -268,9 +268,9 @@ Task 100 → Process → DB write
 
 ---
 
-## 3.4 Messaging Paradigms & Alternatives
+## Messaging Paradigms & Alternatives
 
-### 1. Message Queue (Point-to-Point)
+### Message Queue (Point-to-Point)
 
 The classic model: **one producer sends to one queue, one consumer receives each message**.
 
@@ -285,7 +285,7 @@ Producer B ──►            ──► Consumer 2 (gets msg2)
 - **Best for:** Task queues, job processing, command dispatch.
 - Examples: RabbitMQ (work queues), AWS SQS, Celery tasks.
 
-### 2. Pub/Sub — Publish/Subscribe (Fanout / Broadcast)
+### Pub/Sub — Publish/Subscribe (Fanout / Broadcast)
 
 Producers **publish** to a **topic** without knowing who the subscribers are. Every subscriber receives every message.
 
@@ -311,7 +311,7 @@ Publisher ──► [Topic: "user.created"]
 | Purpose | Distribute work | Broadcast events |
 | Consumers | Competing (one wins) | Parallel (all receive) |
 
-### 3. Message Bus
+### Message Bus
 
 A **shared communication channel** (bus) that multiple services can both publish to and subscribe from, based on **message routing rules**.
 
@@ -328,7 +328,7 @@ Service C ──publish──►         ──subscribe──► Service D
 - **Best for:** Enterprise integration patterns, microservice event mesh.
 - Examples: RabbitMQ topic exchanges, Apache ActiveMQ, Azure Service Bus.
 
-### 4. APIs / Web Services (Direct Synchronous Calls)
+### APIs / Web Services (Direct Synchronous Calls)
 
 Instead of a queue, servers call each other's **REST or RPC APIs** directly:
 
@@ -349,7 +349,7 @@ Web Server ──HTTP POST──► Worker API ──► Process ──► HTTP 
 
 > APIs are appropriate when the caller **needs an immediate result** and can tolerate failure. They are **not** appropriate for fire-and-forget background task dispatch.
 
-### 5. Databases as Queues (Anti-Pattern)
+### Databases as Queues (Anti-Pattern)
 
 A common improvisation: use a database table as a task queue — insert rows to "enqueue", update rows to "mark as done".
 
@@ -377,7 +377,7 @@ UPDATE tasks SET status = 'processing' WHERE id = ?;
 
 ---
 
-## 3.5 Protocols & Implementations
+## Protocols & Implementations
 
 ### AMQP — Advanced Message Queuing Protocol
 
@@ -495,7 +495,7 @@ Celery App: task.delay()
 | Monitoring | ⭐ Redis-CLI / RedisInsight | ⭐⭐⭐ Built-in Management UI |
 | Production recommendation | Medium-scale | Large-scale / critical |
 
-## Key takeaways
+## Summary
 
 !!! takeaways "Remember"
     - N services talking directly need about N² connections, and every service must know every other one. A broker turns that into a hub.

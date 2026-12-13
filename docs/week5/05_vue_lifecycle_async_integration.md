@@ -1,4 +1,4 @@
-# 5. Vue.js Component Lifecycle & Async Integration
+# Vue lifecycle and asynchronous integration
 
 !!! objectives "What you'll learn"
     By the end of this page, you should be able to:
@@ -11,9 +11,14 @@
 !!! prereq "Before you start"
     [Vue components](../week4/03_vue_components.md) and [Fetch API and Axios](04_fetch_api_and_axios.md).
 
+!!! question "Start with a problem"
+    A dashboard component starts a timer that refreshes data every 5 seconds. The user navigates away and back three times. Now four timers are running, and the console shows errors from components that no longer exist.
+
+    Lifecycle hooks tell you *when* to start work (like fetching) and *when* to clean it up.
+
 ---
 
-## 5.1 Component Lifecycle Stages & Hooks
+## Component Lifecycle Stages & Hooks
 
 ### The Mental Model: Birth, Life, and Teardown
 
@@ -335,7 +340,7 @@ Notice that `updated` fires every second. Changing `seconds` re-renders the comp
 
 ---
 
-## 5.2 Initiating Async Data Fetching in the Lifecycle
+## Initiating Async Data Fetching in the Lifecycle
 
 ### Where to Trigger API Calls: `created()` vs `mounted()`
 
@@ -501,7 +506,7 @@ State Machine:
 
 ---
 
-## 5.3 Lifecycle Cleanup & Preventing Memory Leaks
+## Lifecycle Cleanup & Preventing Memory Leaks
 
 ### Why Cleanup Matters
 
@@ -732,6 +737,13 @@ export default {
 
 ## Summary
 
+!!! takeaways "Remember"
+    - Order: `beforeCreate` → `created` → `beforeMount` → `mounted` → (`beforeUpdate` → `updated`)* → `beforeDestroy` → `destroyed`.
+    - `created`: data is ready, no DOM, so start API calls here. `mounted`: the DOM exists, so use it for `$refs`, charts and maps.
+    - Anything you start yourself (setInterval, `window.addEventListener`, fetch) you must stop yourself in `beforeDestroy`.
+    - Don't change data in `updated`: it triggers another update, possibly forever.
+    - Vue 3 renames `beforeDestroy`/`destroyed` to `beforeUnmount`/`unmounted`.
+
 ```
 Topic 5: Vue.js Component Lifecycle & Async Integration
 │
@@ -764,15 +776,6 @@ Topic 5: Vue.js Component Lifecycle & Async Integration
       ├── Global listeners    ──► removeEventListener() with same function reference
       └── HTTP Requests       ──► AbortController.abort() → fetch (signal) + axios (signal)
 ```
-
-## Key takeaways
-
-!!! takeaways "Remember"
-    - Order: `beforeCreate` → `created` → `beforeMount` → `mounted` → (`beforeUpdate` → `updated`)* → `beforeDestroy` → `destroyed`.
-    - `created`: data is ready, no DOM, so start API calls here. `mounted`: the DOM exists, so use it for `$refs`, charts and maps.
-    - Anything you start yourself (setInterval, `window.addEventListener`, fetch) you must stop yourself in `beforeDestroy`.
-    - Don't change data in `updated`: it triggers another update, possibly forever.
-    - Vue 3 renames `beforeDestroy`/`destroyed` to `beforeUnmount`/`unmounted`.
 
 ## Check yourself
 
