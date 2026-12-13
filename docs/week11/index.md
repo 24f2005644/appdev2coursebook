@@ -28,16 +28,16 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 | 1 | [Performance fundamentals](01_performance.md) | ~3 min |
 | 2 | [Speed](02_speed.md) | ~14 min |
 | 3 | [User experience](03_user_experience.md) | ~9 min |
-| 4 | [Tools and measurement](04_tools_and_measurement.md) | ~18 min |
+| 4 | [Tools and measurement](04_tools_and_measurement.md) | ~11 min |
 | 5 | [Scaling](05_scaling.md) | ~9 min |
 | 6 | [Components of an application](06_components_of_an_app.md) | ~15 min |
-| 7 | [Server architecture](07_server_architecture.md) | ~26 min |
+| 7 | [Server architecture](07_server_architecture.md) | ~16 min |
 | 8 | [Monitoring and measuring](08_monitoring_and_measuring.md) | ~20 min |
 | 9 | [Caching](09_caching.md) | ~14 min |
 | 10 | [Caching in Flask](10_flask_caching.md) | ~17 min |
 | 11 | [Summary](11_summary.md) | ~12 min |
 
-**Total: about 157 minutes** of core reading, plus time to try the examples.
+**Total: about 140 minutes** of core reading, plus time to try the examples.
 
 
 ## Revision sheet
@@ -76,14 +76,12 @@ All of this week's key takeaways on one page, useful before a quiz. To print it,
 
 ### 4. Tools and measurement
 
-- **Always measure before optimizing** — guessing leads to wasted effort.
-- Use **both lab (Lighthouse) and field (RUM) data** for a complete picture.
-- **Lighthouse architecture:** headless Chrome + throttling + 50+ audits → 0–100 category scores.
-- Know the **6 performance metrics**, what each measures, and what "good" looks like.
-- **LCP, TBT, and CLS** carry the most weight in the Lighthouse Performance score (70% combined).
-- **LCP and CLS are Core Web Vitals** — they directly influence Google Search ranking.
-- Lighthouse also audits **Accessibility, Best Practices, and SEO** — treat all four categories seriously.
-- **Automated checks have real limits** — a high score doesn't guarantee a good experience. Use them as starting points, not final verdicts.
+- Measure before optimising. Use lab tools (Lighthouse) while developing and field data (real-user monitoring) in production.
+- Lighthouse simulates a mid-range phone on a slow connection and scores performance, accessibility, best practices and SEO from 0 to 100.
+- FCP = first content, Speed Index = how fast the page fills in, LCP = main content, TBT = time the page was frozen, CLS = unexpected movement.
+- TBT (30%), LCP (25%) and CLS (25%) carry most of the performance score.
+- The Core Web Vitals are LCP, INP and CLS. Lighthouse measures TBT as the lab stand-in for INP.
+- Automated scores are a starting point: they miss real devices, interactions after load, and most accessibility problems.
 
 ### 5. Scaling
 
@@ -111,16 +109,12 @@ All of this week's key takeaways on one page, useful before a quiz. To print it,
 
 ### 7. Server architecture
 
-- **Load balancing** enables horizontal scaling — choose the right algorithm (Round Robin for simplicity, Least Connections for variable-duration requests, IP Hash for sticky sessions).
-- **AWS ALB and GCP Cloud Load Balancing** are the dominant managed offerings — ALB for flexible L7 routing, GCP for true global anycast.
-- **Caching proxies** multiply effective server capacity — proper `Cache-Control` headers are what makes this work.
-- **CDNs** solve the latency and origin-load problem globally — serve static assets from the nearest edge node.
-- **Database choice** is the most consequential architectural decision — match the DB type to your data model and access pattern, not to trends.
-- **Reads scale easily** (add replicas); **writes are hard to scale** (sharding, CQRS, batching).
-- **Language performance matters less than concurrency model** for I/O-bound web apps — Python with asyncio or Go outperforms synchronous Java despite being "slower" languages.
-- **The GIL** makes Python multi-threading ineffective for CPU-bound work — use multiple processes (Gunicorn) or async I/O (FastAPI) instead.
-- **Async/event-loop** models (Node.js, asyncio, Go goroutines) are the most scalable for I/O-heavy workloads — thousands of concurrent connections on a single thread.
-- **Functional programming principles** (pure functions, immutability) make concurrent code dramatically safer and easier to reason about.
+- A load balancer spreads requests across servers. Use least connections when requests vary in length, and IP hash only if sessions are stored on one server.
+- Make app servers stateless: keep sessions, files and caches in shared storage so any server can handle any request.
+- Caching proxies and CDNs answer repeat requests before they reach your app. `Cache-Control` headers decide what they may cache.
+- Start with PostgreSQL (SQLite for development) and add Redis for caching and queues. Choose other databases only for a specific need.
+- Reads scale by adding replicas; writes are harder, so batch them, move them to background jobs, and shard only as a last resort.
+- Web apps mostly wait on I/O, so concurrency matters more than language speed. Python's GIL means CPU-heavy work needs processes, not threads.
 
 ### 8. Monitoring and measuring
 

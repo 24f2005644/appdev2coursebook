@@ -313,7 +313,7 @@ Examples: VS Code, GitHub Desktop, Slack, Discord — all built with Electron.
 | Metric | Full Name | Measures | Good Target |
 |---|---|---|---|
 | **LCP** | Largest Contentful Paint | Loading performance | < 2.5 seconds |
-| **FID** | First Input Delay | Interactivity / responsiveness | < 100 ms |
+| **INP** | Interaction to Next Paint | Responsiveness to clicks and typing | < 200 ms |
 | **CLS** | Cumulative Layout Shift | Visual stability | < 0.1 |
 | **TTFB** | Time to First Byte | Server response speed | < 800 ms |
 

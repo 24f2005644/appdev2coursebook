@@ -23,11 +23,11 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 
 | # | Topic | Reading time |
 |---|---|---|
-| 1 | [Privacy versus security](01_fundamentals_privacy_vs_security.md) | ~15 min |
-| 2 | [Frontend security](02_frontend_security.md) | ~20 min |
-| 3 | [Backend security](03_backend_security.md) | ~27 min |
+| 1 | [Privacy versus security](01_fundamentals_privacy_vs_security.md) | ~10 min |
+| 2 | [Frontend security](02_frontend_security.md) | ~13 min |
+| 3 | [Backend security](03_backend_security.md) | ~15 min |
 
-**Total: about 62 minutes** of core reading, plus time to try the examples.
+**Total: about 38 minutes** of core reading, plus time to try the examples.
 
 
 ## Revision sheet

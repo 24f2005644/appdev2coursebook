@@ -55,16 +55,17 @@
 - Runs 50+ audits → scores 0–100 for Performance, Accessibility, Best Practices, SEO
 - Run via: DevTools | CLI (`npx lighthouse <url>`) | CI/CD (`lighthouse-ci`)
 
-**6 Performance Metrics:**
+**Performance metrics** (weights since Lighthouse 10):
 
 | Metric | Measures | Good | Weight |
 |---|---|---|---|
-| **FCP** | First content appears | < 1.8s | 10% |
-| **Speed Index** | Pace of visual loading | < 3.4s | 10% |
-| **LCP** ✅ CWV | Main content loaded | < 2.5s | 25% |
-| **TTI** | Fully interactive | < 3.8s | 10% |
-| **TBT** ✅ CWV proxy | Main thread blocked | < 200ms | 30% |
-| **CLS** ✅ CWV | Layout stability | < 0.1 | 15% |
+| **FCP** | First content appears | ≤ 1.8 s | 10% |
+| **Speed Index** | Pace of visual loading | ≤ 3.4 s | 10% |
+| **LCP** (Core Web Vital) | Main content loaded | ≤ 2.5 s | 25% |
+| **TBT** (lab stand-in for INP) | Main thread blocked | ≤ 200 ms | 30% |
+| **CLS** (Core Web Vital) | Layout stability | ≤ 0.1 | 25% |
+
+The Core Web Vitals are LCP, INP (responsiveness, measured on real users) and CLS.
 
 **Other Lighthouse Categories:**
 - **Accessibility** — WCAG checks (alt text, contrast, ARIA labels, keyboard nav) — catches ~30% of issues
