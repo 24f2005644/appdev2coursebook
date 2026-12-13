@@ -77,8 +77,8 @@ MDN is the **de facto canonical documentation** for the entire open web platform
 └────────────────────────────────────────────────────────────┘
 ```
 
-> [!TIP]
-> **Search Shortcut**: When searching for any JavaScript or DOM topic, append `mdn` to your query (e.g., `array reduce mdn` or `addeventlistener mdn`) to go straight to authoritative documentation.
+!!! tip "Search Shortcut"
+    When searching for any JavaScript or DOM topic, append `mdn` to your query (e.g., `array reduce mdn` or `addeventlistener mdn`) to go straight to authoritative documentation.
 
 ---
 

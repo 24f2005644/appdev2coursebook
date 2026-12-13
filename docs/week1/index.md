@@ -26,19 +26,19 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 | 1 | [Review: MAD1 web fundamentals](01_review_mad1_web_fundamentals.md) | ~8 min |
 | 2 | [Web application development model](02_web_app_development_model.md) | ~13 min |
 | 3 | [Course trajectory](03_course_trajectory.md) *(optional background)* | ~14 min |
-| 4 | [JavaScript origins and standardization](04_javascript_origins_standardization.md) *(optional background)* | ~16 min |
+| 4 | [JavaScript origins and standardization](04_javascript_origins_standardization.md) *(optional background)* | ~8 min |
 | 5 | [Architectural implications](05_architectural_implications.md) | ~15 min |
 | 6 | [Program structure and execution](06_program_structure_execution.md) | ~13 min |
 | 7 | [Identifiers, statements, and expressions](07_identifiers_statements_expressions.md) | ~14 min |
 | 8 | [Data types, strings, and non-values](08_data_types_strings_nonvalues.md) | ~20 min |
-| 9 | [Operators, comparisons, and coercion](09_operators_comparisons_coercion.md) | ~22 min |
+| 9 | [Operators, comparisons, and coercion](09_operators_comparisons_coercion.md) | ~12 min |
 | 10 | [Variables, declarations, and scoping](10_variables_declarations_scoping.md) | ~18 min |
 | 11 | [Control-flow constructs](11_control_flow_constructs.md) | ~17 min |
 | 12 | [Functions and execution patterns](12_functions_execution_patterns.md) | ~16 min |
 | 13 | [The DOM and interactivity](13_dom_and_interactivity.md) | ~19 min |
 | 14 | [References, tooling, and ecosystem](14_references_tooling_ecosystem.md) *(optional background)* | ~11 min |
 
-**Total: about 175 minutes** of core reading (not counting optional pages), plus time to try the examples.
+**Total: about 165 minutes** of core reading (not counting optional pages), plus time to try the examples.
 
 ## Suggested reading plan
 

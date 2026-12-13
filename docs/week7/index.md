@@ -27,10 +27,10 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 | 1 | [State management](01_state_management.md) | ~16 min |
 | 2 | [Vuex: state, getters, mutations and actions](02_vuex.md) | ~18 min |
 | 3 | [Vue Router](03_vue_router.md) | ~23 min |
-| 4 | [Single-page application architecture](04_spa_modern_web_architecture.md) | ~21 min |
+| 4 | [Single-page application architecture](04_spa_modern_web_architecture.md) | ~13 min |
 | 5 | [Vue CLI and Single File Components](05_vue_cli_single_file_components.md) | ~26 min |
 
-**Total: about 104 minutes** of core reading, plus time to try the examples.
+**Total: about 96 minutes** of core reading, plus time to try the examples.
 
 
 ## Revision sheet

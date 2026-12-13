@@ -21,627 +21,265 @@
 
 ---
 
-## Overview
+## Why JavaScript converts types for you
 
-JavaScript is a **dynamically typed** and **weakly typed** language:
-- **Dynamic typing** means variable types are resolved at runtime rather than compile-time.
-- **Weak typing** means JavaScript permits operations between mismatched types by silently converting (coercing) values behind the scenes rather than raising a compile-time or runtime error.
+JavaScript is **dynamically typed** (a variable's type is only known when the code runs) and **weakly typed** (when an operation gets the "wrong" type, JavaScript converts the value instead of raising an error). This automatic conversion is called **coercion**.
 
-This design decision was intentional. In May 1995, Brendan Eich designed JavaScript for Netscape Navigator under strict instructions to make the language forgiving for non-professional programmers writing light browser scripts (validating form fields, handling button clicks). A script throwing an unhandled type exception would halt execution and break the webpage. Therefore, JavaScript was designed to **"keep running at all costs"** by guessing what type conversion the programmer intended.
+That was a deliberate choice in 1995. JavaScript was made for small scripts in web pages, often written by non-programmers, and an error would stop the script and break the page. So the language tries to keep going by guessing what you meant. The guesses are usually reasonable, but they are also behind many of JavaScript's most confusing bugs.
 
-While this makes simple tasks forgiving, implicit type coercion is arguably JavaScript's most notorious source of subtle, production-breaking bugs. Mastering operators, implicit coercion rules, and comparison algorithms is essential for writing predictable, robust full-stack code.
-
-```mermaid
-flowchart TD
-    A["Operator Encountered"] --> B{"Do operand types match?"}
-    B -- Yes --> C["Execute native type operation"]
-    B -- No --> D{"Strict or Loose Operator?"}
-    D -- "Strict (===, !==)" --> E["No Coercion: Return false"]
-    D -- "Loose / Arithmetic (+, -, ==, etc.)" --> F["Invoke Abstract Coercion Operations"]
-    F --> G["ToPrimitive / ToNumber / ToString / ToBoolean"]
-    G --> H["Perform operation on coerced primitives"]
-```
+The rule of thumb for this whole page: **convert values yourself, on purpose, and compare with `===`.**
 
 ---
 
-## Arithmetic & Assignment Operators
+## Arithmetic
 
-Operators in JavaScript fall into three structural categories based on operand count:
-1. **Unary operators**: Accept one operand (e.g., `+x`, `-x`, `++x`, `!x`, `typeof x`).
-2. **Binary operators**: Accept two operands (e.g., `a + b`, `a * b`, `a == b`).
-3. **Ternary operator**: Accepts three operands (`condition ? exprIfTrue : exprIfFalse`).
+| Operator | Meaning | With non-numbers |
+|---|---|---|
+| `+` | Add, **or join strings** | If either side is a string, both become strings and are joined |
+| `-` `*` `/` `%` | Subtract, multiply, divide, remainder | Always converts both sides to numbers |
+| `**` | Power (`2 ** 3` is 8) | Converts to numbers |
+| `++` `--` | Add or subtract 1 | Converts to a number |
 
----
+Dividing by zero doesn't throw: `1 / 0` is `Infinity`. `%` keeps the sign of the left side: `-7 % 3` is `-1`.
 
-### Arithmetic Operators
+### `+` has two jobs
 
-| Operator | Name | Example | Coercion Behavior |
-| :--- | :--- | :--- | :--- |
-| `+` | **Addition / Concatenation** | `a + b` | **Overloaded**: If either operand is a string, coerces both to strings. Otherwise, coerces to numbers. |
-| `-` | **Subtraction** | `a - b` | Purely numeric. Coerces both operands to numbers (`ToNumber`). |
-| `*` | **Multiplication** | `a * b` | Purely numeric. Coerces both operands to numbers. |
-| `/` | **Division** | `a / b` | Purely numeric. Returns float. Division by zero yields `Infinity` or `-Infinity`. |
-| `%` | **Remainder (Modulo)** | `a % b` | Purely numeric. Returns remainder of integer division (retains sign of dividend). |
-| `**` | **Exponentiation (ES2016)** | `a ** b` | Purely numeric. Equivalent to `Math.pow(a, b)`. |
-| `++` | **Increment** | `++x` or `x++` | Numeric. Adds `1` to variable (coerces to number if needed). |
-| `--` | **Decrement** | `--x` or `x--` | Numeric. Subtracts `1` from variable. |
-
----
-
-### The Dual Nature of the `+` Operator
-
-The `+` operator is the **only arithmetic operator that is overloaded** to perform both mathematical addition and string concatenation.
-
-#### The Rule of `+`:
-When evaluating `a + b`:
-1. Both operands are converted to primitive values using the abstract operation `ToPrimitive()`.
-2. **If either operand is a string**, the other operand is coerced to a string via `ToString()`, and **concatenation** is performed.
-3. **If neither operand is a string**, both operands are coerced to numbers via `ToNumber()`, and **numeric addition** is performed.
+`+` is the only arithmetic operator that also works on strings. The rule: **if either side is a string, it joins; otherwise it adds numbers.**
 
 ```javascript
-// Pure numeric addition:
 5 + 10           // 15
-5 + true         // 6  (true -> 1)
-5 + null         // 5  (null -> 0)
-5 + undefined    // NaN (undefined -> NaN)
+5 + true         // 6      true becomes 1
+5 + null         // 5      null becomes 0
+5 + undefined    // NaN    undefined becomes NaN
 
-// String concatenation triggered:
-"Hello " + "World"  // "Hello World"
-"5" + 10            // "510"  (10 coerced to "10")
-5 + "10"            // "510"  (5 coerced to "5")
-"Score: " + true    // "Score: true"
-"Value: " + null    // "Value: null"
-"Data: " + undefined // "Data: undefined"
+"5" + 10         // "510"
+5 + "10"         // "510"
+"Score: " + true // "Score: true"
 ```
 
-#### Left-to-Right Associativity Pitfall:
-Because `+` evaluates from left to right, operand order drastically alters output:
+It works from left to right, so the order matters:
 
 ```javascript
-// Left-to-right evaluation:
-1 + 2 + "3"
-// Step 1: 1 + 2 -> 3 (both numbers)
-// Step 2: 3 + "3" -> "33" (string concatenation)
-// Result: "33"
-
-"1" + 2 + 3
-// Step 1: "1" + 2 -> "12" (string concatenation)
-// Step 2: "12" + 3 -> "123" (string concatenation)
-// Result: "123"
-
-// Explicit grouping with parentheses overrides associativity:
-"1" + (2 + 3)
-// Step 1: (2 + 3) -> 5
-// Step 2: "1" + 5 -> "15"
-// Result: "15"
+1 + 2 + "3"      // "33"   (1 + 2 = 3, then 3 + "3" = "33")
+"1" + 2 + 3      // "123"  ("1" + 2 = "12", then "12" + 3 = "123")
+"1" + (2 + 3)    // "15"   brackets first
 ```
 
-> [!WARNING]
-> **Real-World Form Input Bug**: HTML `<input>` elements always return user input as a string (`HTMLInputElement.value`).
-> ```javascript
-> const input1 = "50"; // from document.getElementById("price").value
-> const input2 = "10"; // from document.getElementById("tax").value
-> 
-> const total = input1 + input2; 
-> console.log(total); // "5010" — NOT 60!
-> ```
-> Always parse form values explicitly using `Number()`, `parseInt()`, or the unary `+` operator.
-
----
-
-### Non-`+` Arithmetic Operators Force Numeric Conversion
-
-Unlike `+`, operators `-`, `*`, `/`, `%`, and `**` have **no string variant**. They strictly force conversion to `Number`:
+The other arithmetic operators have no string version, so they always convert to numbers:
 
 ```javascript
-"10" - 5         // 5    ("10" -> 10)
-"10" * "2"       // 20   (both -> 10 and 2)
-"100" / "25"     // 4
-"10" % "3"       // 1
-"2" ** "3"       // 8
-
-// If the string cannot be parsed as a valid number, you get NaN:
-"hello" - 2      // NaN  ("hello" -> NaN)
-"10px" * 2       // NaN  ("10px" has trailing letters -> NaN)
-undefined * 2    // NaN  (undefined -> NaN)
-null * 2         // 0    (null -> 0)
-true * 10        // 10   (true -> 1)
-false * 10       // 0    (false -> 0)
+"10" - 5         // 5
+"10" * "2"       // 20
+"hello" - 2      // NaN    "hello" isn't a number
+"10px" * 2       // NaN    neither is "10px"
+null * 2         // 0
+undefined * 2    // NaN
 ```
 
----
+!!! mistake "Common mistake: adding form values"
+    Values from form inputs are always **strings**, so `price + tax` with `"50"` and `"10"` gives `"5010"`, not `60`. Convert first: `Number(price) + Number(tax)`. In Vue, add the `.number` modifier, `v-model.number="price"`, so the bound value is a number (an empty input still gives `""`, so validate it).
 
-### Unary `+` and `-` Operators
-
-The unary `+` operator provides the cleanest, highest-performance idiom in JavaScript to explicitly convert any value to a number:
+### Converting to a number on purpose
 
 ```javascript
-// Unary + as an explicit number cast:
-+"42"            // 42 (Number)
-+"3.1415"        // 3.1415
-+""              // 0  (empty string coerces to 0)
-+"   "           // 0  (whitespace-only string coerces to 0)
-+true            // 1
-+false           // 0
-+null            // 0
-+undefined       // NaN
-+"hello"         // NaN
-
-// Unary - negates after numeric coercion:
--"42"            // -42
--true            // -1
--false           // -0
+Number("42")          // 42
+Number("3.14")        // 3.14
+Number("")            // 0      an empty or all-space string becomes 0
+Number("120px")       // NaN    the whole string must be a number
+parseInt("120px", 10) // 120    reads digits until the first non-digit
++"42"                 // 42     unary + does the same as Number()
 ```
 
-> [!TIP]
-> **`+str` vs. `parseInt(str)` vs. `Number(str)`**:
-> - `+str` and `Number(str)` parse the **entire** string. If any illegal characters exist (e.g., `"120px"`), they yield `NaN`.
-> - `parseInt(str, 10)` parses from left to right until an invalid character is found (`parseInt("120px", 10)` returns `120`).
+Use `Number()` when the whole value must be a number (form fields, query parameters) and `parseInt(str, 10)` to pull a number off the front of a string such as a CSS size. Always pass `10` to `parseInt`.
 
----
+### Assignment shortcuts
 
-### Assignment Operators
-
-#### Basic & Compound Assignment
 ```javascript
 let count = 10;
-
-count += 5;   // count = count + 5  -> 15
-count -= 3;   // count = count - 3  -> 12
-count *= 2;   // count = count * 2  -> 24
-count /= 4;   // count = count / 4  -> 6
-count %= 4;   // count = count % 4  -> 2
-count **= 3;  // count = count ** 3 -> 8
+count += 5;     // 15
+count *= 2;     // 30
+count **= 2;    // 900
 ```
 
-#### Modern Logical Assignment Operators (ES2021 / ES12)
-ES2021 introduced short-circuit logical assignment operators, eliminating boilerplate checks:
+Three newer shortcuts (ES2021) assign only in certain cases:
 
 ```javascript
-// 1. Logical OR assignment (||=)
-// Assigns ONLY if current value is FALSY
-let title = "";
-title ||= "Untitled Document"; // title becomes "Untitled Document"
-
-let existingTitle = "Report";
-existingTitle ||= "Untitled Document"; // unchanged: "Report"
-
-// 2. Logical AND assignment (&&=)
-// Assigns ONLY if current value is TRUTHY
-let user = { name: "Alice", active: true };
-user.active &&= sendWelcomeEmail(user); // Executes only if user.active is truthy
-
-// 3. Nullish Coalescing assignment (??=)
-// Assigns ONLY if current value is NULL or UNDEFINED (preserves 0 and "")
-let config = { timeout: 0, retries: undefined };
-
-config.timeout ??= 3000;  // Remains 0 (0 is valid, not null/undefined!)
-config.retries ??= 3;     // Becomes 3 (retries was undefined)
+title ||= "Untitled";     // only if title is falsy  ("", 0, null…)
+user.active &&= check();  // only if user.active is truthy
+config.timeout ??= 3000;  // only if timeout is null or undefined, so 0 is kept
 ```
 
 ---
 
-## Type Coercion Pitfalls
+## Truthy and falsy
 
-Type coercion occurs when JavaScript expects one data type in an operation or context, but receives another.
+Wherever JavaScript needs a true/false answer (`if`, `while`, `!`, `&&`, `||`), it converts the value to a boolean. Exactly **eight values are falsy**:
 
-There are two forms of type casting:
-1. **Explicit Type Casting (Type Conversion)**: The developer manually invokes a conversion function (e.g., `String(x)`, `Number(x)`, `Boolean(x)`).
-2. **Implicit Type Coercion**: The JavaScript runtime automatically converts the type behind the scenes based on ECMAScript abstract operations.
+`false`, `0`, `-0`, `0n` (BigInt zero), `""` (empty string), `null`, `undefined`, `NaN`
+
+**Everything else is truthy**, including some that surprise people:
+
+```javascript
+Boolean("0")       // true   a non-empty string
+Boolean("false")   // true
+Boolean(" ")       // true
+Boolean([])        // true   an empty array is still an object
+Boolean({})        // true
+```
+
+So `if (cart.items)` is true even when the cart is empty; check `cart.items.length` instead.
 
 ---
 
-### The Fundamental Abstract Operations (ECMA-262)
+## `&&` and `||` return a value, not just true or false
 
-The ECMAScript specification defines internal algorithms that dictate all coercion. The three most critical are:
+In many languages `&&` and `||` give `true` or `false`. In JavaScript they return **one of their operands**, and stop as soon as the answer is known (**short-circuiting**):
 
-#### `ToBoolean`
-Evaluates any value to either `true` or `false`.
+- `a || b` returns `a` if it's truthy, otherwise `b`.
+- `a && b` returns `a` if it's falsy, otherwise `b`.
 
-There are **exactly 8 falsy values** in JavaScript. Every other value in the language is **truthy**.
+| Expression | Result | Why |
+|---|---|---|
+| `"hello" \|\| "world"` | `"hello"` | The first is truthy, so it's returned |
+| `"" \|\| "world"` | `"world"` | The first is falsy, so the second is returned |
+| `null \|\| undefined` | `undefined` | The second is returned even though it's falsy too |
+| `"hello" && 42` | `42` | The first is truthy, so the second is returned |
+| `0 && "hello"` | `0` | The first is falsy, so it's returned and the second isn't evaluated |
 
-| The 8 Falsy Values | Description |
-| :--- | :--- |
-| `false` | The boolean literal |
-| `0` | Positive numeric zero |
-| `-0` | Negative numeric zero |
-| `0n` | BigInt zero |
-| `""` | Empty string (length 0) |
-| `null` | The intentional non-value |
-| `undefined` | The uninitialized/missing value |
-| `NaN` | "Not a Number" |
+That's why `name || "Guest"` works as a default, and `isLoggedIn && showDashboard()` only calls the function when logged in.
 
-> [!IMPORTANT]
-> **Surprising Truthy Values (Common Gotchas)**:
-> - `"0"` (non-empty string containing the character zero) $\rightarrow$ **truthy**
-> - `"false"` (non-empty string containing characters) $\rightarrow$ **truthy**
-> - `" "` (string with just whitespace) $\rightarrow$ **truthy**
-> - `[]` (empty array — it is an object) $\rightarrow$ **truthy**
-> - `{}` (empty object literal) $\rightarrow$ **truthy**
-> - `function() {}` (any function) $\rightarrow$ **truthy**
+### `??` for defaults that might be 0 or empty
+
+`||` replaces **every** falsy value, including ones that are perfectly valid:
 
 ```javascript
-// Empty array is truthy in boolean context:
-if ([]) {
-    console.log("Empty array executes!"); // This WILL print!
+function setFontSize(size) {
+  return size || 16;    // setFontSize(0) gives 16: a bug
 }
 
-if ("0") {
-    console.log("String '0' executes!");   // This WILL print!
+function setFontSizeSafe(size) {
+  return size ?? 16;    // setFontSizeSafe(0) gives 0
 }
 ```
 
+The **nullish coalescing operator** `??` only falls back when the value is `null` or `undefined`. Use it for defaults where `0`, `""` or `false` are real answers: a score, a quantity, a setting that can be turned off.
+
 ---
 
-#### `ToNumber`
-Converts non-numeric types to numbers when evaluated by arithmetic operators, unary `+`, or numeric comparisons:
+## Equality: `===` and `==`
 
-| Input Value | Converted Number (`ToNumber`) | Notes |
-| :--- | :--- | :--- |
-| `undefined` | `NaN` | Does not represent a numerical quantity |
-| `null` | `0` | Historical legacy decision in JS |
-| `true` | `1` | Standard boolean mapping |
-| `false` | `0` | Standard boolean mapping |
-| `""` (empty string) | `0` | Whitespace-only strings also coerce to `0` |
-| `"42"` | `42` | Valid numeric string parses correctly |
-| `"3.14"` | `3.14` | Valid float string parses correctly |
-| `"foo"`, `"10px"` | `NaN` | Invalid numeric strings evaluate to `NaN` |
-| `Symbol(...)` | **Throws `TypeError`** | Symbols cannot be coerced to numbers |
-| `10n` (BigInt) | **Throws `TypeError`** | BigInt cannot implicitly mix with Number |
+| | `===` (strict) | `==` (loose) |
+|---|---|---|
+| Different types | Always `false` | Converts one or both, then compares |
+| Same types | Compares the values | Same as `===` |
 
 ```javascript
-// Contrast undefined vs null:
-null + 10        // 10   (null becomes 0)
-undefined + 10   // NaN  (undefined becomes NaN)
+42 === 42          // true
+42 === "42"        // false   number vs string
+true === 1         // false
+null === undefined // false
 ```
 
----
+### Objects compare by identity
 
-#### `ToPrimitive`
-When an object (like an Array, Date, or Object literal) is used in a primitive context (e.g., `obj + 5` or `obj == "hello"`), JavaScript converts it to a primitive value.
-
-The algorithm checks for:
-1. `obj[Symbol.toPrimitive](hint)` if defined.
-2. Otherwise, calls `.valueOf()` and `.toString()` in an order determined by the context (hint).
-   - For strings: calls `.toString()` first, then `.valueOf()`.
-   - For numbers/default: calls `.valueOf()` first, then `.toString()`.
-
-For standard plain objects and arrays:
-- `[].toString()` yields `""` (empty array converts to empty string).
-- `[1, 2, 3].toString()` yields `"1,2,3"`.
-- `[42].toString()` yields `"42"`.
-- `{}.toString()` yields `"[object Object]"`.
-
----
-
-### The Notorious Object/Array Coercion Puzzles
-
-Understanding `ToPrimitive` explains the classic JavaScript coercion anomalies:
-
-#### Case 1: `[] + []`
-```javascript
-[] + [] // ""
-```
-**Mechanism**:
-1. Binary `+` requires primitive operands.
-2. Both arrays invoke `ToPrimitive`.
-3. `[].toString()` returns `""`.
-4. We evaluate `"" + ""` $\rightarrow$ `""` (empty string).
-
-#### Case 2: `[] + {}`
-```javascript
-[] + {} // "[object Object]"
-```
-**Mechanism**:
-1. `ToPrimitive([])` $\rightarrow$ `""`.
-2. `ToPrimitive({})` $\rightarrow$ `"[object Object]"`.
-3. Concatenation: `"" + "[object Object]"` $\rightarrow$ `"[object Object]"`.
-
-#### Case 3: `{} + []`
-```javascript
-// In Node.js / Browser Console as a standalone statement:
-{} + [] // 0  (in some REPLs / older browsers)
-```
-**Mechanism**:
-JavaScript parsers see `{}` at the start of a statement as an **empty code block** rather than an object literal!
-The remaining expression is parsed as `+[]` (unary plus on an empty array).
-1. `+[]` coerces `[]` to a number.
-2. `ToPrimitive([])` $\rightarrow$ `""`.
-3. `ToNumber("")` $\rightarrow$ `0`.
-4. Result: `0`.
-*(Note: Wrapping in parentheses `({} + [])` forces `{}` to parse as an object expression, correctly yielding `"[object Object]"`).*
-
----
-
-### Logical Operators Return Values, Not Booleans
-
-In languages like C, C++, or Java, logical AND (`&&`) and logical OR (`||`) return strict boolean values (`true` or `false`).
-
-In JavaScript, **logical operators return the value of one of their operands directly**, performing short-circuit evaluation:
+For objects and arrays, `===` asks "is this **the same object**?", not "do they look the same?":
 
 ```javascript
-// Logical OR (||): Returns the FIRST TRUTHY operand, or the last operand if all are falsy
-const username = userProvidedName || "Guest";
-// If userProvidedName is "Alice" -> returns "Alice"
-// If userProvidedName is "" -> "" is falsy -> returns "Guest"
+const a = { id: 1 };
+const b = { id: 1 };
+const c = a;
 
-// Logical AND (&&): Returns the FIRST FALSY operand, or the last operand if all are truthy
-const authenticated = true;
-const renderDashboard = authenticated && showDashboard();
-// If authenticated is true -> evaluates and returns showDashboard()
-// If authenticated is false -> returns false immediately without calling showDashboard()
+a === b     // false   two separate objects with equal contents
+a === c     // true    the same object
+[] === []   // false
 ```
 
-#### Short-Circuiting Table:
+To compare contents, compare the fields you care about (`a.id === b.id`), or loop over arrays.
 
-| Expression | Evaluates To | Reason |
-| :--- | :--- | :--- |
-| `"hello" \|\| "world"` | `"hello"` | First operand is truthy; short-circuits immediately |
-| `"" \|\| "world"` | `"world"` | First operand is falsy; returns second |
-| `null \|\| undefined` | `undefined` | First operand is falsy; returns second (even if falsy) |
-| `"hello" && 42` | `42` | First is truthy; continues and returns second |
-| `0 && "hello"` | `0` | First operand is falsy; short-circuits and returns `0` |
-| `null && false` | `null` | First operand is falsy; short-circuits and returns `null` |
+### Why `==` is confusing
 
-> [!CAUTION]
-> **The `||` False-Positive Trap**:
-> Using `||` for default settings fails when valid data includes `0`, `""`, or `false`:
-> ```javascript
-> function setFontSize(size) {
->     const fontSize = size || 16; // If size is 0, 0 is falsy! fontSize becomes 16!
->     return fontSize;
-> }
-> setFontSize(0); // Returns 16, bug!
-> 
-> // Solution: Use ES2020 Nullish Coalescing (??)
-> function setFontSizeSafe(size) {
->     return size ?? 16; // Only falls back on null or undefined
-> }
-> setFontSizeSafe(0); // Correctly returns 0
-> ```
+`==` follows a list of conversion rules. Simplified:
 
----
+1. If the types are the same, compare like `===`.
+2. `null` and `undefined` equal each other and **nothing else**.
+3. Number and string: convert the string to a number.
+4. If either side is a boolean, convert it to a number first (`true` → 1, `false` → 0).
+5. Object and primitive: convert the object to a primitive (an array becomes its joined string: `[]` → `""`, `[1,2]` → `"1,2"`).
 
-## Equality: Loose (`==`) vs. Strict (`===`)
+These produce results like:
 
-JavaScript provides two primary equality comparison operators:
-- **`==` (Loose Equality / Abstract Equality)**: Compares values **with** implicit type coercion.
-- **`===` (Strict Equality)**: Compares both **type** and **value** without coercion.
-
-There are also the inequality counterparts: `!=` (loose inequality) and `!==` (strict inequality).
-
----
-
-### Strict Equality (`===`)
-
-The strict equality operator compares values without allowing type conversions:
-
-```javascript
-a === b
-```
-
-#### The Strict Equality Algorithm:
-1. If `typeof a !== typeof b`, return **`false`**.
-2. If `typeof a` is `number`:
-   - If either `a` or `b` is `NaN`, return **`false`** (since `NaN !== NaN`).
-   - If `a` is `+0` and `b` is `-0`, return **`true`** (IEEE 754 zeros are equal).
-   - If values are the same number, return **`true`**.
-3. If `typeof a` is `string`, `boolean`, `bigint`, or `symbol`:
-   - Return `true` if they represent identical characters / boolean state / symbol identity.
-4. If `typeof a` is `null` or `undefined`:
-   - `null === null` $\rightarrow$ `true`
-   - `undefined === undefined` $\rightarrow$ `true`
-5. If `a` and `b` are objects:
-   - Return `true` **only if they reference the identical object in memory**.
-
-```javascript
-// Strict equality examples:
-42 === 42            // true
-42 === "42"          // false (types differ: number vs. string)
-true === 1           // false (boolean vs. number)
-null === undefined   // false (object/null vs. undefined)
-
-// Object reference identity:
-const obj1 = { id: 1 };
-const obj2 = { id: 1 };
-const obj3 = obj1;
-
-obj1 === obj2        // false (different objects in heap memory)
-obj1 === obj3        // true  (identical memory reference)
-
-[] === []            // false (two distinct array instances)
-```
-
----
-
-### Loose Equality (`==`)
-
-The loose equality operator applies the complex **Abstract Equality Comparison Algorithm** defined in ECMAScript Section 7.2.14:
-
-#### Simplified Abstract Equality Rules (`x == y`):
-1. **Same Type**: If `typeof x === typeof y`, perform strict equality `x === y`.
-2. **`null` and `undefined`**: 
-   - `null == undefined` $\rightarrow$ **`true`**
-   - `undefined == null` $\rightarrow$ **`true`**
-   - `null` and `undefined` do **not** loosely equal any other value in the language.
-3. **Number and String**:
-   - If one is a `number` and the other is a `string`, convert the string to a number using `ToNumber(string)` and re-compare.
-4. **Boolean Involved**:
-   - If either operand is a `boolean`, convert the boolean to a number (`true -> 1`, `false -> 0`) and re-compare!
-5. **Object compared with Primitive (String, Number, BigInt, Symbol)**:
-   - Convert the object to a primitive using `ToPrimitive(object)` and re-compare.
-
----
-
-### Dissecting Famous Loose Equality Anomalies
-
-#### Anomaly 1: Why `"0" == false` is `true`, yet `"0"` is truthy
-
-This is the quintessential JavaScript paradox:
-
-```javascript
-"0" == false;      // true
-Boolean("0");      // true
-if ("0") {         // This conditional runs!
-    console.log("Truthy!");
-}
-```
-
-**Step-by-step trace of `"0" == false`**:
-1. One operand is boolean (`false`). Rule 4 triggers: convert `false` to a number $\rightarrow$ `0`.
-   - Expression becomes: `"0" == 0`
-2. One operand is string, one is number. Rule 3 triggers: convert `"0"` to a number $\rightarrow$ `0`.
-   - Expression becomes: `0 == 0`
-3. Types match (both numbers). Strict equality applies: `0 === 0` $\rightarrow$ **`true`**.
-
-**Why `if ("0")` runs**:
-The `if` statement invokes `ToBoolean("0")`. Any non-empty string is **truthy**. Coercion rules for `ToBoolean` are separate from the algorithm for `==`!
-
----
-
-#### Anomaly 2: Why `[] == ![]` is `true`
-
-```javascript
-[] == ![] // true
-```
-
-**Step-by-step trace**:
-1. Operator precedence: The unary logical NOT operator `!` has higher precedence than `==`.
-2. Evaluate `![]`:
-   - Array `[]` is an object, hence **truthy**.
-   - `!truthy` evaluates to **`false`**.
-   - Expression becomes: `[] == false`
-3. Boolean comparison rule: convert `false` to number $\rightarrow$ `0`.
-   - Expression becomes: `[] == 0`
-4. Object vs. Number rule: convert `[]` to primitive via `ToPrimitive([])`.
-   - `[].toString()` yields `""`.
-   - Expression becomes: `"" == 0`
-5. String vs. Number rule: convert `""` to number via `ToNumber("")` $\rightarrow$ `0`.
-   - Expression becomes: `0 == 0`
-6. Both are numbers: `0 === 0` $\rightarrow$ **`true`**.
-
----
-
-#### Anomaly 3: Array Comparisons with Zero
-```javascript
-0 == ""       // true  ("" converts to 0)
-0 == "0"      // true  ("0" converts to 0)
-"" == "0"     // false (both are strings! identical types -> no coercion -> different strings!)
-
-0 == []       // true  ([] -> "" -> 0)
-0 == [0]      // true  ([0] -> "0" -> 0)
-0 == ['']     // true  ([''] -> "" -> 0)
-```
-
-Notice the breakdown of transitivity:
-If $a = b$ and $b = c$, then $a = c$ should hold.
-- `0 == ""` is `true`.
-- `0 == "0"` is `true`.
-- Yet `"" == "0"` is **`false`**!
-
-Because `==` violates basic mathematical transitivity, it is dangerous in control logic.
-
----
-
-### The Equality Comparison Matrix
-
-| Comparison | Loose (`==`) | Strict (`===`) | Explanation |
-| :--- | :---: | :---: | :--- |
-| `0 == false` | `true` | `false` | `false` coerces to `0` in `==` |
-| `"" == false` | `true` | `false` | Both coerce to `0` in `==` |
-| `"" == 0` | `true` | `false` | `""` coerces to `0` in `==` |
-| `"0" == 0` | `true` | `false` | `"0"` coerces to `0` in `==` |
-| `"1" == true` | `true` | `false` | Both coerce to `1` in `==` |
-| `null == undefined` | `true` | `false` | Special loose equality exemption in spec |
+| Comparison | `==` | `===` | Why `==` says that |
+|---|---|---|---|
+| `0 == false` | `true` | `false` | `false` becomes `0` |
+| `"" == 0` | `true` | `false` | `""` becomes `0` |
+| `"0" == false` | `true` | `false` | `false` → `0`, then `"0"` → `0` |
+| `[] == false` | `true` | `false` | `[]` → `""` → `0`, and `false` → `0` |
+| `[1] == 1` | `true` | `false` | `[1]` → `"1"` → `1` |
+| `null == undefined` | `true` | `false` | Special rule 2 |
 | `null == 0` | `false` | `false` | `null` only loosely equals `undefined` |
-| `undefined == 0` | `false` | `false` | `undefined` only loosely equals `null` |
-| `NaN == NaN` | `false` | `false` | `NaN` is not equal to anything, including itself |
-| `[] == false` | `true` | `false` | `[] -> "" -> 0`, `false -> 0` |
-| `[1] == 1` | `true` | `false` | `[1] -> "1" -> 1` |
-| `[1, 2] == "1,2"` | `true` | `false` | `[1, 2] -> "1,2"` |
-| `{}` == `"[object Object]"` | `true` | `false` | `{}` converts to `"[object Object]"` |
-| `{} == {}` | `false` | `false` | Distinct object references in memory |
-| `[] == []` | `false` | `false` | Distinct array references in memory |
+| `NaN == NaN` | `false` | `false` | `NaN` equals nothing, not even itself |
+
+Notice the contradiction: `"0" == false` is `true`, yet `if ("0")` runs, because `if` uses truthiness, a different set of rules. And `==` isn't even consistent with itself: `0 == ""` and `0 == "0"` are both true, but `"" == "0"` is false.
+
+**Use `===` and `!==` everywhere.** The one common exception is `value == null`, which is a short way of checking for `null` **or** `undefined` and matches nothing else. ESLint's `eqeqeq` rule enforces this and can be set to allow that one case.
+
+??? info "Deep dive: tracing `[] == ![]` and other puzzles"
+    `[] == ![]` is `true`. Step by step:
+
+    1. `!` runs first. `[]` is truthy, so `![]` is `false`. Now: `[] == false`.
+    2. A boolean is involved, so `false` becomes `0`. Now: `[] == 0`.
+    3. An object meets a number, so `[]` becomes a primitive: `[].toString()` is `""`. Now: `"" == 0`.
+    4. A string meets a number, so `""` becomes `0`. Now: `0 == 0`, which is `true`.
+
+    Objects become primitives through `valueOf()` and `toString()` (or a `Symbol.toPrimitive` method if the object has one). For arrays and plain objects that means `[]` → `""`, `[1,2,3]` → `"1,2,3"` and `{}` → `"[object Object]"`. That explains:
+
+    ```javascript
+    [] + []    // ""                  "" + ""
+    [] + {}    // "[object Object]"   "" + "[object Object]"
+    ```
+
+    And `{} + []` typed alone in a console can give `0`: at the start of a line, `{}` is read as an empty **block** of code, leaving `+[]`, which is `+""`, which is `0`. Wrapped in brackets, `({} + [])` gives `"[object Object]"`.
+
+### `Object.is()`
+
+A third way to compare, `Object.is(a, b)`, is the same as `===` except in two cases:
+
+```javascript
+NaN === NaN            // false
+Object.is(NaN, NaN)    // true
+
+0 === -0               // true
+Object.is(0, -0)       // false
+```
+
+To test for `NaN`, use `Number.isNaN(x)`. Frameworks use `Object.is`-style comparison to decide whether a value has really changed; Vue 3 and React use it directly.
 
 ---
 
-### When (If Ever) Should You Use `==`?
+## Comparing with `<` and `>`
 
-In modern software engineering, the industry standard is to **use `===` everywhere**.
-
-However, there is **one widely accepted idiomatic exception**: checking for both `null` and `undefined` simultaneously.
-
-```javascript
-// The one acceptable loose equality idiom:
-if (value == null) {
-    // Triggers if value is null OR value is undefined
-    console.log("Value is missing");
-}
-
-// Strict equality equivalent (requires two checks):
-if (value === null || value === undefined) {
-    console.log("Value is missing");
-}
-```
-
-Because `null == undefined` is `true`, and neither equals any other value under `==`, `value == null` is guaranteed safe and concise.
-
-> [!TIP]
-> In TypeScript and modern codebases configured with linters (such as ESLint's `eqeqeq` rule), `===` is enforced across all expressions, often allowing `value == null` as the sole exception.
-
----
-
-### The Third Equality Check: `Object.is()` (ES2015)
-
-JavaScript has a third equality mechanism called `Object.is()`, which implements the **SameValue** algorithm.
-
-`Object.is()` behaves identically to `===`, with exactly **two differences**:
-
-1. **`NaN` equality**:
-   ```javascript
-   NaN === NaN;           // false
-   Object.is(NaN, NaN);   // true
-   ```
-2. **`+0` vs. `-0` distinction**:
-   ```javascript
-   +0 === -0;             // true
-   Object.is(+0, -0);     // false
-   ```
-
-`Object.is()` is commonly used internally by frontend frameworks like **React** and **Vue** to determine if component state or props have changed and require a re-render.
-
----
-
-## Relational Comparisons (`<`, `<=`, `>`, `>=`)
-
-Relational comparison operators also perform type coercion, but follow different rules than equality operators:
+- If **both** sides are strings, they're compared **alphabetically**, character by character.
+- Otherwise, both sides are converted to numbers.
 
 ```javascript
-// Rule 1: If both operands are strings, compare lexicographically (dictionary order):
-"apple" < "banana"     // true
-"10" < "9"             // true! ("1" comes before "9" alphabetically)
-"100" < "2"            // true!
+"apple" < "banana"   // true
+"10" < "9"           // true!  "1" comes before "9"
+"100" < "2"          // true!
 
-// Rule 2: If at least one operand is not a string, coerce BOTH to numbers:
-10 < "9"               // false ("9" -> 9, 10 < 9 is false)
-"10" > 2               // true  ("10" -> 10, 10 > 2 is true)
-true > 0               // true  (true -> 1, 1 > 0 is true)
-null >= 0              // true! (null -> 0, 0 >= 0 is true)
+10 < "9"             // false  "9" becomes 9
+"10" > 2             // true   "10" becomes 10
 ```
 
-### The `null` Relational Paradox
-Compare these three expressions carefully:
+!!! mistake "Common mistake: sorting numbers stored as strings"
+    Marks read from a form or a CSV as strings compare alphabetically: `"100" < "20"`. Convert them with `Number()` before comparing or sorting. The same trap catches `[10, 9, 100].sort()`, which sorts as strings by default and gives `[10, 100, 9]`; use `.sort((a, b) => a - b)`.
+
+`null` behaves oddly here, because `<`/`>` convert it to `0` but `==` doesn't:
 
 ```javascript
-null > 0;   // false  (null -> 0, 0 > 0 is false)
-null == 0;  // false  (null does NOT coerce to 0 for ==; only equals undefined)
-null >= 0;  // true!  (null -> 0, 0 >= 0 is true!)
+null > 0     // false   0 > 0
+null == 0    // false   null only equals undefined
+null >= 0    // true    0 >= 0
 ```
-
-**Why does this happen?**
-- In `null > 0`, relational coercion converts `null` to `0` $\rightarrow$ `0 > 0` is `false`.
-- In `null == 0`, the equality algorithm specifically forbids coercing `null` to numbers $\rightarrow$ yields `false`.
-- In `null >= 0`, JavaScript evaluates `>=` not as `(null > 0 || null == 0)`, but as the inverse of `<`: `!(null < 0)`. Since `null < 0` is `false` (`0 < 0`), `!false` evaluates to **`true`**!
 
 ---
 
@@ -653,36 +291,13 @@ null >= 0;  // true!  (null -> 0, 0 >= 0 is true!)
     - Use `===` and `!==`. The one accepted use of `==` is `x == null`, which checks for both `null` and `undefined`.
     - `a || b` returns the first truthy operand. `a && b` returns the first falsy one, or the last operand.
 
-### Best Practices
+### Rules to follow
 
-??? abstract "Recap card"
-    ```text
-                                        ┌───────────────────────┐
-                                        │    COMPARING VALUES   │
-                                        └───────────┬───────────┘
-                                                    │
-                           ┌────────────────────────┴────────────────────────┐
-                           ▼                                                 ▼
-                 Checking Identity?                                Checking Magnitude?
-                 (a === b or a !== b)                              (a < b, a <= b, etc.)
-                           │                                                 │
-              ┌────────────┴────────────┐                        Ensure BOTH operands are
-              ▼                         ▼                        strictly converted first!
-       Different types?          Same type?                      Number(a) < Number(b)
-       ALWAYS returns false      Compare by value (primitives)
-                                 Compare by reference (objects)
-    ```
-
-### Golden Rules for Modern JavaScript:
-1. **Always use `===` and `!==`**: Avoid `==` to prevent unintended coercions that break mathematical logic and open edge-case security flaws.
-2. **The only exception for `==`**: `val == null` to conveniently test for `null` or `undefined` simultaneously.
-3. **Parse inputs explicitly**:
-   - For numbers: use `Number(str)`, `+str`, or `parseInt(str, 10)`. Never rely on implicit arithmetic conversion.
-   - For booleans: use `Boolean(val)` or double negation `!!val`.
-   - For strings: use `String(val)` or template literals `${val}`.
-4. **Use Nullish Coalescing (`??`) instead of Logical OR (`||`)** when defaulting values where `0`, `""`, or `false` are valid inputs.
-5. **Remember the 8 Falsy values**: `false`, `0`, `-0`, `0n`, `""`, `null`, `undefined`, `NaN`. Everything else is truthy.
-6. **Arrays and Objects are compared by reference**: `[] === []` is always `false`. To compare object or array contents, inspect elements individually or serialize them.
+1. Compare with `===` and `!==`; use `== null` only to check for null-or-undefined.
+2. Convert input yourself: `Number(x)` for numbers, `String(x)` or a template literal for strings, `Boolean(x)` or `!!x` for booleans.
+3. Use `??` instead of `||` for defaults when `0`, `""` or `false` are valid.
+4. Compare objects and arrays by their contents, not with `===`.
+5. Convert strings to numbers before using `<`, `>` or sorting.
 
 ## Check yourself
 
@@ -713,3 +328,9 @@ Try to answer before opening each answer.
 
     ??? success "Show answer"
         It uses `'Guest'`, because `''` is falsy. If an empty string is a valid input that should be kept, use `input ?? 'Guest'` instead.
+
+!!! quiz "Question 4"
+    A Vue form has `<input v-model="quantity">` and the code computes `this.quantity * this.price` and `this.quantity + 1`. Which one goes wrong, and how do you fix it?
+
+    ??? success "Show answer"
+        `this.quantity + 1` gives `"21"` when the user typed `2`, because `v-model` produces a string and `+` joins strings. (`*` happens to work, because it converts to numbers.) Use `v-model.number="quantity"`, or convert with `Number(this.quantity)`.

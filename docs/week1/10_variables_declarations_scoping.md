@@ -101,8 +101,8 @@ function calculateTax() {
 }
 ```
 
-> [!IMPORTANT]
-> **Modern JS is strict by default**: All ES Modules (`<script type="module">` or files with `import`/`export`) and JavaScript classes automatically execute in strict mode. Explicit declaration with `const` or `let` is mandatory.
+!!! info "Modern JS is strict by default"
+    All ES Modules (`<script type="module">` or files with `import`/`export`) and JavaScript classes automatically execute in strict mode. Explicit declaration with `const` or `let` is mandatory.
 
 ---
 
@@ -240,9 +240,8 @@ console.log(blockScopedLet);     // ReferenceError: blockScopedLet is not define
 console.log(blockScopedConst);   // ReferenceError: blockScopedConst is not defined
 ```
 
-> [!CAUTION]
-> **The `var` Block-Scope Blindness**:
-> `var` completely ignores curly-brace blocks (except functions). A `var` declared inside an `if` statement or `for` loop bleeds into the enclosing function or global scope.
+!!! danger "The `var` Block-Scope Blindness"
+    `var` completely ignores curly-brace blocks (except functions). A `var` declared inside an `if` statement or `for` loop bleeds into the enclosing function or global scope.
 
 ---
 
@@ -409,8 +408,8 @@ const uninitialized; // SyntaxError: Missing initializer in const declaration
 
 This is one of the most frequently tested concepts in JavaScript interviews and examinations:
 
-> [!WARNING]
-> **`const` prevents REASSIGNMENT of the identifier; it does NOT make objects or arrays immutable!**
+!!! warning
+    **`const` prevents REASSIGNMENT of the identifier; it does NOT make objects or arrays immutable!**
 
 When you assign an Object or Array to a variable, the variable stores a **memory address (reference)** pointing to the heap memory where the object data lives. 
 

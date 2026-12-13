@@ -346,8 +346,8 @@ export default {
 
 ### The `data()` Function Rule — Critical Gotcha
 
-> [!WARNING]
-> In a component (as opposed to the root Vue instance), `data` **must always be a function** that returns a **new object**, never a plain object literal.
+!!! warning
+    In a component (as opposed to the root Vue instance), `data` **must always be a function** that returns a **new object**, never a plain object literal.
 
 ```javascript
 // ❌ WRONG — plain object (only valid for the root Vue instance)
@@ -522,8 +522,8 @@ flowchart TD
     E --> F(["UI updates without a reload<br/><small>Vuex state, form input and scroll position are kept</small>"])
 ```
 
-> [!TIP]
-> HMR is one of the biggest developer productivity wins of the Vue CLI toolchain. You see code changes reflected on screen within milliseconds, without losing any application state.
+!!! tip
+    HMR is one of the biggest developer productivity wins of the Vue CLI toolchain. You see code changes reflected on screen within milliseconds, without losing any application state.
 
 ---
 

@@ -418,8 +418,8 @@ export default {
 | `/post/:year/:month` | `/post/2024/09` | `{ year: '2024', month: '09' }` |
 | `/files/:pathMatch(.*)` | `/files/img/logo.png` | `{ pathMatch: 'img/logo.png' }` |
 
-> [!NOTE]
-> All `$route.params` values are **strings**, even if they look like numbers. Convert explicitly: `Number(this.$route.params.id)` or `parseInt(this.$route.params.id)`.
+!!! note
+    All `$route.params` values are **strings**, even if they look like numbers. Convert explicitly: `Number(this.$route.params.id)` or `parseInt(this.$route.params.id)`.
 
 ---
 
@@ -656,8 +656,8 @@ const routes = [
 ]
 ```
 
-> [!IMPORTANT]
-> The property is **`components`** (plural) when using named views, versus **`component`** (singular) for a single view. Mixing them up is a very common mistake.
+!!! info
+    The property is **`components`** (plural) when using named views, versus **`component`** (singular) for a single view. Mixing them up is a very common mistake.
 
 ### HTML5 History Mode vs. Hash Mode
 

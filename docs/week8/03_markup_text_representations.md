@@ -15,645 +15,230 @@
 
 ---
 
-## HTML in Modern Web Engineering
+## HTML
 
-### What is HTML?
+**HTML** describes the **structure** of a document: this is a heading, this is a paragraph, this is a list, this is a link. The browser decides how to draw it, guided by CSS.
 
-**HTML (HyperText Markup Language)** is the foundational **document markup language** of the web. It describes the **semantic structure** of content using a system of **tags** (elements) that browsers parse and render.
+### A living standard
 
-```html
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8">
-    <title>My Page</title>
-  </head>
-  <body>
-    <h1>Welcome</h1>
-    <p>This is a <strong>paragraph</strong> with <em>emphasis</em>.</p>
-    <ul>
-      <li>Item one</li>
-      <li>Item two</li>
-    </ul>
-  </body>
-</html>
-```
+HTML no longer has numbered versions (HTML 4, XHTML, HTML5). Since 2019 it has been a single **living standard**, maintained by the WHATWG with the browser makers and updated continuously, without breaking old pages. You can read it at [html.spec.whatwg.org](https://html.spec.whatwg.org). Recent additions include the `<dialog>` element and the `popover` attribute.
 
-### The HTML "Living Standard"
+### Structure, style and behaviour
 
-HTML is no longer a versioned specification (HTML4, XHTML, HTML5…). It is now maintained as a **"Living Standard"** by the **WHATWG (Web Hypertext Application Technology Working Group)**:
-
-- Continuously updated — no more numbered versions
-- Changes are incremental and backward-compatible
-- Browser vendors (Google, Mozilla, Apple, Microsoft) collectively shape the standard
-- You can read it live at: [html.spec.whatwg.org](https://html.spec.whatwg.org)
-
-This means new elements, APIs, and behaviors are added continuously as the web evolves (e.g., `<dialog>`, `<details>`, `popover` attribute, etc.).
-
-### Extensibility via Web Components
-
-HTML's reach has been extended through **Web Components** — a suite of browser standards allowing developers to define their own custom HTML elements:
-
-```html
-<!-- Using a custom element defined by a developer -->
-<user-avatar name="Jane Doe" src="/avatars/jane.jpg"></user-avatar>
-<data-table sortable filterable src="/api/students"></data-table>
-<modal-dialog title="Confirm Delete" id="confirm-modal"></modal-dialog>
-```
-
-Web Components consist of three browser APIs:
-
-| API | Purpose |
-|---|---|
-| **Custom Elements** | Define new HTML tags with custom behavior (`customElements.define()`) |
-| **Shadow DOM** | Encapsulate internal HTML/CSS so styles don't leak in or out |
-| **HTML Templates** (`<template>`) | Define reusable, inert HTML fragments that are cloned at runtime |
-
-**Benefit**: Web Components are framework-agnostic — a component built with vanilla Web Components works in React, Vue, Angular, or plain HTML pages. Libraries like Vue and Svelte compile down to Web Components.
-
-### Separation of Concerns: Semantic HTML vs. CSS
-
-A key principle of modern web development:
-
-| Layer | Technology | Responsibility |
+| Layer | Language | Says |
 |---|---|---|
-| **Structure / Semantics** | HTML | *What* the content is (heading, paragraph, list, navigation, article) |
-| **Presentation / Style** | CSS | *How* the content looks (colors, fonts, layout, spacing) |
-| **Behaviour / Logic** | JavaScript | *What* the content does (interactions, state, data fetching) |
+| Structure | HTML | *What* the content is |
+| Presentation | CSS | *How* it looks |
+| Behaviour | JavaScript | *What it does* when you interact |
 
-**Semantic HTML** uses elements that describe meaning, not appearance:
+**Semantic HTML** chooses elements for their meaning, not their look:
 
 ```html
-<!-- Non-semantic (wrong approach) -->
-<div class="big-bold-text">Welcome to the Course</div>
-<div class="clickable-thing" onclick="submit()">Submit</div>
+<!-- Looks right, but means nothing -->
+<div class="big-bold-text">Welcome to the course</div>
+<div class="clickable" onclick="submit()">Submit</div>
 
-<!-- Semantic (correct approach) -->
-<h1>Welcome to the Course</h1>
+<!-- Says what each thing is -->
+<h1>Welcome to the course</h1>
 <button type="submit">Submit</button>
 ```
 
-Benefits of semantic HTML:
-- **Accessibility**: Screen readers announce `<h1>` as a heading, `<button>` as interactive
-- **SEO**: Search engines understand the document structure
-- **Maintainability**: The HTML communicates intent, not styling
-- **Styling flexibility**: Redesign by only changing CSS, not HTML
+The second version is announced correctly by screen readers, works with the keyboard, is understood by search engines, and can be completely restyled by changing only the CSS.
+
+### Your own elements: Web Components
+
+Browsers also let you define new HTML elements, such as `<user-avatar name="Asha">`, with three built-in features: **custom elements** (`customElements.define()`), the **shadow DOM** (styles inside the element don't leak in or out) and **`<template>`** (reusable HTML fragments). They work in any page, with or without a framework, and Vue can package its components as custom elements when needed.
 
 ---
 
-## Inherent Limitations of HTML
+## Where HTML falls short
 
-Despite being universal, HTML has real shortcomings in several contexts.
-
-### Inadequacy for Structured Data Interchange
-
-HTML was designed to describe **documents for humans** — but modern systems often need to exchange **structured data between machines**.
+**Exchanging data.** HTML is built for people to read. A program that wants a student's GPA from an HTML table must pick through the tags (**scraping**), and it breaks whenever the layout changes. Formats built for data, such as JSON, say exactly what each value is:
 
 ```html
-<!-- HTML: Designed for human reading, terrible for machine parsing -->
-<table>
-  <tr><th>Name</th><th>GPA</th></tr>
-  <tr><td>Jane Doe</td><td>3.8</td></tr>
-</table>
+<tr><td>Asha</td><td>8.7</td></tr>
 ```
 
 ```json
-// JSON: Designed for machine exchange, perfectly structured
-{ "name": "Jane Doe", "gpa": 3.8 }
+{ "name": "Asha", "gpa": 8.7 }
 ```
 
-Parsing data out of HTML is called **web scraping** — it's fragile, error-prone, and breaks whenever the HTML layout changes. Structured formats like JSON and XML were created specifically because HTML is unsuitable for data exchange.
+**3D and immersive content.** HTML and CSS lay out flat documents. 3D scenes, games and VR use separate technologies drawn into a `<canvas>`: WebGL and WebGPU for graphics, libraries such as Three.js, and WebXR for headsets.
 
-### Challenges in Immersive Environments
-
-HTML/CSS is fundamentally a **2D, document-oriented** rendering model. It was not designed for:
-
-- **3D environments**: VR/AR scenes with spatial positioning, lighting, physics
-- **Game engines**: Real-time rendering, animation loops, asset management
-- **Scientific visualization**: 3D molecular structures, data point clouds
-
-Technologies created to fill this gap:
-- **VRML (Virtual Reality Modeling Language)** — 1994, the first attempt at 3D on the web (largely abandoned)
-- **X3D** — XML-based 3D graphics standard (successor to VRML)
-- **WebXR** — Modern browser API for VR/AR headsets (Oculus, HoloLens)
-- **WebGL / WebGPU** — Low-level graphics APIs (canvas-based, not HTML-based)
-- **Three.js** — JavaScript library abstracting WebGL for 3D scenes
-
-```html
-<!-- HTML tries with Canvas, but it's an escape hatch from the DOM -->
-<canvas id="scene" width="800" height="600"></canvas>
-<script>
-  const gl = canvas.getContext('webgl'); // Now you're in a completely different paradigm
-</script>
-```
-
-### Verbosity and Author Overhead
-
-HTML is verbose and repetitive. Writing long-form content in raw HTML is tedious:
-
-```html
-<!-- Writing a simple article in HTML -->
-<h2>Introduction</h2>
-<p>This is the first paragraph, with a <a href="https://example.com">link</a> and some <strong>bold text</strong>.</p>
-<p>This is the second paragraph.</p>
-<h3>Sub-section</h3>
-<ul>
-  <li>Item one</li>
-  <li>Item two</li>
-  <li>Item three</li>
-</ul>
-<blockquote>
-  <p>A famous quote by someone important.</p>
-</blockquote>
-```
-
-For content authors (technical writers, bloggers, documentation writers) who write thousands of words daily, this overhead is significant. This drove the creation of lightweight markup languages.
+**Writing long content.** Writing an article or course notes as raw HTML means typing and reading tags around every paragraph, list item and bold word. That overhead is why lightweight markup languages exist.
 
 ---
 
-## Text-Based Lightweight Markup Languages
+## Lightweight markup languages
 
-### The Core Idea
-
-Lightweight markup languages let you write **plain text** with **minimal, readable inline syntax** that can then be **compiled to HTML** (or other formats).
-
-The philosophy: **the plain text source should be readable and look like the final output**, even before compilation.
+A **lightweight markup language** is plain text with a few readable symbols for formatting, which a program converts to HTML or other formats. The idea is that the source should already look like the result.
 
 ### Markdown
 
-Created by **John Gruber** in 2004. The most widely adopted lightweight markup language in the world.
+Created by John Gruber in 2004, Markdown is by far the most widely used. This course book is written in it.
 
-**Basic Syntax:**
+````markdown
+## Getting started
 
-```markdown
-# Heading 1
-## Heading 2
-### Heading 3
+Install the package with `pip install flask`.
 
-Regular paragraph text.
-
-**Bold text** and *italic text* and ~~strikethrough~~
-
-- Unordered list item
-- Another item
-  - Nested item
-
-1. Ordered list item
-2. Second item
-
-[Link text](https://example.com)
-![Alt text for image](image.jpg)
-
-`inline code`
+- **Bold**, *italic* and [a link](https://flask.palletsprojects.com)
+- A list item
 
 ```python
-# fenced code block with syntax highlighting
-def hello():
-    print("Hello, World!")
+print("Code blocks keep their formatting")
 ```
 
-> Blockquote text
+> A quotation
+````
 
----   (horizontal rule)
-```
+You see Markdown in README files and GitHub issues, Jupyter notebooks, Stack Overflow, Discord and Slack, and documentation tools such as MkDocs and Docusaurus.
 
-**Why Markdown became dominant:**
-- Incredibly simple to learn (15 minutes to basics)
-- Source is readable as-is, even without rendering
-- GitHub uses it for READMEs, Issues, PRs, Wikis
-- Jupyter notebooks, Stack Overflow, Reddit, Discord, Slack — all use it
-- Powers documentation sites (MkDocs, GitBook, Docusaurus)
+Gruber's original description left many details open, so different tools interpreted it differently. **CommonMark** is a precise specification that most tools now follow. **GitHub Flavored Markdown** builds on it with tables, task lists (`- [x]`) and strikethrough, and **MDX** lets you use React components inside Markdown.
 
-**Markdown Dialects (Flavors):**
+### reStructuredText and AsciiDoc
 
-| Flavor | Used By | Notable Extensions |
-|---|---|---|
-| **CommonMark** | Standard spec | Tables, strikethrough |
-| **GitHub Flavored Markdown (GFM)** | GitHub | Task lists `- [x]`, mentions `@user`, auto-links |
-| **MultiMarkdown** | Academic writing | Footnotes, citations, math |
-| **MDX** | React docs | Embeds JSX components inside Markdown |
+Two more powerful alternatives, mostly for large technical documents:
 
-### reStructuredText (RST)
+- **reStructuredText (RST)** is used for Python's official documentation with the **Sphinx** tool. It has built-in "directives" for notes, warnings and tables of contents, and is stricter than Markdown, but its underlined headings are less natural to type.
+- **AsciiDoc** is used for books (including some O'Reilly titles) and the Git documentation. It handles cross-references, indexes and complex tables well.
 
-Created as part of the **Python documentation toolchain**. More powerful than Markdown for technical documentation but more verbose.
+The same content in each:
 
-```rst
-Section Title
-=============
+| HTML | Markdown | reStructuredText | AsciiDoc |
+|---|---|---|---|
+| `<h2>Getting started</h2>` | `## Getting started` | `Getting started` underlined with `---` | `== Getting started` |
+| Code: `<code>` tags | Code: one backtick each side | Code: two backticks each side | Code: one backtick each side |
 
-Regular paragraph text.
-
-**Bold** and *italic* text.
-
-.. code-block:: python
-
-   def hello():
-       print("Hello, World!")
-
-.. note::
-   This is a special note admonition.
-
-.. toctree::
-   :maxdepth: 2
-
-   installation
-   usage
-   api
-```
-
-**Key differences from Markdown:**
-- **More consistent** — fewer ambiguities and dialect fragmentation than Markdown
-- **Richer directives** — `.. note::`, `.. warning::`, `.. toctree::` for complex documentation
-- **Python-native** — powers the official Python docs and Sphinx documentation system
-- **Less readable as plain text** — underline-based headings feel unnatural to some
-
-### AsciiDoc
-
-A powerful markup language used heavily in technical publishing and the Java ecosystem:
-
-```asciidoc
-= Document Title
-Author Name <author@example.com>
-v1.0, 2024-01-15
-
-== Section One
-
-Some text with *bold* and _italic_.
-
-[source,java]
-----
-public class HelloWorld {
-    public static void main(String[] args) {
-        System.out.println("Hello, World!");
-    }
-}
-----
-
-NOTE: This is an admonition note.
-
-[cols="1,2,3"]
-|===
-| Col 1 | Col 2 | Col 3
-| Cell  | Cell  | Cell
-|===
-```
-
-**Key strengths:**
-- Very rich feature set for books and long documents (cross-references, index, bibliography)
-- Powers O'Reilly Media technical books and the official Git documentation
-- **Asciidoctor** is the primary implementation (Ruby-based, also available for other languages)
-
-### Readability Comparison
-
-The same content in all four formats:
-
-```
-HTML:
-<h2>Getting Started</h2>
-<p>Install the package using <code>pip install mylib</code>.</p>
-
-Markdown:
-## Getting Started
-Install the package using `pip install mylib`.
-
-RST:
-Getting Started
----------------
-Install the package using ``pip install mylib``.
-
-AsciiDoc:
-== Getting Started
-Install the package using `pip install mylib`.
-```
-
-Markdown wins on readability for simple content; RST and AsciiDoc win for complex technical documentation.
+Markdown is the easiest for simple content; RST and AsciiDoc pay off for large, heavily cross-referenced documentation.
 
 ---
 
-## Philosophy of Plain Text: Advantages vs. Trade-offs
+## Worked example: Markdown for user content
 
-### Why Text?
+Back to the opening problem. Store descriptions as **Markdown**, and convert to HTML when displaying them. Admins get headings, bold text and lists, and pasted Word formatting can't break the page.
 
-#### Universal Character Encodings (ASCII → Unicode / UTF-8)
+One catch: Markdown converters pass any HTML in the text straight through, so a `<script>` typed into a description would run on every visitor's page (stored XSS, from [Frontend security](../week12/02_frontend_security.md)). Escape HTML first:
 
-Plain text files use standard character encodings that every system on earth understands:
+``` { .python title="render_md.py" }
+import html
+import markdown
 
-- **ASCII (1963)**: 128 characters — English alphabet, digits, basic punctuation. Every computer speaks ASCII.
-- **Unicode**: A universal standard mapping 150,000+ characters from all world writing systems to unique code points
-- **UTF-8**: The dominant encoding of Unicode — variable-width, backward-compatible with ASCII, used by ~98% of all websites
+def render(text):
+    safe = html.escape(text, quote=False)     # any HTML the user typed becomes plain text
+    return markdown.markdown(safe)            # then Markdown -> HTML
 
-```
-"Hello" in ASCII:   72 101 108 108 111
-"Hello" in UTF-8:   Same bytes (UTF-8 is ASCII-compatible for basic Latin)
-"नमस्ते" in UTF-8:  0xE0 0xA4 0xA8 0xE0 0xA4 0xAE... (3 bytes per character)
-```
-
-A plain text file written today will be readable on any device, in any operating system, in any programming language, in 100 years.
-
-#### Longevity and Defense Against Format Obsolescence
-
-Binary formats die. Plain text lives forever.
-
-| Format | Status |
-|---|---|
-| `.doc` (old Word binary) | Requires Microsoft Word; early versions barely open in modern Word |
-| `.pages` (Apple Pages) | Unusable on non-Apple devices without conversion |
-| `.pdf` | Readable everywhere, but hard to edit and not diffable |
-| **`.txt`, `.md`, `.rst`** | **Readable in any text editor on any OS, now and in 100 years** |
-
-For long-term archiving (research, legal documents, historical records), plain text is the safest format.
-
-#### Compact Payload Size
-
-Plain text is compact. There's no binary overhead, no embedded fonts, no metadata bloat:
-
-```
-Word document:  15 KB for a one-page letter
-PDF:             80 KB for the same letter
-Markdown:         0.8 KB — pure text, no overhead
+print(render("**Prerequisites:** Python and *basic* SQL.\n\n- Week 1\n- Week 2"))
+print(render("Nice course! <script>steal(document.cookie)</script>"))
 ```
 
-#### Human Inspectability and Diffability
+Install the library with `pip install markdown`, then run `python render_md.py`.
 
-Plain text works perfectly with:
-- **`cat`, `grep`, `sed`, `awk`** — Unix text processing tools
-- **`git diff`** — Line-by-line change tracking (impossible with binary formats)
-- **`grep`** — Full-text search across thousands of files instantly
+**Output:**
+
+```text
+<p><strong>Prerequisites:</strong> Python and <em>basic</em> SQL.</p>
+<ul>
+<li>Week 1</li>
+<li>Week 2</li>
+</ul>
+<p>Nice course! &lt;script&gt;steal(document.cookie)&lt;/script&gt;</p>
+```
+
+!!! tip "What to notice"
+    - The Markdown formatting became real HTML tags.
+    - The `<script>` tag became harmless text (`&lt;script&gt;`), shown on the page but never run.
+    - Escaping doesn't stop a Markdown link such as `[click](javascript:...)`. If users can add links, also pass the HTML through a sanitiser that allows only safe tags and URLs, such as **nh3** in Python or **DOMPurify** in the browser.
+
+---
+
+## Why plain text?
+
+**It lasts.** Old word-processor files can need the original program to open; a `.txt` or `.md` file opens in any editor on any system, and will decades from now.
+
+**It works with your tools.** `git diff` shows exactly which lines changed; `grep` searches thousands of files at once. For a Word file, Git just sees a changed binary blob.
 
 ```diff
-# git diff on a Markdown file — readable and meaningful
 - The function returns an integer.
 + The function returns a float.
 ```
 
-Contrast with a binary Word doc diff — you'd see binary garbage or no diff at all.
+**It's small.** There are no embedded fonts or layout data, just the text.
+
+**It handles every language.** Early computers used **ASCII**, 128 characters covering basic English. **Unicode** now assigns a number to over 150,000 characters from the world's writing systems, and **UTF-8**, its most common encoding, is used by about 98% of websites. English letters still take one byte each in UTF-8, so old ASCII files remain valid, while a Devanagari letter such as न takes three bytes.
+
+### The limits of plain text
+
+- **Deeply nested or connected data doesn't fit.** A list three levels deep is already awkward in Markdown, and relationships such as "student 42 takes CS101, which is taught by professor 7" belong in JSON or a database.
+- **Tools disagree on edge cases.** Unusual Markdown, such as asterisks inside words, can render differently in different converters, which matters when you move content between systems.
+- **Old assumptions about text.** Some older tools assume one character is one byte, which breaks with UTF-8, and right-to-left scripts such as Arabic need extra care (the `dir` attribute in HTML).
 
 ---
 
-### Why Not Text?
+## Converting between formats
 
-#### Difficulty Encoding Deep Hierarchical / Nested Structures
+A converter first **parses** the source into a tree that represents the document's structure, independent of any format, then **writes** that tree out in the target format:
 
-Plain text is **linear** — it works well for flat or shallow document structures, but struggles with deeply nested or complex structured data:
-
-```
-# Fine in Markdown: shallow nesting
-- Item 1
-  - Sub-item 1.1
-    - Sub-sub-item 1.1.1  ← Getting unwieldy
-
-# Terrible in Markdown: relational/graph data
-# How do you express: "Student 42 is enrolled in CS101 and MATH201,
-# CS101 is taught by Professor 7, who is in Department 3..."
-# → You can't. Use JSON or a database for this.
+```mermaid
+flowchart LR
+    S["Markdown / RST / AsciiDoc"] --> P[Parser] --> T["Document tree<br/><small>heading, paragraph, bold…</small>"]
+    T --> H[HTML]
+    T --> D[PDF]
+    T --> W[Word]
+    T --> E[EPUB]
 ```
 
-Deeply nested tree structures (like a software AST, a complex configuration, or relational data) need XML, JSON, YAML, or a proper database — not a markup language.
-
-#### Parsing Ambiguities Across Dialect Implementations
-
-Markdown, in particular, has **no single canonical spec** (CommonMark attempts to fix this but adoption is incomplete). Different implementations parse the same text differently:
-
-```markdown
-# Does this mean a code block or a quoted paragraph?
-    some text with 4 spaces of indentation
-
-# Is this bold or literal asterisks?
-*text* with *asterisks* in the middle*
-```
-
-Different Markdown parsers (Python-Markdown, marked.js, pandoc, kramdown, goldmark) may render the same source differently. This is a real interoperability problem when moving content between systems.
-
-#### Historical Bias Towards Latin / Roman Scripts
-
-Early character encodings (especially ASCII and early HTML) were **designed around the Latin alphabet**:
-- ASCII has no characters for Chinese, Arabic, Hindi, Japanese, etc.
-- Early web pages in non-Latin scripts required hacks and custom encodings (Shift-JIS for Japanese, GB2312 for Chinese, etc.)
-- Many older text processing tools assume one byte = one character (breaks with UTF-8 multi-byte characters)
-- Right-to-left text (Arabic, Hebrew) requires special Unicode and CSS handling (the `dir` attribute)
-
-Unicode has largely solved the *encoding* problem, but legacy tools, assumptions, and biases in markup language design still exist.
-
----
-
-## Compilation, Transpilation & Format Conversion
-
-### The Compilation Pipeline
-
-Lightweight markup languages are **compiled** to target formats via a systematic translation:
-
-```
-Source Text (Markdown/RST/AsciiDoc)
-        │
-        ▼  Parser
-   Abstract Syntax Tree (AST)
-        │
-        ▼  Code Generator / Writer
-   Target Format (HTML / PDF / DOCX / LaTeX / ePub / man page...)
-```
-
-The **AST (Abstract Syntax Tree)** is an intermediate, format-neutral representation of the document's structure — a tree of nodes like `Heading(level=2, text="Introduction")`, `Paragraph([Text("Hello "), Bold("world")])`, etc.
-
-### Pandoc — The Universal Document Converter
-
-**Pandoc** is often called the **"Swiss Army Knife" of document conversion**. It can convert between virtually any combination of document formats:
-
-**Supported Input Formats** (partial list):
-Markdown, CommonMark, GFM, reStructuredText, AsciiDoc, HTML, LaTeX, DocBook, ODT, DOCX, EPUB, MediaWiki, Jupyter notebooks, CSV, JSON, YAML...
-
-**Supported Output Formats** (partial list):
-HTML, PDF (via LaTeX/WeasyPrint/wkhtmltopdf), DOCX, ODT, EPUB, LaTeX, man pages, Markdown, RST, AsciiDoc, reveal.js (slideshow), Beamer (LaTeX slides), MediaWiki...
-
-**Example conversions:**
+**Pandoc** does this for dozens of formats in both directions:
 
 ```bash
-# Markdown → HTML
-pandoc README.md -o index.html
-
-# Markdown → PDF (requires LaTeX)
-pandoc thesis.md -o thesis.pdf
-
-# Markdown → Word Document
-pandoc report.md -o report.docx
-
-# RST → Markdown
-pandoc docs.rst -o docs.md
-
-# Jupyter Notebook → HTML
-pandoc notebook.ipynb -o notebook.html
-
-# HTML → Markdown (reverse direction works too!)
-pandoc article.html -o article.md
+pandoc notes.md -o notes.html       # Markdown to HTML
+pandoc notes.md -o notes.docx       # Markdown to Word
+pandoc report.md -o report.pdf      # Markdown to PDF (needs LaTeX installed)
+pandoc page.html -o page.md         # HTML back to Markdown
 ```
 
-**Why Pandoc is remarkable:**
-- A single tool replaces a whole ecosystem of format-specific converters
-- Extends Markdown with footnotes, citations, math (LaTeX), cross-references
-- Supports custom templates for every output format
-- Widely used in academia for writing papers in Markdown/RST and generating LaTeX/PDF
+It also adds footnotes, citations and maths to Markdown, so many people write academic papers in Markdown and produce PDFs with Pandoc.
 
-### Custom Compiler Pipelines
-
-Organizations often build custom pipelines that go beyond off-the-shelf tools:
-
-```
-Markdown source files
-        │
-        ▼ Custom Markdown parser (adds project-specific syntax)
-   Custom AST (adds @include, {{variable}}, [[crossref]] nodes)
-        │
-        ├──▶ HTML generator → Static website
-        ├──▶ PDF generator → Printable manual
-        └──▶ JSON generator → API documentation
-```
-
-Examples:
-- **Docusaurus** (Meta/Facebook): Markdown → React-powered documentation site
-- **MkDocs**: Markdown → static documentation site
-- **Sphinx** (Python): RST → HTML, PDF, ePub documentation
+**Static site generators** such as MkDocs, Sphinx and Docusaurus run the same kind of pipeline to turn a folder of Markdown or RST files into a website. [JAMstack architecture](04_jamstack_architecture.md) covers them.
 
 ---
 
-## Blurring Code and Content: Mixed Functionality
+## When code and content mix
 
-### The Traditional Separation
+**Literate programming**, an idea from Donald Knuth, means writing a program as an explanation for people, with the code woven into it. **Jupyter notebooks** are its best-known form today: Markdown cells explain, code cells run, and their output (tables, charts) appears in between.
 
-Historically, there was a clean separation:
-- **Content files** (`.md`, `.html`, `.txt`) — just text and markup
-- **Code files** (`.py`, `.js`, `.java`) — just logic
-
-Modern tools blur this boundary.
-
-### Literate Programming
-
-**Literate Programming** (coined by Donald Knuth, creator of TeX) is the idea that code and documentation should be **interleaved in a single document**, written for human readers first, computers second.
-
-- **Web/Weave** (Knuth's tools): Extract code for compilation (`tangle`) or extract docs for typesetting (`weave`) from the same source file
-- **Jupyter Notebooks** (`.ipynb`): The modern realization of literate programming — interleaved Markdown, code cells, and output (plots, tables, text)
-
-```
-Jupyter Notebook:
-  [Markdown cell] ## Data Preprocessing
-  [Markdown cell] We first normalize the input features.
-  [Code cell]     df = pd.read_csv("data.csv"); df = (df - df.mean()) / df.std()
-  [Output cell]   [rendered DataFrame table]
-  [Markdown cell] The normalized data has mean ~0 and std ~1.
-```
-
-This is extremely powerful for data science, scientific papers, and educational content where the narrative and the computation are inseparable.
-
-### Documentation Generators (Code → Docs)
-
-Tools that **extract documentation from code comments**:
-
-| Tool | Language | Output |
-|---|---|---|
-| **Doxygen** | C, C++, Java, Python | HTML, PDF, LaTeX |
-| **JSDoc** | JavaScript | HTML |
-| **Sphinx + autodoc** | Python | HTML, PDF, ePub |
-| **Javadoc** | Java | HTML |
-| **Rustdoc** | Rust | HTML |
+**Documentation generators** go the other way, building reference pages from comments in the code: Sphinx's autodoc for Python docstrings, JSDoc for JavaScript, Javadoc for Java.
 
 ```python
 def calculate_gpa(grades: list[float]) -> float:
+    """Return the mean of `grades`, rounded to 2 decimal places.
+
+    Raises ValueError if `grades` is empty.
     """
-    Calculate the Grade Point Average from a list of grades.
-
-    Args:
-        grades: A list of numeric grades in the range [0.0, 10.0].
-
-    Returns:
-        The arithmetic mean of all grades, rounded to 2 decimal places.
-
-    Raises:
-        ValueError: If the grades list is empty.
-
-    Example:
-        >>> calculate_gpa([8.5, 9.0, 7.5])
-        8.33
-    """
-    if not grades:
-        raise ValueError("Cannot compute GPA from empty grade list")
-    return round(sum(grades) / len(grades), 2)
 ```
 
-Doxygen or Sphinx reads this comment and generates a full, formatted API reference page — the **code is the source of truth for both logic and documentation**.
-
-### Component Templates: Blending JavaScript and Markup
-
-Modern frontend frameworks blur the line between markup and code at the component level.
-
-#### JSX (React)
-
-JSX embeds HTML-like markup **directly inside JavaScript**:
-
-```jsx
-// This is JavaScript, but it contains what looks like HTML
-function StudentCard({ student }) {
-  return (
-    <div className={`card ${student.gpa >= 3.5 ? 'honors' : ''}`}>
-      <img src={student.avatar} alt={student.name} />
-      <h2>{student.name}</h2>
-      <p>GPA: {student.gpa.toFixed(2)}</p>
-      <ul>
-        {student.courses.map(course => (
-          <li key={course.id}>{course.title}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-```
-
-JSX is **not HTML** — it's syntactic sugar for `React.createElement()` calls. A Babel compiler transforms it to pure JavaScript. The key point: **markup and logic live in the same file, tightly coupled by design**.
-
-#### Vue Single-File Components (SFCs)
-
-Vue takes a different approach — a `.vue` file contains three sections in one file:
+**Component templates** mix markup and code in one file. A Vue single-file component keeps the template, the logic and the styles together:
 
 ```vue
 <template>
-  <!-- HTML-like template with Vue directives -->
-  <div class="student-card" :class="{ honors: student.gpa >= 3.5 }">
-    <img :src="student.avatar" :alt="student.name" />
+  <div class="student-card" :class="{ honours: student.gpa >= 8.5 }">
     <h2>{{ student.name }}</h2>
-    <p>GPA: {{ student.gpa.toFixed(2) }}</p>
-    <ul>
-      <li v-for="course in student.courses" :key="course.id">
-        {{ course.title }}
-      </li>
-    </ul>
+    <li v-for="course in student.courses" :key="course.id">{{ course.title }}</li>
   </div>
 </template>
 
 <script>
-// JavaScript component logic
-export default {
-  props: ['student'],
-  computed: {
-    isHonors() { return this.student.gpa >= 3.5; }
-  }
-}
+export default { props: ['student'] };
 </script>
 
 <style scoped>
-/* CSS scoped to this component only */
-.student-card { border: 1px solid #ccc; padding: 1rem; }
-.honors { border-color: gold; }
+.honours { border-color: gold; }
 </style>
 ```
 
-A Vue SFC **unifies HTML, JavaScript, and CSS in a single file** — the opposite of the traditional "three separate files" approach. The Vue compiler (Vite/vue-loader) transforms `.vue` files into JavaScript modules.
+React's **JSX** goes further, writing HTML-like tags directly inside JavaScript. Jinja2 templates in Flask do the reverse, putting small pieces of Python-like logic inside HTML. All of these rely on a compiler or template engine to turn the mixture into plain HTML and JavaScript.
 
-#### The Pattern: Domain-Specific Markup Embedded in Code
-
-Both JSX and Vue SFCs represent a broader trend: **embedding specialized markup languages inside general-purpose programming languages** for specific domains (UI components). The compiler bridges the two worlds.
-
-Other examples:
-- **Svelte**: Similar to Vue SFCs, compiles to minimal vanilla JS
-- **Astro**: `.astro` files mix HTML, Markdown, and JavaScript for static site generation
-- **MDX**: Write React components inside Markdown files
-- **Jinja2 / Django Templates**: Python + HTML templating
+---
 
 ## Summary
 
@@ -678,3 +263,9 @@ Try to answer before opening each answer.
 
     ??? success "Show answer"
         **Pandoc**.
+
+!!! quiz "Question 3"
+    You store course descriptions as Markdown and render them with `markdown.markdown(text)`. Why isn't that enough on its own?
+
+    ??? success "Show answer"
+        Markdown converters keep raw HTML, so a description containing `<script>` would run on every visitor's page. Escape or sanitise the content before (or after) converting it.

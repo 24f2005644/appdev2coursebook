@@ -132,8 +132,8 @@ EventTarget
 - A **`Node`** is any entity in the DOM tree (including comments, whitespace line breaks, and text).
 - An **`Element`** is specifically a Node that corresponds to an HTML tag (type `Node.ELEMENT_NODE`).
 
-> [!TIP]
-> This distinction explains why `element.childNodes` returns text nodes and whitespace, whereas `element.children` returns only actual HTML element tags. In 99% of web development tasks, you want **`element.children`**.
+!!! tip
+    This distinction explains why `element.childNodes` returns text nodes and whitespace, whereas `element.children` returns only actual HTML element tags. In 99% of web development tasks, you want **`element.children`**.
 
 ---
 
@@ -193,10 +193,9 @@ Before `querySelector` was standardized in HTML5, developers relied on older DOM
 | `document.querySelector("css")` | `Element` or `null` | N/A | **Primary modern standard.** |
 | `document.querySelectorAll("css")` | `NodeList` | **NO** (Static) | **Primary modern standard for multi-elements.** |
 
-> [!CAUTION]
-> **The Hazard of "Live" `HTMLCollection`s**:
-> Methods like `getElementsByClassName` return a **live collection**. If you modify the DOM inside a loop iterating over a live collection, the collection updates *during* the loop, altering its length and indices dynamically! This causes infinite loops or skipped items.
-> `querySelectorAll` returns a **static snapshot** `NodeList` that does not shift under your feet during iteration.
+!!! danger "The Hazard of 'Live' `HTMLCollection`s"
+    Methods like `getElementsByClassName` return a **live collection**. If you modify the DOM inside a loop iterating over a live collection, the collection updates *during* the loop, altering its length and indices dynamically! This causes infinite loops or skipped items.
+    `querySelectorAll` returns a **static snapshot** `NodeList` that does not shift under your feet during iteration.
 
 ---
 
@@ -231,17 +230,16 @@ Sets or retrieves the HTML markup contained within the element:
 header.innerHTML = '<span class="highlight">Welcome to MAD-II!</span>';
 ```
 
-> [!CAUTION]
-> **CRITICAL SECURITY RISK: Cross-Site Scripting (XSS)**
-> Never assign unsanitized user input directly to `innerHTML`. If an attacker inputs a malicious payload, the browser will execute their arbitrary JavaScript:
-> ```javascript
-> // VULNERABLE TO ATTACK:
-> const userComment = '<img src="x" onerror="stealCookiesAndPasswords()">';
-> commentBox.innerHTML = userComment; // The script in onerror RUNS!
-> 
-> // SAFE:
-> commentBox.textContent = userComment; // Rendered harmlessly as plain text
-> ```
+!!! danger "CRITICAL SECURITY RISK: Cross-Site Scripting (XSS)"
+    Never assign unsanitized user input directly to `innerHTML`. If an attacker inputs a malicious payload, the browser will execute their arbitrary JavaScript:
+    ```javascript
+    // VULNERABLE TO ATTACK:
+    const userComment = '<img src="x" onerror="stealCookiesAndPasswords()">';
+    commentBox.innerHTML = userComment; // The script in onerror RUNS!
+
+    // SAFE:
+    commentBox.textContent = userComment; // Rendered harmlessly as plain text
+    ```
 
 ---
 

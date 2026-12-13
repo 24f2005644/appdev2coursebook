@@ -87,21 +87,20 @@ if (!inputName) {
 }
 ```
 
-> [!WARNING]
-> **The Zero Pitfall**:
-> If `0` is a valid input (e.g., a bank account balance, an index, or an item count), evaluating `if (balance)` will treat `0` as **falsy**!
-> ```javascript
-> const balance = 0;
-> if (balance) {
->     // WILL NOT RUN because 0 is falsy!
->     renderAccount(balance);
-> }
-> 
-> // Correct: Explicit comparison
-> if (balance !== undefined && balance !== null) {
->     renderAccount(balance);
-> }
-> ```
+!!! warning "The Zero Pitfall"
+    If `0` is a valid input (e.g., a bank account balance, an index, or an item count), evaluating `if (balance)` will treat `0` as **falsy**!
+    ```javascript
+    const balance = 0;
+    if (balance) {
+        // WILL NOT RUN because 0 is falsy!
+        renderAccount(balance);
+    }
+
+    // Correct: Explicit comparison
+    if (balance !== undefined && balance !== null) {
+        renderAccount(balance);
+    }
+    ```
 
 ---
 
@@ -126,8 +125,8 @@ if (userIsAdmin)
 
 Because `notifyAdmin()` is not part of the `if` body (only the immediate first statement is), it executes unconditionally. This syntax omission caused Apple's famous 2014 **"goto fail" SSL/TLS security vulnerability**.
 
-> [!IMPORTANT]
-> **Production Standard**: Always wrap control flow bodies in curly braces `{ ... }`, even for single-line statements.
+!!! info "Production Standard"
+    Always wrap control flow bodies in curly braces `{ ... }`, even for single-line statements.
 
 ---
 
@@ -222,8 +221,8 @@ const grade = score >= 90 ? "A"
             : "F";
 ```
 
-> [!TIP]
-> **Readability Rule**: Use single ternaries for simple binary state selections (`const label = isOpen ? "Close" : "Open"`). If branching logic exceeds two conditions or contains side-effects, use `if-else` or `switch` instead of nested ternaries.
+!!! tip "Readability Rule"
+    Use single ternaries for simple binary state selections (`const label = isOpen ? "Close" : "Open"`). If branching logic exceeds two conditions or contains side-effects, use `if-else` or `switch` instead of nested ternaries.
 
 ---
 
@@ -254,8 +253,8 @@ switch (userRole) {
 
 ### The Strict Equality Rule (`===`)
 
-> [!CAUTION]
-> **`switch` uses Strict Equality (`===`) exclusively.**
+!!! danger "`switch` uses Strict Equality (`===`) exclusively."
+
 
 The `switch` statement evaluates cases against the test expression using the **Strict Equality Comparison Algorithm** (`===`). **No type coercion is performed.**
 
@@ -417,8 +416,8 @@ for (let i = 0; i < 5; i++) {
 4. **Final-Expression**: `i++` increments the counter.
 5. Repeat from Step 2.
 
-> [!NOTE]
-> **Recall from [Variables, declarations, and scoping](10_variables_declarations_scoping.md)**: Always declare the loop index with **`let`**, never `var`. `let` creates a distinct, isolated lexical binding for each loop iteration, preserving closures in asynchronous operations.
+!!! note
+    **Recall from [Variables, declarations, and scoping](10_variables_declarations_scoping.md)**: Always declare the loop index with **`let`**, never `var`. `let` creates a distinct, isolated lexical binding for each loop iteration, preserving closures in asynchronous operations.
 
 ---
 
@@ -532,10 +531,10 @@ If a loop never terminates, or takes seconds to process a massive dataset:
 - Buttons cannot be clicked, text cannot be highlighted, animations stutter and stop.
 - The browser eventually prompts the user with an *"Unresponsive Page — Kill or Wait"* modal.
 
-> [!IMPORTANT]
-> **Web Application Design Principle**: Heavy computations or large array processing should never block the main browser thread. Modern web development achieves this using:
-> - **Asynchronous Batching** (`setTimeout`, `requestAnimationFrame`)
-> - **Web Workers** (background multi-threading in the browser)
+!!! info "Web Application Design Principle"
+    Heavy computations or large array processing should never block the main browser thread. Modern web development achieves this using:
+    - **Asynchronous Batching** (`setTimeout`, `requestAnimationFrame`)
+    - **Web Workers** (background multi-threading in the browser)
 
 ---
 

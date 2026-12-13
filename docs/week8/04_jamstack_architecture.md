@@ -17,23 +17,21 @@
 
 ---
 
-## The Core Triad: JavaScript, APIs, and Markup (JAM)
+## What JAMstack means
 
-### What is JAMstack?
+**JAMstack** is an approach to building websites, named around 2015 by Mathias Biilmann of Netlify. The letters stand for:
 
-**JAMstack** is a modern web architecture approach coined by **Mathias Biilmann** (CEO of Netlify) around 2015-2016. The name is an acronym:
-
-| Letter | Stands For | Role |
+| Letter | Stands for | Its job |
 |---|---|---|
-| **J** | **JavaScript** | All dynamic functionality runs on the client side in the browser |
-| **A** | **APIs** | All server-side processes and database operations are abstracted into reusable APIs, accessed over HTTPS |
-| **M** | **Markup** | Pre-built, pre-rendered HTML served from a CDN — generated at build time, not at request time |
+| **J** | JavaScript | Makes the page interactive in the browser |
+| **A** | APIs | Do everything that needs a server: reading and writing data, payments, login |
+| **M** | Markup | HTML pages built **in advance**, when the site is deployed, and served as plain files |
 
-> **Core philosophy**: Decouple the frontend experience from backend services. Serve pre-built static files globally, enhance with JavaScript, and call APIs only when needed.
+The core idea: build pages once, ahead of time, serve them from a CDN, and call APIs only for the parts that really change.
 
-### The Monolithic "LAMP" Era vs. JAMstack
+### Compared with a traditional server-rendered site
 
-**Traditional Monolithic Architecture (LAMP Stack)**:
+In a traditional site (a Flask app with Jinja2 templates, PHP, Django), the server builds each page when it is requested:
 
 ```mermaid
 flowchart TD
@@ -44,302 +42,102 @@ flowchart TD
     C --> E([HTML response, built per request])
 ```
 
-Every request triggers: network → server → database → HTML generation → response.
-**Latency is additive** — database bottlenecks slow every page load.
+Every page view costs a trip to the application server and the database. That is slow when they are busy, and if either is down, the whole site is down.
 
-**JAMstack Architecture**:
+In a JAMstack site, the work moves to **build time**:
 
-```
-Browser Request
-      │
-      ▼
-CDN Edge Node (geographically closest to user)
-      │  ← Pre-built HTML served instantly — no server computation
-      ▼
-Browser receives HTML in milliseconds
-
-Then (on user interaction):
-Browser JavaScript ──▶ REST API / GraphQL API ──▶ Database / Microservice
-                                 (Only when dynamic data is needed)
+```mermaid
+flowchart LR
+    subgraph build ["At deploy time (once)"]
+        S[Content and templates] --> G[Site generator] --> F[HTML, CSS and JS files]
+    end
+    F --> CDN[(CDN)]
+    subgraph visit ["When someone visits"]
+        U([Browser]) -->|page| CDN
+        U -->|only dynamic data| API[API] --> DB[(Database)]
+    end
 ```
 
-The key shift: **HTML is generated once at build time**, distributed globally, and served from the edge — not generated on every request.
+Pages arrive from the nearest CDN location in milliseconds, with no code running. JavaScript then calls APIs only for what is personal or changing: the logged-in student's enrolments, search, a payment.
+
+**This course book is a JAMstack site.** The pages are Markdown files; MkDocs turns them into HTML when the site is built; GitHub Pages serves the files. The search box runs in your browser, from an index built at the same time.
+
+### Splitting the pieces apart
+
+A traditional site keeps content, business logic and HTML generation in one application. JAMstack separates them, so each can be scaled, secured and replaced on its own:
+
+- **Content** lives in Markdown files or a "headless" CMS (below).
+- **Logic** lives behind APIs: your Flask API, or small serverless functions.
+- **Presentation** is built by a site generator and served from a CDN.
+
+Data still lives in a database; the difference is that the browser only ever reaches it **through an API**, never directly.
 
 ---
 
-### The Transition from Monolithic to Decoupled
+## Where the logic runs
 
-Traditional web architecture tightly coupled three concerns into one server-rendered monolith:
-- Content management
-- Business logic
-- HTML rendering
-
-JAMstack **decouples** all three:
-
-```
-Monolithic:                    JAMstack:
-┌─────────────────────┐        ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
-│  CMS + Logic + HTML │        │  Headless    │  │  Business    │  │  Static Site │
-│  all on one server  │  →     │  CMS (API)   │  │  Logic (API) │  │  Generator   │
-│                     │        │              │  │              │  │  + CDN       │
-└─────────────────────┘        └──────────────┘  └──────────────┘  └──────────────┘
-```
-
-Each piece can now be:
-- **Independently scaled** (the CDN handles 10M requests/day; the API server handles only the subset requiring data)
-- **Independently replaced** (switch CMS without rebuilding the frontend)
-- **Independently secured** (smaller attack surface per service)
-
----
-
-## The Three Fundamental Pillars of Web Applications
-
-Every web application, no matter how complex, is built on three fundamental concerns:
-
-### Pillar 1: Data Store
-
-The persistence layer — where data lives and how it's accessed.
-
-**Access Pattern in JAMstack**: All data is accessed through **APIs** (never direct DB connections from the browser).
-
-| Data Store Type | Examples | Best For |
+| Where | Examples | Trade-offs |
 |---|---|---|
-| **Relational (SQL)** | PostgreSQL, MySQL, SQLite | Structured, relational data; ACID transactions |
-| **Document (NoSQL)** | MongoDB, Firestore | Flexible schemas, JSON-native data |
-| **Key-Value** | Redis, DynamoDB | Caching, sessions, simple lookups |
-| **Graph** | Neo4j, FaunaDB | Highly connected relational data (social graphs) |
-| **Search** | Elasticsearch, Algolia | Full-text search, faceted filtering |
-| **File / Object** | AWS S3, Cloudflare R2 | Images, videos, documents, build artifacts |
+| **Your own API server** | Flask, Node.js | Full control and access to databases and secrets; you run and scale the server |
+| **Serverless functions** | AWS Lambda, Netlify Functions, Vercel Functions | No server to manage, scale automatically, pay per call; the first call after a quiet spell can be slow (a **cold start**) |
+| **Edge functions** | Cloudflare Workers | Run at CDN locations near the user; limited computing time and libraries |
+| **The browser** | Your Vue code | Free and instant, but never trust it with secrets or rules that must be enforced |
 
-In JAMstack, the data store is **hidden behind an API**:
-```
-Browser
-  │
-  ▼  (HTTPS API call)
-API Server (validates, authorizes, queries)
-  │
-  ▼
-Database (never directly exposed to browser)
-```
-
-### Pillar 2: User Interface
-
-The presentation layer — how data is shown to users and how users interact.
-
-**Evolution of UI Approaches:**
-
-```
-1990s: Static HTML files
-  → Manually written HTML, no dynamic content
-
-2000s: Server-Side Rendering (SSR) — PHP, Django, Rails
-  → Server generates HTML per-request using templates
-  → Dynamic but slow (server round-trip for every interaction)
-
-2010s: Single Page Applications (SPAs) — Angular, React, Vue
-  → Browser downloads a JavaScript bundle
-  → JS renders all HTML in the browser (client-side rendering)
-  → Fast interactions after initial load, but slow first load + poor SEO
-
-2015+: JAMstack / Hybrid Rendering
-  → Pre-build HTML at compile time (best of SSR: fast first load, SEO)
-  → Hydrate with JavaScript (best of SPA: fast interactions after load)
-```
-
-**In JAMstack**, the UI is:
-- **Built at compile time** into static HTML files (by a Static Site Generator)
-- **Served from a CDN** — no server involved in delivering HTML
-- **Enhanced with JavaScript** for interactivity, real-time updates, and API calls
-
-### Pillar 3: Business Logic
-
-The intelligence layer — rules, computations, and workflows that define how the application behaves.
-
-**Where does business logic live?**
-
-| Location | Technology | Trade-offs |
-|---|---|---|
-| **Backend (Server-side)** | Python/Flask, Node.js, Go, Java | Secure, centralized, full access to DBs and secrets; adds latency |
-| **API Layer (Serverless Functions)** | AWS Lambda, Netlify Functions, Vercel Edge Functions | Auto-scaling, pay-per-use, no server management; cold start latency |
-| **Frontend (Client-side)** | JavaScript in the browser | No server cost, instant execution; security risk if logic involves secrets |
-| **Edge Computing** | Cloudflare Workers, Fastly | Sub-millisecond execution, globally distributed; limited compute |
-
-**In JAMstack**, the trend is toward **serverless functions** — small, single-purpose API handlers that run only when called, scale automatically, and require no server management:
+A **serverless function** is a single API endpoint you deploy on its own; the platform runs it only when it's called:
 
 ```javascript
 // netlify/functions/get-student.js
-// This is a serverless function — auto-deployed, auto-scaled
 exports.handler = async (event) => {
   const { id } = event.queryStringParameters;
   const student = await db.students.findById(id);
-  return {
-    statusCode: 200,
-    body: JSON.stringify(student),
-  };
+  return { statusCode: 200, body: JSON.stringify(student) };
 };
 ```
 
 ---
 
-## Decoupled Content Management Systems (Headless CMS)
+## Headless content management
 
-### The Traditional (Monolithic) CMS
+A traditional CMS such as WordPress or Drupal stores content, provides the editor that authors use, **and** generates the HTML pages from its themes. The content can only be shown through that CMS's own themes, every page view runs PHP and queries the database, and its popularity (WordPress runs over 40% of websites) makes it a constant target for attackers.
 
-A traditional CMS like **WordPress, Joomla, or Drupal** tightly couples:
-- **Content storage** (MySQL database with posts, pages, media)
-- **Content editing** (admin dashboard for authors)
-- **Content rendering** (PHP templates that generate HTML)
+A **headless CMS** keeps the content storage and the editor, but drops the HTML generation. It sends content as JSON through an API, and any frontend can use it: a Vue site, a mobile app, a screen in a lobby.
 
-```
-┌─────────────────────────────────────────┐
-│            WordPress (Monolith)          │
-│                                          │
-│  [MySQL DB] ←→ [PHP Engine] ←→ [Themes] │
-│       ↑              ↓                   │
-│  [Admin UI]    [HTML sent to browser]    │
-└─────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    E([Content editors]) --> CMS["Headless CMS<br/><small>editor, media, storage</small>"]
+    CMS -->|JSON over REST or GraphQL| W[Vue / Nuxt website]
+    CMS --> M[Mobile app]
+    CMS --> O[Other screens]
 ```
 
-**Problems with the monolithic CMS approach:**
-- **Locked to one frontend**: Content can only be displayed via the CMS's own theme system
-- **Performance**: Every page request hits the PHP/MySQL stack — slow, hard to cache
-- **Security**: A huge attack surface — WordPress alone powers 43% of the web, making it a prime target
-- **Scaling**: The CMS server must handle all traffic; traffic spikes require expensive server scaling
-- **Multi-channel impossibility**: The same content can't easily power a website *and* a mobile app *and* a digital signage screen
+Examples include Contentful and Sanity (hosted services), and Strapi and Directus (which you host yourself). WordPress itself can run headless through its built-in REST API (`/wp-json/wp/v2/posts`): editors keep the WordPress admin they know, while developers build the frontend in anything. The cost is losing WordPress themes, and more setup, for example to preview unpublished posts.
 
-### The Headless CMS
+---
 
-A **Headless CMS** separates the **"body" (frontend presentation)** from the **"head" (content management backend)**:
+## Static site generators
 
-```
-┌──────────────────────────┐          ┌──────────────────────┐
-│     Headless CMS         │          │   Any Frontend(s)    │
-│                          │          │                      │
-│  [Content Editor UI]     │   REST   │   React/Next.js site │
-│  [Media Library]   ──────┼──────────▶   Vue/Nuxt.js site  │
-│  [User Management] │ API │  GraphQL │   Mobile App (iOS)   │
-│  [Content Storage] ──────┼──────────▶   Mobile App (Android│
-│  [Workflows]             │          │   Digital Signage    │
-│  [Analytics]             │          │   Voice Interface    │
-└──────────────────────────┘          └──────────────────────┘
+A **static site generator (SSG)** takes content (Markdown files, or data from a CMS or API) and templates, combines them when you build the site, and outputs a folder of plain HTML, CSS and JavaScript files. Any web server or CDN can serve that folder.
+
+```mermaid
+flowchart LR
+    C[Markdown, CMS or API data] --> B[Site generator build]
+    T[Templates or components] --> B
+    B --> D["/dist or /site folder"] --> CDN[(CDN)]
 ```
 
-The CMS only stores and manages content. **Presentation is entirely up to the frontend** — which pulls content via API.
+There are two families:
 
-### Popular Headless CMS Options
-
-| Headless CMS | Type | Key Feature |
+| | **Framework-based** | **Template-based** |
 |---|---|---|
-| **Contentful** | Cloud SaaS | Well-established, rich API, excellent for large teams |
-| **Sanity** | Cloud SaaS | Real-time collaboration, flexible schemas (GROQ query language) |
-| **Strapi** | Self-hosted, Open Source | Full control, deploy anywhere, customizable |
-| **Ghost** | Self-hosted / SaaS | Focused on publishing/blogging, built-in membership |
-| **Directus** | Self-hosted, Open Source | Wraps any existing SQL database with a CMS API |
-| **Prismic** | Cloud SaaS | "Slice" based visual content builder |
+| Examples | **Nuxt** (Vue), **Next.js** (React), Astro | **Hugo** (Go), **Jekyll** (Ruby), **MkDocs** (Python) |
+| Pages written as | Vue or React components | Markdown with simple templates |
+| Interactivity | Rich: pages become full Vue or React apps in the browser | Little: mostly static pages |
+| Can also render | On the server per request, or a mix | Only at build time |
+| Good for | Web apps, shops, sites with logged-in areas | Documentation, blogs, course books |
 
-### Headless WordPress
+### A Vue example: Nuxt
 
-WordPress is the most popular CMS on earth (~43% of all websites). It can operate in **headless mode** via its built-in **REST API** (and optionally via **WPGraphQL** plugin):
-
-```
-Traditional WordPress:
-  WordPress PHP → generates HTML → Browser renders it
-
-Headless WordPress:
-  WordPress PHP + REST API → sends JSON → Any frontend consumes it
-```
-
-**Headless WordPress setup:**
-
-```javascript
-// Next.js fetching content from WordPress REST API
-export async function getStaticProps() {
-  const res = await fetch('https://myblog.com/wp-json/wp/v2/posts?per_page=10');
-  const posts = await res.json();
-  return { props: { posts } };
-}
-```
-
-**Benefits of Headless WordPress:**
-- Content team keeps the familiar WordPress admin they know
-- Developers get full freedom to build any frontend (React, Vue, native mobile)
-- The WordPress PHP server never handles frontend traffic — only API calls
-
-**Trade-offs:**
-- Lose WordPress theme ecosystem
-- More complex setup
-- Preview mode (seeing unpublished content) requires extra configuration
-
----
-
-## Static Site Generators (SSGs)
-
-### What is a Static Site Generator?
-
-A **Static Site Generator (SSG)** is a tool that:
-1. Takes **content** (Markdown files, API data, a CMS) and **templates** (HTML/JSX/Vue components)
-2. **Builds** (compiles) them all together at deploy time
-3. Outputs a folder of **plain HTML, CSS, and JavaScript files**
-4. That folder is uploaded to a **CDN** and served statically
-
-```
-Content (Markdown/CMS) ─┐
-                         ├──▶ [SSG Build Process] ──▶ /dist folder ──▶ CDN
-Templates (HTML/JSX)   ─┘         (at deploy time)     (static files)
-```
-
-**The output is just files** — no server, no database, no runtime. Any CDN can serve it.
-
----
-
-### JavaScript-Based SSGs
-
-These are full-featured frameworks that support hybrid rendering (SSG + SSR + CSR) with rich plugin ecosystems.
-
-#### Next.js (React)
-
-The dominant React meta-framework, developed by Vercel.
-
-```
-Rendering Modes:
-  SSG   → getStaticProps()  → HTML pre-built at build time (fastest)
-  SSR   → getServerSideProps() → HTML built per-request on server
-  ISR   → revalidate: 60    → SSG with background re-generation every N seconds
-  CSR   → useEffect()       → Client-side data fetching after initial paint
-```
-
-```jsx
-// pages/students/[id].jsx
-export async function getStaticPaths() {
-  // Tell Next.js which student pages to pre-build
-  const students = await fetch('/api/students').then(r => r.json());
-  return {
-    paths: students.map(s => ({ params: { id: s.id.toString() } })),
-    fallback: false,
-  };
-}
-
-export async function getStaticProps({ params }) {
-  // Fetch data at BUILD TIME (not request time)
-  const student = await fetch(`/api/students/${params.id}`).then(r => r.json());
-  return { props: { student } };
-}
-
-export default function StudentPage({ student }) {
-  return <div><h1>{student.name}</h1><p>GPA: {student.gpa}</p></div>;
-}
-```
-
-**Key advantages of Next.js:**
-- Automatic code splitting (each page loads only its own JS bundle)
-- Image optimization (`next/image` — automatic WebP conversion, lazy loading, size optimization)
-- Built-in TypeScript support
-- App Router (React Server Components in Next.js 13+)
-- First-class Vercel deployment integration
-
-#### Nuxt.js (Vue)
-
-The Vue equivalent of Next.js — same rendering mode flexibility but in the Vue ecosystem.
+**Nuxt** is the Vue framework for building sites this way. A page component fetches its data with `asyncData`, which runs on the server or at build time, before the page is turned into HTML:
 
 ```javascript
 // Nuxt 2 (Vue 2) — pages/students/_id.vue   (the _ prefix marks a dynamic segment)
@@ -352,6 +150,8 @@ export default {
 };
 ```
 
+Running `nuxt generate` builds an HTML file for every page; `nuxt start` instead renders pages on a server when they are requested.
+
 ??? vue3 "Vue 3 equivalent: Nuxt 3"
     ```vue
     <!-- pages/students/[id].vue   (square brackets mark a dynamic segment) -->
@@ -361,399 +161,122 @@ export default {
     </script>
     ```
 
-#### Gatsby (React)
+??? info "Deep dive: rendering modes in Next.js, and Jekyll on GitHub Pages"
+    **Next.js**, the React equivalent of Nuxt, lets each page choose how it is rendered:
 
-Pioneered the GraphQL-as-data-layer pattern for static sites:
+    | Mode | When the HTML is made |
+    |---|---|
+    | Static generation (SSG) | Once, at build time |
+    | Server-side rendering (SSR) | On every request |
+    | Incremental static regeneration (ISR) | At build time, then rebuilt in the background every N seconds or when content changes |
+    | Client-side rendering (CSR) | In the browser, after the page loads |
+
+    **Jekyll** is built into GitHub Pages: push Markdown files with a few lines of settings at the top, and GitHub builds the HTML. Its templates use the Liquid language, for example `{{ page.title }}`. **Hugo**, written in Go, is known for building thousands of pages in seconds.
+
+---
+
+## Why pre-built pages are fast
+
+**No work per request.** A traditional page goes through the server, the application code and the database before any HTML is sent; each step adds time and can fail. A pre-built page is a file copied from the nearest CDN location.
+
+**Close to the user.** The CDN keeps copies in cities around the world, so a student in Mumbai is served from Mumbai, not from a server in Virginia. [Server architecture](../week11/07_server_architecture.md#cdns) covers CDNs in more detail.
+
+**Optimised once, at build time.** The build can spend time on work that would be too slow per request: splitting JavaScript into per-page files, removing unused code, compressing images, and adding content hashes to file names (`style.a3f8b1.css`) so the CDN can cache them for a year.
+
+**Content arrives in the first response.** Compare when the user first sees content:
+
+| A Vue SPA (client-side rendering) | A pre-built page |
+|---|---|
+| 1. The HTML arrives, but it's nearly empty: `<div id="app"></div>` | 1. The HTML arrives with all the content in it |
+| 2. The browser downloads the JavaScript bundle | 2. The browser shows the content straight away |
+| 3. Vue runs and builds the page | 3. The JavaScript downloads in the background |
+| 4. Now the user sees content | 4. Vue takes over the page (hydration, below) |
+
+So **First Contentful Paint** (from [Tools and measurement](../week11/04_tools_and_measurement.md)) is much earlier, and search engines see the full content without running JavaScript.
+
+---
+
+## Hydration
+
+A pre-built page can be **seen** immediately, but its buttons don't work until JavaScript has loaded. **Hydration** is the step where the framework loads in the browser, matches its components to the HTML already on the page, and attaches the event handlers and reactive data, making the page interactive.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant C as CDN
+    B->>C: GET /courses/mad2
+    C-->>B: full HTML
+    Note over B: content visible, buttons not yet working
+    B->>C: GET app.js
+    C-->>B: JavaScript bundle
+    Note over B: Vue hydrates: handlers attached, page interactive
+    B->>B: user clicks Enrol, fetch('/api/enrol')
+```
+
+For example, this button is in the pre-built HTML, so it appears at once, but clicking it does nothing until Vue has hydrated the page:
 
 ```javascript
-// gatsby-node.js — query all data via GraphQL at build time
-exports.createPages = async ({ graphql, actions }) => {
-  const result = await graphql(`
-    query {
-      allMarkdownRemark { nodes { frontmatter { slug } } }
+// Vue 2 component
+export default {
+  props: ['courseId'],
+  data: () => ({ enrolled: false, loading: false }),
+  methods: {
+    async enrol() {
+      this.loading = true;
+      await fetch('/api/enrol', { method: 'POST', body: JSON.stringify({ courseId: this.courseId }) });
+      this.enrolled = true;
+      this.loading = false;
     }
-  `);
-  result.data.allMarkdownRemark.nodes.forEach(node => {
-    actions.createPage({
-      path: `/posts/${node.frontmatter.slug}`,
-      component: require.resolve('./src/templates/post.jsx'),
-    });
-  });
+  },
+  template: `<button @click="enrol" :disabled="loading">
+               {{ enrolled ? 'Enrolled!' : loading ? 'Enrolling…' : 'Enrol now' }}
+             </button>`
 };
 ```
 
-Gatsby unifies all data sources (CMS, Markdown, REST APIs, databases) into a single GraphQL layer at build time.
+The gap between "visible" and "interactive" is the cost of hydration. It can also mean doing the work twice: the page was rendered once to make the HTML, and the framework processes the same components again in the browser.
+
+| | Pre-built + hydration | SPA (client-side rendering) | Server-rendered per request |
+|---|---|---|---|
+| Content appears | Fast | Slow | Medium |
+| Becomes interactive | Medium | Slow | Medium |
+| Search engines see content | Yes | Not reliably | Yes |
+| Server work per visit | None | None | High |
+
+??? info "Deep dive: hydrating less"
+    Newer approaches reduce the JavaScript sent to the browser:
+
+    - **Islands architecture** (Astro): the page is static HTML, and only the interactive parts (a search box, a carousel) are hydrated, each separately.
+    - **Lazy hydration:** components are hydrated only when they scroll into view or the user interacts with them.
+    - **Server components** (React Server Components in Next.js): some components are rendered only on the server and send no JavaScript at all.
 
 ---
 
-### Text-Based SSGs
+## Where JAMstack fits, and where it doesn't
 
-Older, simpler SSGs focused on speed and simplicity — no JavaScript runtime required.
+It works best for content that changes much less often than it is read: documentation, blogs, marketing pages, course catalogues, product listings. The strengths:
 
-#### Jekyll (Ruby)
+- **Security:** no application server or database answers page requests, so there is much less to attack. The APIs still need securing.
+- **Scaling and cost:** CDNs are built for huge traffic, and serving files is cheap. A results-day spike hits the CDN, not your server.
+- **Simple deployment:** push to Git, the site rebuilds and deploys; rolling back means redeploying the previous build.
 
-- Created by **Tom Preston-Werner** (GitHub co-founder) in 2008
-- **Powers GitHub Pages** natively — push a Jekyll site to a GitHub repo and it auto-builds
-- Uses **Liquid** templating language
-- Converts **Markdown + YAML front matter** → HTML
+The limits:
 
-```markdown
----
-layout: post
-title: "My First Post"
-date: 2024-01-15
-author: Jane Doe
-tags: [web, notes]
----
+- **Rebuilding takes time.** Every content change needs a build, and a site with hundreds of thousands of pages can take a long time to build. Incremental regeneration, which rebuilds only the pages that changed, is the usual fix.
+- **Real-time data doesn't fit pre-built pages.** Chat, live scores, collaborative editing and live dashboards need data pushed as it changes. A JAMstack site can still use a static shell, with WebSockets or [server-sent events](../week10/08_server_sent_events_sse.md) for the live parts, or a hosted service such as Firebase or Supabase.
+- **Serverless cold starts.** The first call to a function after a quiet period can take a second or more while the platform starts it.
 
-# My First Post
-
-This is the **content** of my post, written in Markdown.
-```
-
-```html
-<!-- _layouts/post.html (Liquid template) -->
-<article>
-  <h1>{{ page.title }}</h1>
-  <time>{{ page.date | date: "%B %d, %Y" }}</time>
-  {{ content }}
-</article>
-```
-
-#### Hugo (Go)
-
-- Written in **Go** — **extremely fast** (builds thousands of pages in seconds)
-- No dependencies, single binary executable
-- Excellent for large documentation sites and high-volume blogs
-- Uses **Go templates**
-
-```bash
-# Hugo build speed comparison
-Jekyll: 100 pages in ~8 seconds
-Hugo:   1,000 pages in ~0.5 seconds
-```
-
-### JS-Based vs. Text-Based SSG Comparison
-
-| Feature | JS-Based (Next.js, Gatsby) | Text-Based (Jekyll, Hugo) |
-|---|---|---|
-| **Build speed** | Slower (Node.js overhead) | Very fast (Go/Ruby with no runtime) |
-| **Interactivity** | Rich (React/Vue components, hydration) | Minimal (mostly static) |
-| **Plugin ecosystem** | Vast (npm ecosystem) | Moderate |
-| **Learning curve** | Higher (React/Vue required) | Lower (Markdown + simple templates) |
-| **Best for** | Web apps, e-commerce, complex sites | Blogs, documentation, simple marketing sites |
-| **Rendering modes** | SSG + SSR + CSR + ISR | SSG only |
-
----
-
-## Performance Architecture of SSGs
-
-### Why SSGs Are Inherently Fast
-
-The performance of a JAMstack/SSG site comes from its fundamental architecture:
-
-**Traditional Dynamic Site:**
-```
-User Request → DNS → Server → App Logic → Database Query → HTML Generation → Response
-                                                                      ↑
-                                                             Every step adds latency
-                                                             Each is a potential failure point
-```
-
-**JAMstack/SSG Site:**
-```
-User Request → DNS → CDN Edge Node → Cached HTML File → Response
-                          ↑
-                  Geographically close to user
-                  No computation — just file serving
-                  Millisecond response times
-```
-
-### CDN Edge Distribution
-
-A **CDN (Content Delivery Network)** is a globally distributed network of servers (called **edge nodes** or **PoPs — Points of Presence**). When you deploy a JAMstack site:
-
-```
-Your source code → Build → HTML/CSS/JS files → Uploaded to CDN
-                                                      │
-              ┌───────────────────────────────────────┤
-              │                                        │
-         CDN Node                                 CDN Node
-         (US East)                               (Europe West)
-              │                                        │
-         CDN Node                                 CDN Node
-         (US West)                               (Asia Pacific)
-              │                                        │
-              └───────────────────────────────────────┘
-
-User in Mumbai → served from Asia Pacific node (milliseconds)
-User in London → served from Europe West node (milliseconds)
-```
-
-**CDN providers**: Cloudflare (largest), AWS CloudFront, Fastly, Akamai, Vercel Edge Network, Netlify CDN
-
-### Compile-Time Build Optimization
-
-At build time, the SSG and its bundler (Webpack, Vite, esbuild) perform optimizations that would be too expensive to do at request time:
-
-| Optimization | What It Does | Benefit |
-|---|---|---|
-| **Code Splitting** | Splits JS bundle into per-page chunks | Browser only downloads code for the current page |
-| **Tree Shaking** | Removes unused JavaScript code | Smaller bundle sizes |
-| **Image Optimization** | Converts to WebP, generates multiple sizes | Faster image loading, less bandwidth |
-| **CSS Minification** | Removes whitespace and comments | Smaller CSS files |
-| **HTML Minification** | Removes unnecessary whitespace from HTML | Smaller initial payload |
-| **Asset Fingerprinting** | Adds hash to filenames (`style.a3f8b1.css`) | Enables aggressive CDN caching with instant cache busting on changes |
-
-### Optimizing First Contentful Paint (FCP)
-
-**FCP (First Contentful Paint)** is a Core Web Vital metric: the time from navigation until the browser renders the first piece of content (text, image, etc.).
-
-**Why FCP matters:**
-- Google uses Core Web Vitals in search ranking
-- Users perceive sites as fast when content appears quickly
-- Studies show 53% of mobile users abandon sites that take >3 seconds to load
-
-**How SSG optimizes FCP:**
-
-```
-SPA (Client-Side Rendering):                 SSG (Pre-rendered):
-
-1. Browser requests page → HTML arrives      1. Browser requests page → Full HTML arrives
-2. HTML is nearly empty:                     2. Browser can immediately paint content
-   <div id="app"></div>                         (no JavaScript needed for initial render)
-3. Browser downloads JS bundle (100-500KB)   3. Browser downloads JS bundle in background
-4. JS executes, React/Vue renders DOM        4. JS "hydrates" existing DOM
-5. User sees content                         5. User sees content
-
-FCP: 3-5 seconds (slow)                     FCP: 0.3-0.8 seconds (fast)
-```
-
----
-
-## Client-Side Rehydration (Hydration)
-
-### The Hydration Concept
-
-**Hydration** is the process by which client-side JavaScript "takes over" a server-side or statically pre-rendered HTML page and makes it interactive.
-
-The name comes from the analogy of making something dry (static HTML) wet (interactive with JS) again.
-
-### The Full Hydration Lifecycle
-
-```
-Phase 1: Fast Initial Paint (HTML from CDN — no JS required)
-─────────────────────────────────────────────────────────────
-  CDN sends pre-rendered HTML → Browser paints content instantly
-  User can SEE the page: headings, text, images, layout
-  User CANNOT interact yet: buttons don't work, links may not work
-  ↕ "Flash of non-interactive content" window
-
-Phase 2: JavaScript Download
-─────────────────────────────
-  Browser downloads JS bundle (can be 50KB–500KB+)
-  This happens in parallel with the user reading content
-  Speed depends on network; can be slow on mobile/3G
-
-Phase 3: JavaScript Execution & Framework Initialization
-──────────────────────────────────────────────────────────
-  Browser parses and executes the JS bundle
-  React/Vue initializes, reads component tree
-
-Phase 4: Hydration — Attaching Event Handlers to Existing DOM
-──────────────────────────────────────────────────────────────
-  Framework "hydrates" the existing HTML DOM nodes
-  Attaches onClick, onSubmit, onInput handlers
-  Sets up reactive state, data bindings, router
-  User can NOW fully interact with the page
-```
-
-### Hydration in Code
-
-```jsx
-// In Next.js — this runs in the browser after the static HTML is loaded
-import { useState } from 'react';
-
-export default function EnrollButton({ studentId, courseId }) {
-  const [enrolled, setEnrolled] = useState(false);
-  const [loading, setLoading] = useState(false);
-
-  async function handleEnroll() {
-    setLoading(true);
-    // This API call only happens AFTER hydration — not at build time
-    await fetch('/api/enroll', {
-      method: 'POST',
-      body: JSON.stringify({ studentId, courseId })
-    });
-    setEnrolled(true);
-    setLoading(false);
-  }
-
-  // The initial HTML (from SSG) renders this button without event handlers
-  // After hydration, the onClick is attached and the button becomes interactive
-  return (
-    <button onClick={handleEnroll} disabled={loading}>
-      {enrolled ? 'Enrolled!' : loading ? 'Enrolling...' : 'Enroll Now'}
-    </button>
-  );
-}
-```
-
-### Trade-offs: Time-to-Interactive vs. Initial Load Speed
-
-```
-Metric              SSG + Hydration    Pure SPA (CSR)   Pure SSR
-──────────────────────────────────────────────────────────────────
-First Paint (FP)         Fast               Slow            Medium
-First Contentful Paint   Fast               Slow            Medium
-Time to Interactive      Medium             Slow            Medium
-SEO Crawlability         Excellent          Poor            Excellent
-Server Load              Minimal            Minimal         High
-CDN Cacheable            Yes                Yes             Partial
-```
-
-### The Hydration Problem: Double Work
-
-A subtle performance issue: with full hydration, the browser does **double the work**:
-1. The server (or build step) renders the HTML
-2. The JavaScript framework re-processes the same component tree to attach handlers
-
-This is being addressed by newer approaches:
-
-| Technique | Description | Used By |
-|---|---|---|
-| **Partial Hydration** | Only hydrate interactive components (not static content) | Astro |
-| **Progressive Hydration** | Hydrate components lazily as they enter the viewport | React 18 (Suspense) |
-| **Islands Architecture** | Static HTML "ocean" with isolated interactive JS "islands" | Astro, Fresh (Deno) |
-| **React Server Components** | Server renders components that never hydrate — zero client JS | Next.js App Router |
-
----
-
-## Evaluation of JAMstack: Strengths, Frontiers & Limits
-
-### Strengths: Comprehensive Coverage of Storage + Logic + Presentation
-
-JAMstack cleanly addresses all three pillars:
-
-| Pillar | JAMstack Solution | Benefit |
-|---|---|---|
-| **Storage** | Headless CMS + API + Database | Flexible, API-accessible, multi-frontend |
-| **Logic** | Serverless Functions + Edge Functions | Auto-scaling, pay-per-use, globally distributed |
-| **Presentation** | SSG + CDN + Hydration | Sub-second loads, globally fast, SEO-friendly |
-
-**Additional strengths:**
-
-- **Security**: No server-side rendering means vastly reduced attack surface. No database exposed to web servers. Serverless functions have minimal, single-purpose access.
-- **Scalability**: CDN-served HTML scales infinitely at near-zero cost. Traffic spikes don't crash servers because there are no servers to crash.
-- **Developer Experience**: Git-based deployments (push to main → auto-build → auto-deploy), instant rollbacks, branch previews.
-- **Cost**: CDN serving is extremely cheap at scale. No server to maintain, patch, or monitor.
-
-### Emerging Demands: Real-Time Synchronization
-
-JAMstack's pre-built HTML model works perfectly for **mostly-static content** (blogs, documentation, marketing, e-commerce product pages). But it faces challenges for **real-time applications**:
-
-**Applications requiring real-time sync:**
-
-| Use Case | Why JAMstack Struggles |
+| Kind of site | Good fit? |
 |---|---|
-| **Live chat / Messaging** | Messages must appear instantly — can't wait for a rebuild |
-| **Collaborative editing** | Multiple users editing the same doc (Google Docs style) |
-| **Live sports scores / Stock tickers** | Data changes every second |
-| **Real-time multiplayer games** | Requires persistent, low-latency bidirectional connections |
-| **Live dashboards / Analytics** | Metrics update continuously |
+| Course book, documentation, blog, landing pages | Yes |
+| Product catalogue | Yes, with incremental regeneration for stock and prices |
+| Shopping cart and checkout | Partly: a static frontend calling a cart and payment API |
+| Dashboard with live data | Partly: a static shell plus a live connection for the data |
+| Real-time collaboration, like Google Docs | No: it needs servers holding live connections |
 
-**Solutions being adopted:**
+The same API-first design also helps with new kinds of screen: if all your data is behind a clean API, a voice assistant, a smart TV app or a mobile app can use it as easily as your website.
 
-```
-WebSockets — Persistent bidirectional connection:
-  Browser ←──────────────────▶ Server
-  (full-duplex, server can push updates at any time)
-
-Server-Sent Events (SSE) — One-way server push:
-  Browser ◀────────────────── Server
-  (server streams updates; browser can't send back)
-
-Long Polling — Frequent HTTP polling:
-  Browser ──▶ Server (holds connection until data available) ──▶ Browser
-  (simulates push with repeated requests)
-```
-
-**Real-time services for JAMstack:**
-- **Pusher** / **Ably** — Managed WebSocket infrastructure
-- **Supabase Realtime** — PostgreSQL change subscriptions via WebSockets
-- **Firebase Realtime Database** / **Firestore** — Google's real-time data sync
-
-### Emerging Demands: Novel Display Interfaces
-
-The JAMstack model was designed for the browser. New display interfaces challenge its assumptions:
-
-| Interface | Challenge |
-|---|---|
-| **Voice assistants** (Alexa, Siri, Google) | Need structured data / audio responses, not HTML |
-| **AR/VR headsets** (Apple Vision Pro, Quest) | Need 3D scene graphs, not 2D HTML documents |
-| **Smart TVs / Game Consoles** | Limited browsers, different interaction models |
-| **IoT / E-ink displays** | Minimal compute, tiny payloads |
-| **Digital signage** | Full-screen media, no user interaction |
-
-The solution is the **"API-first" model** — if the backend is a clean API, any frontend (browser, voice, VR, IoT) can consume it. This is JAMstack's greatest strength for multi-channel delivery.
-
-### Performance Bottlenecks at Scale
-
-JAMstack is not without limits:
-
-**Build Time Explosion:**
-```
-100 pages:   Build in 5 seconds     ✓
-1,000 pages: Build in 50 seconds    ✓
-10,000 pages: Build in 8 minutes    ⚠️ (getting slow)
-100,000 pages: Build in 80 minutes  ✗ (painful for frequent updates)
-1,000,000 pages: Build in 13 hours  ✗ (e-commerce with huge catalog)
-```
-
-**Solutions:**
-- **ISR (Incremental Static Regeneration)** — Next.js feature: regenerate individual pages in the background without a full rebuild
-- **On-demand ISR** — Regenerate a page via webhook when its content changes in the CMS
-- **Distributed builds** — Parallelize build across multiple machines
-
-**Cold Starts in Serverless Functions:**
-
-```
-First request to a serverless function (after idle period):
-  → Container must be initialized → Function code loaded → ~200-1500ms delay
-  → "Cold start" — noticeable latency on the first hit
-
-Subsequent requests (within a few minutes):
-  → Container already warm → ~10-50ms — fast
-```
-
-Solutions: Provisioned concurrency (AWS), always-on functions, edge functions (no cold start).
-
-### The Ongoing Evolution of Web Architecture
-
-JAMstack continues to evolve rapidly:
-
-| Evolution | What It Means |
-|---|---|
-| **Edge-first computing** | Move server logic to CDN edge nodes (sub-millisecond everywhere) |
-| **React Server Components** | Server-rendered components with zero client JavaScript |
-| **Islands Architecture** | Minimal JavaScript, maximum static content |
-| **Durable Objects / D1** | Databases at the edge (Cloudflare) — no central DB latency |
-| **WASM on the Edge** | Run Rust/Go compiled to WebAssembly at CDN edge nodes |
-
-The boundary between "static" and "dynamic" continues to blur — the future is **adaptive rendering**: the framework automatically chooses the best rendering strategy (SSG, SSR, CSR, edge) per page, per user, per context.
-
-### Summary: When to Choose JAMstack
-
-| Situation | JAMstack? |
-|---|---|
-| Marketing site / landing pages | Yes — perfect fit |
-| Blog / documentation | Yes — ideal |
-| E-commerce (product catalog) | Yes — with ISR for inventory |
-| E-commerce (shopping cart / checkout) | Partially — JAMstack frontend + dedicated cart API |
-| SaaS dashboard with real-time data | Partially — static shell + WebSocket for live data |
-| Collaborative real-time app (Google Docs style) | No — need full server infrastructure |
-| High-frequency trading / finance | No — latency and real-time requirements exceed JAMstack |
-| Social media feed (real-time updates) | Partially — hybrid approach needed |
+---
 
 ## Summary
 
@@ -778,3 +301,9 @@ Try to answer before opening each answer.
 
     ??? success "Show answer"
         No application server or database answers page requests, only static files on a CDN, so there's much less to attack. The dynamic APIs still need to be secured.
+
+!!! quiz "Question 3"
+    A pre-built course page shows instantly, but clicking "Enrol" does nothing for the first two seconds on a slow phone. Why?
+
+    ??? success "Show answer"
+        The HTML arrived first, but the JavaScript hadn't finished downloading and hydrating the page, so no click handler was attached yet. Sending less JavaScript (code splitting, hydrating only interactive parts) shortens that gap.

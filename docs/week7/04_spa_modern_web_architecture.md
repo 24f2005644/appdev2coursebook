@@ -15,38 +15,19 @@
 
 ---
 
-## Traditional Web UX vs. SPA User Experience
+## Multi-page and single-page apps
 
-### The Multi-Page Application (MPA) Experience
-Every user action that changes the page content in a traditional MPA follows the same painful cycle:
+In a traditional **multi-page app (MPA)**, such as a Flask app with Jinja2 templates, every link or form submission fetches a whole new HTML page:
 
-```
-User Clicks Link
-      │
-      ▼
-Browser sends HTTP GET to server
-      │
-      ▼
-Server queries DB, builds full HTML response
-      │
-      ▼
-Browser discards current page (white flash)
-      │
-      ▼
-Browser parses new HTML, downloads CSS/JS again
-      │
-      ▼
-New Page Renders (≈ 500ms – 3s of lost time per click)
+```mermaid
+flowchart LR
+    C([User clicks a link]) --> R[Browser requests a new page] --> S[Server queries the database<br/>and builds the full HTML]
+    S --> D[Browser throws away the current page] --> N[Browser draws the new page]
 ```
 
-**Key problems**:
-- **White screen / Flash of Unstyled Content (FOUC)** on every navigation.
-- **Re-downloading redundant resources**: The same header, navbar, footer scripts and stylesheets are re-evaluated on every page load.
-- **Lost client state**: Shopping cart UI, scroll position, sidebar open/closed, in-progress form data — all wiped clean.
-- **Poor perceived performance**: Even on fast connections, round-trip latency is noticeable.
+That brings the problems from the opening: a blank flash between pages, the same header, menu and scripts processed again on every click, and anything on the page that wasn't saved (scroll position, an open panel, a half-typed form) lost.
 
-### The Single Page Application Experience
-In an SPA, the browser loads the application **once**. All subsequent navigation is handled entirely by client-side JavaScript.
+A **single-page app (SPA)** loads once. After that, JavaScript handles navigation itself, fetching only the data it needs:
 
 ```mermaid
 flowchart TD
@@ -61,489 +42,243 @@ flowchart TD
     B --> C
 ```
 
-### Real-World SPA Examples
-| Application | SPA Characteristic |
-| :--- | :--- |
-| **Gmail** | Reading/composing emails without full reload; background sync of new messages |
-| **Google Maps** | Seamless pan/zoom; layer toggling; route searching without page reload |
-| **Facebook / X (Twitter)** | Infinite scroll feeds; notifications; media playback continues during navigation |
-| **Figma / draw.io** | Complex design canvas that would be impossible with MPAs |
+Gmail, Google Maps, social media feeds and design tools such as Figma all work this way: you move around without the page reloading, and things like a playing video or an open chat keep going.
 
 ---
 
-## Evolution & Technical Mechanisms of SPAs
+## How we got here
 
-### Phase 1 — The Monolithic HTML Approach (Early 2000s)
-The first attempts at "no-reload" pages involved loading *all possible content* upfront and toggling visibility with CSS:
+**Hiding and showing sections (early 2000s).** The first "no reload" sites put every page in one HTML file and toggled which section was visible. The whole site downloaded up front, including pages nobody visited, so it only worked for tiny sites.
 
-```javascript
-// Very early "SPA": hide/show entire sections
-function showPage(pageId) {
-  document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
-  document.getElementById(pageId).style.display = 'block';
-}
-```
+**Browser plugins (2000s).** Rich interactive apps ran inside plugins: Java applets, Adobe Flash and Microsoft Silverlight. They were powerful, but had frequent security holes, drained batteries and didn't run on phones. Apple never allowed Flash on the iPhone, and Adobe ended Flash in 2020.
 
-**Problems**:
-- The entire website HTML was transferred in one massive initial document.
-- Enormous initial payload — even pages the user would never visit were downloaded.
-- Not scalable beyond trivially small sites.
-
-### Phase 2 — The Plugin Era (2000s)
-To work around HTML/JS limitations of that era, browsers relied on third-party plugins for rich interactive applications:
-
-| Technology | Vendor | Demise |
-| :--- | :--- | :--- |
-| **Java Applets** | Sun / Oracle | Security vulnerabilities; high latency; poor mobile support |
-| **Flash / ActionScript** | Macromedia → Adobe | No iOS support (Steve Jobs' 2010 letter); battery drain; deprecated 2020 |
-| **Silverlight** | Microsoft | Abandoned in favour of HTML5 standards |
-
-These plugins delivered rich interactive UIs but at the cost of security vulnerabilities, battery drain, heavy runtimes, and zero mobile compatibility.
-
-### Phase 3 — AJAX & the DOM Revolution (2005+)
-**AJAX (Asynchronous JavaScript and XML)** — later using JSON rather than XML — was the true breakthrough. Introduced famously with Gmail (2004) and Google Maps (2005).
+**Ajax (from 2004–05).** The real breakthrough, popularised by Gmail and Google Maps: JavaScript asks the server for **data** in the background, without loading a new page, and updates just the part of the page that changed. It was originally done with `XMLHttpRequest` and XML; today it's `fetch` or Axios with JSON:
 
 ```javascript
-// Classic XMLHttpRequest (pre-Fetch)
-const xhr = new XMLHttpRequest();
-xhr.open('GET', '/api/user/1');
-xhr.onload = function() {
-  const user = JSON.parse(xhr.responseText);
-  document.getElementById('name').textContent = user.name;
-};
-xhr.send();
-```
-
-```javascript
-// Modern Fetch API equivalent
 fetch('/api/user/1')
   .then(res => res.json())
-  .then(user => {
-    document.getElementById('name').textContent = user.name;
-  });
+  .then(user => { document.getElementById('name').textContent = user.name; });
 ```
 
-**The key idea**: Instead of asking the server for a new HTML page, ask only for the **data** in JSON and reconstruct only the relevant DOM nodes.
-
-### Phase 4 — Real-Time Streaming Protocols
-For applications requiring live data (chat, trading dashboards, collaborative editors, live sports scores):
-
-| Protocol | Direction | Use Case | Notes |
-| :--- | :--- | :--- | :--- |
-| **Short Polling** | Client → Server (repeated) | Checking for updates periodically | Wasteful; high server load |
-| **Long Polling** | Client → Server (held) | Quasi-real-time notifications | Server holds response open until data arrives |
-| **WebSockets** | Bidirectional | Chat, multiplayer games, collaborative tools | Full-duplex persistent TCP connection |
-| **Server-Sent Events (SSE)** | Server → Client only | Live feeds, notifications, progress bars | Lightweight; works over standard HTTP; auto-reconnect |
-
-```javascript
-// WebSocket (bidirectional)
-const ws = new WebSocket('wss://chat.example.com/socket');
-ws.onmessage = (event) => {
-  const msg = JSON.parse(event.data);
-  appendChatMessage(msg);
-};
-ws.send(JSON.stringify({ text: 'Hello!' }));
-
-// Server-Sent Events (server-to-client streaming)
-const sse = new EventSource('/api/live-scores');
-sse.onmessage = (event) => {
-  updateScoreboard(JSON.parse(event.data));
-};
-```
+**Real-time connections.** For chat, live scores or collaborative editing, the server needs to send data as soon as it changes. Polling, long polling, **WebSockets** (two-way) and **server-sent events** (server to browser only) are covered in [Week 10](../week10/06_client_side_updates_and_push_to_client.md).
 
 ---
 
-## Architectural Impact on the Backend Server
+## What happens to the server
 
-As SPAs shift all rendering responsibility to the client, the backend server's role fundamentally changes. There are three recognized architectural patterns:
+When the browser does the rendering, the server's job changes. There are three common shapes:
 
-```mermaid
-graph TD
-    subgraph Thin["Thin Server (REST API)"]
-    T_Client["SPA Client (Vue)"] -->|"JSON request"| T_Server["Stateless API Server"]
-    T_Server -->|"JSON response"| T_Client
-    end
+| | **Thin server** | **Thick server with sessions** | **Thick server, no sessions** |
+|---|---|---|---|
+| What the server sends | JSON only, through a REST or GraphQL API | Ready-made fragments of HTML that the page swaps in | Results of business logic, as JSON |
+| Where user state lives | In the browser, plus a token | In a session on the server (memory or Redis) | Sent with every request, usually in a signed token (JWT) |
+| Examples | A Vue SPA with a Flask API: your project | HTMX, Hotwire/Turbo (Rails) | APIs that read the user and permissions from a JWT on every request |
+| Scaling | Easy: any server can answer any request | Harder: sessions must be shared between servers | Easy |
+| Drawbacks | Large first download; harder for search engines | Server and page are closely tied | Bigger requests; a token can't easily be cancelled before it expires |
 
-    subgraph ThickStateful["Thick Stateful Server"]
-    TS_Client["Client (Browser)"] -->|"HTTP request"| TS_Server["Stateful Server"]
-    TS_Server -->|"Partial HTML Fragments"| TS_Client
-    TS_Server --> TS_Session["Session Store / Memory"]
-    end
-
-    subgraph ThickStateless["Thick Stateless Server"]
-    TL_Client["SPA Client"] -->|"Full context in request"| TL_Server["Stateless Server"]
-    TL_Server -->|"Computed result"| TL_Client
-    end
-```
-
-### Thin Server Architecture *(most common with SPAs)*
-- The backend server provides only a **REST or GraphQL API** returning JSON payloads.
-- The server is **stateless**: it stores no user session information between requests.
-- All presentation logic — routing, rendering, validation feedback, UI state — lives in the client SPA.
-- **Advantages**:
-  - Extremely easy to scale horizontally (add more API server instances behind a load balancer).
-  - API can be consumed by other clients too (mobile apps, IoT devices, third-party integrations).
-- **Disadvantages**:
-  - Initial page load requires downloading a JavaScript bundle before anything renders.
-  - SEO is harder since crawlers may not execute JavaScript.
-
-### Thick Stateful Server Architecture
-- The server **maintains user session state** in memory or a session store (e.g., Redis).
-- The server produces **partial HTML fragments or JSON snippets** rather than full pages, which the client injects into the DOM.
-- Technologies: HTMX, Hotwire/Turbo (Rails), traditional JSP sessions.
-- **Advantages**:
-  - Server has full context at all times; good for complex authorization logic.
-- **Disadvantages**:
-  - Horizontal scaling is difficult because sessions are tied to specific server instances (requires sticky sessions or shared session stores).
-  - Tight coupling between server and client presentation.
-
-### Thick Stateless Server Architecture
-- The client packages the **entire application context** (user ID, current state) into each request.
-- The server reconstructs any necessary context purely from the request payload, applies business logic, and returns results — without storing anything between requests.
-- Implemented commonly via **JWT (JSON Web Tokens)** containing user identity and permissions in a signed, self-contained token.
-- **Advantages**:
-  - Perfectly horizontal scaling; any server can handle any request.
-  - No shared session storage required.
-- **Disadvantages**:
-  - Larger request payloads.
-  - Token revocation is non-trivial.
+The thin server is the usual partner for a Vue SPA. The same API can then also serve a mobile app or other services.
 
 ---
 
-## Local Execution & Offline Web Storage
+## Storing data in the browser
 
-### The `file://` Protocol
-SPAs can be loaded directly from the local filesystem using the `file://` protocol rather than a web server:
-
-```
-file:///C:/Users/User/myapp/dist/index.html
-```
-
-Use cases:
-- Offline kiosk applications.
-- Packaged desktop apps via Electron.
-- Development testing without a server.
-
-> [!WARNING]
-> **CORS Restrictions**: The `file://` protocol restricts cross-origin requests. Fetch API calls to external URLs may fail due to security policies unless the browser is launched with relaxed security flags.
-
-### Web Storage APIs
-
-The browser provides three tiers of client-side data persistence:
-
-| API | Storage Limit | Scope | Persistence | Access |
-| :--- | :--- | :--- | :--- | :--- |
-| **`localStorage`** | ~5–10 MB | Per origin (domain) | Persists indefinitely (until cleared) | Synchronous |
-| **`sessionStorage`** | ~5–10 MB | Per tab per session | Cleared when tab is closed | Synchronous |
-| **`IndexedDB`** | Hundreds of MB / GB | Per origin | Persists indefinitely | Asynchronous (Promise/Callback-based) |
+| | `localStorage` | `sessionStorage` | `IndexedDB` |
+|---|---|---|---|
+| Size | About 5–10 MB | About 5–10 MB | Hundreds of MB or more |
+| Lasts | Until cleared | Until the tab is closed | Until cleared |
+| Shared between | All tabs on the same site | Only that tab | All tabs on the same site |
+| How you use it | Simple, synchronous key–value strings | Same as `localStorage` | An asynchronous database of objects, with indexes |
+| Good for | Theme, language, small settings | A draft that shouldn't outlive the tab | Offline data, large caches |
 
 ```javascript
-// localStorage — simple key-value persistence
 localStorage.setItem('theme', 'dark');
-const theme = localStorage.getItem('theme'); // 'dark'
-localStorage.removeItem('theme');
-
-// sessionStorage — tab-scoped ephemeral storage
-sessionStorage.setItem('draftMessage', 'Hello world...');
-
-// IndexedDB — structured, transactional, large-scale storage
-const request = indexedDB.open('MyApp', 1);
-request.onsuccess = (event) => {
-  const db = event.target.result;
-  // perform transactions here
-};
+localStorage.getItem('theme');               // 'dark'
+sessionStorage.setItem('draft', 'Hello…');
 ```
 
-### Offline Cache & App Update Lifecycle
-SPAs that implement Service Workers (see PWA section) can cache their application shell and assets:
-1. **First Visit**: Browser downloads and installs the Service Worker; caches `index.html`, CSS, and JS bundles.
-2. **Subsequent Visits (Online)**: Service Worker serves cached assets instantly; fetches only fresh data from network.
-3. **Offline**: Service Worker serves entirely from cache; queues mutations to sync later.
-4. **Update**: When a new version of the app is deployed, the Service Worker downloads the new bundle in the background and activates it on the next page load.
+[Persistent storage](../week6/01_persistent_storage.md) covers these in detail. Remember that anything in them can be read by any script on the page, so an XSS bug exposes it ([Frontend security](../week12/02_frontend_security.md)).
 
 ---
 
-## SPA Challenges & Trade-offs
+## The trade-offs of an SPA
 
-### Search Engine Optimization (SEO)
+### Search engines
 
-**The Problem**: Traditional web crawlers (Googlebot, Bingbot) historically only executed HTML fetched from the server. Since an SPA's content is generated dynamically by JavaScript at runtime, the crawler may see only:
+A crawler that doesn't run JavaScript sees only the empty shell of an SPA:
 
 ```html
-<!-- What the crawler sees without JS execution -->
 <div id="app"></div>
 ```
 
-Rather than the fully-rendered product listings, article text, or user profiles.
+Google's crawler does run JavaScript, but later and less reliably than it reads HTML, and many other crawlers and link previews (WhatsApp, Slack) don't at all. Fixes:
 
-**Solutions**:
-| Approach | How It Works | Trade-off |
-| :--- | :--- | :--- |
-| **Server-Side Rendering (SSR)** | Server pre-renders Vue components to HTML strings per request (e.g., Nuxt.js) | Increased server complexity and CPU load |
-| **Static Site Generation (SSG)** | Pre-renders all pages to static HTML at build time (e.g., Nuxt `generate`) | Only viable for content that doesn't require real-time personalization |
-| **Pre-rendering** | A headless browser visits routes at build time and saves the HTML snapshots | Works for small finite sets of routes |
-| **Dynamic Rendering** | Serve a crawler-specific server-rendered version, serve the SPA to browsers | Requires maintaining two rendering pipelines |
+| Approach | How it works | Trade-off |
+|---|---|---|
+| **Server-side rendering** | The server runs your Vue components for each request and sends real HTML (Nuxt) | A Node.js server to run and more load on it |
+| **Static generation** | All pages are built as HTML at deploy time (`nuxt generate`) | Only for pages that are the same for everyone |
+| **Pre-rendering** | A headless browser visits each route at build time and saves the HTML | Only practical for a fixed, small set of routes |
 
-### Browser History Management
-The browser's back/forward navigation must remain intuitive in an SPA:
-- **Hash Mode** (`/#/route`): Changes to the hash portion of the URL never trigger HTTP requests, making it the safest default.
-- **HTML5 History Mode**: Uses `history.pushState()` to manipulate the URL without reload. Requires server-side fallback.
-- **Deep-Linking**: Sharing or bookmarking a specific route (e.g., `https://app.com/user/42/orders`) must produce the correct view when loaded directly — requiring the server to serve `index.html` for all paths and letting Vue Router re-initialize to the correct view.
+For a logged-in dashboard, none of this matters: search engines can't see it anyway. It matters for public pages such as a course catalogue. [JAMstack architecture](../week8/04_jamstack_architecture.md) goes further.
 
-### Analytics & Telemetry
-Traditional analytics (e.g., Google Analytics UA) track page views via the browser's `pageload` event. Since SPAs trigger no `pageload` on navigation:
+### The back button and shared links
+
+Users expect the back button, bookmarks and shared links to work. Vue Router handles this by changing the URL without reloading:
+
+- **Hash mode** (`/#/courses/5`): everything after `#` stays in the browser, so it always works, but the URLs look odd.
+- **History mode** (`/courses/5`): clean URLs using the browser's History API. But if someone opens `/courses/5` directly, the request reaches the **server**, which must answer with `index.html` so Vue Router can show the right page. Otherwise the user gets a 404.
+
+!!! mistake "Common mistake: 404 on refresh in history mode"
+    Your Vue app works until you press refresh on `/courses/5`. Add a catch-all route on the server that returns `index.html` for any path that isn't an API route or a static file.
+
+### Analytics
+
+Analytics tools count a page view when a page loads, and an SPA only loads once. Current Google Analytics (GA4) can count route changes automatically through its "enhanced measurement" setting; otherwise send a page view from the router yourself:
 
 ```javascript
-// Manual page view tracking in Vue Router navigation guard
-router.afterEach((to, from) => {
-  // Manually send a virtual pageview event to analytics
-  window.gtag('event', 'page_view', {
-    page_title: document.title,
-    page_path: to.fullPath
-  });
+router.afterEach((to) => {
+  window.gtag('event', 'page_view', { page_path: to.fullPath, page_title: document.title });
 });
 ```
 
 ---
 
-## The Full Vue SPA Architecture
-
-A complete production Vue SPA combines all three pillars:
+## A complete Vue SPA
 
 ```mermaid
 flowchart TD
-    subgraph Client ["Client (Browser)"]
-        VueRouter["Vue Router\n(Client-Side Navigation)"]
-        Vuex["Vuex Store\n(Centralized State)"]
-        VueComponents["Vue Components\n(Reactive Views)"]
-        VueRouter <-->|"Route changes trigger component render"| VueComponents
-        VueComponents <-->|"Read state / Dispatch actions"| Vuex
+    subgraph Client ["Browser"]
+        VueRouter["Vue Router<br/>(which view)"]
+        Vuex["Vuex store<br/>(shared state)"]
+        VueComponents["Vue components<br/>(the UI)"]
+        VueRouter <-->|"route changes"| VueComponents
+        VueComponents <-->|"read state, dispatch actions"| Vuex
     end
-
-    subgraph Server ["Backend Server"]
-        API["REST / GraphQL API\n(Business Logic, Auth, DB)"]
+    subgraph Server ["Backend"]
+        API["Flask REST API<br/>(validation, auth, database)"]
     end
-
-    Vuex -->|"async fetch via Axios/Fetch"| API
-    API -->|"JSON response"| Vuex
+    Vuex -->|"Axios / fetch"| API
+    API -->|"JSON"| Vuex
 ```
 
-| Layer | Technology | Responsibility |
-| :--- | :--- | :--- |
-| **Presentation** | Vue Components + Templates | Render reactive UI from state |
-| **Navigation** | Vue Router | Map URL paths to component views; manage browser history |
-| **State** | Vuex Store | Single source of truth; actions handle async; mutations update state |
-| **API Communication** | Axios / Fetch API | HTTP requests to backend; JWT auth headers |
-| **Backend** | Flask / Node.js / Django | Business validation, DB persistence, authentication, REST/GraphQL endpoints |
+| Part | Does |
+|---|---|
+| **Vue components** | Draw the UI from the current state |
+| **Vue Router** | Maps URLs to views and keeps the back button working |
+| **Vuex** | Holds state shared between components; actions call the API |
+| **Axios or `fetch`** | Send HTTP requests, with the login token |
+| **Flask API** | Validates, checks permissions, reads and writes the database |
 
 ---
 
-## Progressive Web Apps (PWAs)
+## Progressive web apps
 
-### SPA vs. PWA — Clearing the Confusion
+A **progressive web app (PWA)** is a web app that can be **installed** like a native app and keeps working **offline**. SPA and PWA are separate ideas: an SPA is about how pages are rendered, a PWA about these app-like abilities. Many Vue apps are both, but a multi-page site can be a PWA too.
 
-> [!IMPORTANT]
-> **SPA and PWA are independent concepts that can overlap.** An SPA is an *architectural pattern* about how content is rendered. A PWA is a *set of browser capabilities* that make web apps behave like native apps. You can have:
-> - An SPA that is **not** a PWA (no offline support, no install prompt).
-> - A PWA that is **not** an SPA (multi-page app with a Service Worker).
-> - An SPA that **is** a PWA (most modern Vue apps aim for this).
+A PWA needs:
 
-### The Three Core PWA Requirements
-
-To qualify as a PWA (and receive the browser "Add to Home Screen" / "Install" prompt):
-
-1. **Served over HTTPS** (or `localhost` for development).
-2. **Web App Manifest** (`manifest.json`) present and linked.
-3. **Service Worker** registered.
-
-### Web App Manifest (`manifest.json`)
-The manifest provides metadata that tells the browser how to present the app when installed:
+1. **HTTPS** (or `localhost` while developing).
+2. A **web app manifest**, a `manifest.json` linked from the page, describing the app's name, icons and how it opens.
+3. A **service worker**, which provides the offline support.
 
 ```json
 {
-  "name": "My Vue App",
-  "short_name": "VueApp",
+  "name": "MAD2 Course Portal",
+  "short_name": "MAD2",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
   "theme_color": "#4DBA87",
   "icons": [
-    {
-      "src": "/img/icons/android-chrome-192x192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/img/icons/android-chrome-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
+    { "src": "/icons/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/512.png", "sizes": "512x512", "type": "image/png" }
   ]
 }
 ```
 
-- `"display": "standalone"` removes the browser navigation chrome; the app looks and feels like a native app.
-- `"start_url"` defines which route opens when the app is launched from the home screen icon.
+`"display": "standalone"` opens the installed app in its own window, without the browser's address bar.
 
-### Service Workers
-A Service Worker is a JavaScript file that runs in a **background thread** entirely separate from the main browser page. It acts as a programmable network proxy between the web page and the internet.
+### Service workers
+
+A **service worker** is a script that the browser runs in the background, separately from your page. It sits between your app and the network, so it can decide how each request is answered:
 
 ```mermaid
 flowchart LR
-    WebPage["Vue App (main thread)"] <-->|"postMessage / events"| SW["Service Worker\n(background thread)"]
-    SW <-->|"Cache API"| Cache["Local Cache Storage"]
-    SW <-->|"Fetch (conditional)"| Network["Network / API Server"]
+    P["Vue app"] <--> SW["Service worker"]
+    SW <--> C[("Cache")]
+    SW <-->|"when needed"| N["Network / API"]
 ```
 
-**Capabilities**:
-- **Offline caching**: Intercept `fetch` requests and serve from cache when offline.
-- **Background Sync**: Queue failed API mutations (e.g., a form submission while offline) and retry when connectivity is restored.
-- **Push Notifications**: Receive push messages from the server even when the browser tab is closed.
-- **Periodic Background Sync**: Pre-fetch fresh content while the app is not actively open.
+- **Offline:** on the first visit it saves the app's files in a cache; later it serves them from the cache, even without a connection.
+- **Background sync:** a form submitted offline can be stored and sent when the connection returns.
+- **Push notifications:** it can receive messages from the server even when no tab is open (see [Push notifications](../week10/09_push_notifications_and_modern_push_protocols.md)).
+- **Updates:** when you deploy a new version, it downloads the new files in the background and uses them from the next visit.
 
 ```javascript
-// Registering a service worker in main.js
+// main.js
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/service-worker.js')
-      .then(reg => console.log('SW registered:', reg.scope))
-      .catch(err => console.error('SW registration failed:', err));
-  });
+  navigator.serviceWorker.register('/service-worker.js');
 }
 ```
 
-### WebAssembly (Wasm) in PWAs
-- **WebAssembly** is a low-level binary instruction format that runs in the browser at near-native speed.
-- Languages like C, C++, Rust, and Go can be compiled to `.wasm` and loaded by JavaScript.
-- Enables computationally intensive tasks in the browser: image/video processing, 3D physics simulations, cryptography, complex spreadsheet calculations.
-- **Case Study**: `app.diagrams.net` (formerly draw.io) — a production PWA that handles complex vector graph rendering entirely in the browser, works offline, and can be installed as a desktop application.
+Vue CLI's PWA plugin (`vue add pwa`) generates the manifest and a service worker for you.
+
+??? info "Deep dive: WebAssembly"
+    **WebAssembly** (Wasm) is a compact binary format that browsers run at close to native speed. Code written in C, C++, Rust or Go can be compiled to it and called from JavaScript. It's used for heavy work in the browser: image and video editing, games and physics, CAD tools, and running Python in the browser (Pyodide). draw.io (diagrams.net) is an example of a demanding app that runs entirely in the browser, works offline and can be installed.
 
 ---
 
-## Multithreading with Web Workers
+## Web Workers: keeping the page responsive
 
-### JavaScript's Single-Threaded Limitation
-JavaScript, by design, runs in a **single-threaded event loop**. Only one piece of code can execute at a time. Long-running synchronous operations block the thread, causing the UI to freeze:
+JavaScript on a page runs on a single **main thread**, which also handles clicks, typing and drawing. While a long calculation runs there, the page freezes:
 
 ```javascript
-// This freezes the browser tab for several seconds:
-function computeFibonacci(n) {
-  if (n <= 1) return n;
-  return computeFibonacci(n - 1) + computeFibonacci(n - 2);
-}
-const result = computeFibonacci(45); // UI completely frozen for ~5s
+function fib(n) { return n <= 1 ? n : fib(n - 1) + fib(n - 2); }
+fib(45);    // the tab is frozen for several seconds
 ```
 
-### Web Workers: True Background Threads
-Web Workers allow CPU-intensive code to run in a completely **separate OS thread**, keeping the main UI thread free to respond to user input:
+A **Web Worker** runs a script on a separate background thread. The page and the worker can't share variables; they send each other messages:
 
 ```mermaid
 flowchart LR
-    subgraph main["Main Thread (UI Thread)"]
-        UI["Vue Components\n(Reactive DOM)"]
-        EventLoop["Event Loop"]
-    end
-
-    subgraph worker["Worker Thread (Background)"]
-        Heavy["Heavy Computation\n(Fibonacci, Image Processing, etc.)"]
-    end
-
-    UI -->|"postMessage(data)"| Heavy
-    Heavy -->|"postMessage(result)"| UI
+    UI["Page (main thread)<br/>Vue components"] -->|"postMessage({ n: 45 })"| W["Worker thread<br/>the heavy calculation"]
+    W -->|"postMessage({ result })"| UI
 ```
 
-#### Main Thread (app.js):
-```javascript
-// Create a Web Worker from a separate JS file
-const worker = new Worker('/workers/fibonacci-worker.js');
+=== "Page: app.js"
 
-// Send data to the worker
-worker.postMessage({ n: 45 });
+    ```javascript
+    const worker = new Worker('/workers/fib-worker.js');
+    worker.postMessage({ n: 45 });
+    worker.onmessage = (event) => {
+      console.log(event.data.result);    // the UI stayed responsive meanwhile
+    };
+    ```
 
-// Receive result asynchronously (UI remains responsive)
-worker.onmessage = (event) => {
-  console.log('Fibonacci result:', event.data.result);
-  // Update Vue component with result
-};
-```
+=== "Worker: fib-worker.js"
 
-#### Worker Thread (fibonacci-worker.js):
-```javascript
-// Web Workers have no access to DOM or Vue instance
-self.onmessage = (event) => {
-  const n = event.data.n;
-  const result = fibonacci(n); // May take several seconds
-  self.postMessage({ result });
-};
+    ```javascript
+    self.onmessage = (event) => {
+      const result = fib(event.data.n);
+      self.postMessage({ result });
+    };
 
-function fibonacci(n) {
-  if (n <= 1) return n;
-  return fibonacci(n - 1) + fibonacci(n - 2);
-}
-```
+    function fib(n) { return n <= 1 ? n : fib(n - 1) + fib(n - 2); }
+    ```
 
-### Web Workers in SPAs — Practical Roles
-| Role | Example |
-| :--- | :--- |
-| **Heavy computation** | Parsing large CSV/JSON files, Fibonacci, matrix operations |
-| **Background data fetching** | Pre-fetching next page content while user reads current page |
-| **Compression / Encryption** | Gzip, AES — intensive but non-UI operations |
-| **Service Workers** | Special type of Web Worker for caching and push (runs persistently) |
-
-> [!NOTE]
-> **Restrictions**: Web Workers cannot access the DOM, `window`, `document`, or Vue component instances. They communicate exclusively via message passing (`postMessage` / `onmessage`).
+Use workers for parsing large files, compression, encryption, or any calculation long enough to make the page stutter. A worker **can't touch the page**: no `document`, no `window`, no Vue components. It only sends back data, and the page updates itself.
 
 ---
 
-## Architectural Comparison: Web Apps vs. Native Apps
+## Web apps and native apps
 
-### Native Applications
+| | **Native apps** (Swift, Kotlin, Flutter) | **Web apps** |
+|---|---|---|
+| Reaching users | Separate apps per platform; through app stores, with review | One codebase for every device; just a URL |
+| Updates | Users must install them | Everyone gets the new version on their next visit |
+| Device features | Everything: camera, Bluetooth, NFC, background tasks, widgets | Many, and growing |
+| Speed | The fastest | Fast, and close to native for heavy work with WebAssembly |
+| Can be found through | App stores | Search engines and shared links |
 
-| Platform | Primary Language(s) | SDK |
-| :--- | :--- | :--- |
-| iOS / macOS | Swift, Objective-C | UIKit / SwiftUI |
-| Android | Kotlin, Java | Android SDK |
-| Cross-platform | Dart | Flutter |
-| Cross-platform | C# | .NET MAUI / Xamarin |
-
-**Advantages of Native**:
-- Direct access to all OS and hardware APIs (camera, GPS, accelerometer, Bluetooth, NFC, biometrics).
-- Maximum rendering performance using platform-native UI components.
-- Background execution capabilities without browser sandboxing restrictions.
-- Better integration with system features (widgets, lock screen, notifications, shortcuts).
-
-**Disadvantages of Native**:
-- **Per-platform development**: An iOS app and an Android app typically require separate codebases, teams, and expertise.
-- **App Store distribution**: Must submit to review; updates can take days to approve.
-- **Installation friction**: Users must navigate to an app store, download, and install.
-
-### Modern Web Applications
-
-**Advantages of Web**:
-- **Write once, reach everywhere**: A single Vue.js codebase runs in every modern browser (desktop, mobile, tablet).
-- **Zero installation**: Users navigate to a URL — no download, no install, no review process.
-- **Instant updates**: Deploy a new version; every user gets it immediately on next visit.
-- **Open standards**: HTML, CSS, and JavaScript are open, governed by the W3C and TC39 — no vendor lock-in.
-- **Discoverability**: URLs are shareable, indexable, and deep-linkable.
-
-**Disadvantages of Web**:
-- **API coverage gap**: Until recently, native hardware features (camera, NFC, Bluetooth, File System) were inaccessible.
-- **Performance ceiling**: V8/SpiderMonkey JavaScript engines are fast but not as fast as compiled native code for intensive tasks (mitigated by WebAssembly).
-
-### The Convergence of Web and Native
-
-The gap between web and native is narrowing dramatically:
-
-| Modern Web API | Native Equivalent |
-| :--- | :--- |
-| **PWA / Service Worker** | Background execution, offline, push notifications |
-| **WebAssembly** | Near-native computation speed |
-| **WebGL / WebGPU** | GPU-accelerated 3D rendering |
-| **Web Bluetooth API** | Bluetooth peripheral communication |
-| **Web USB API** | USB device communication |
-| **Web NFC** | NFC tag reading (Android Chrome) |
-| **File System Access API** | Read / write to local file system |
-| **Screen Wake Lock API** | Prevent screen from sleeping |
+The gap keeps narrowing. Browsers now offer service workers for offline use and push notifications, WebAssembly for speed, WebGPU for graphics, and APIs for Bluetooth, USB and local files (some only in Chromium-based browsers).
 
 ---
 
@@ -555,20 +290,6 @@ The gap between web and native is narrowing dramatically:
     - SPA challenges: SEO (content rendered by JavaScript), the back button and deep links (solved by the router), and page-view analytics.
     - PWA = SPA + manifest + service worker + HTTPS → installable, works offline, can receive push messages.
     - Web Workers run CPU-heavy JavaScript in a background thread so the UI stays smooth.
-
-1. **SPA Core Idea**: Load once, navigate without page reloads; fetch only JSON data for updates.
-2. **Evolution**: Monolithic HTML → Flash/Plugins → AJAX → WebSockets/SSE.
-3. **Server Architectures**:
-   - **Thin Server**: Stateless JSON API only (best scalability, most common with Vue).
-   - **Thick Stateful**: Server holds sessions (hard to scale horizontally).
-   - **Thick Stateless**: Client sends full context per request (JWT pattern).
-4. **Web Storage Tiers**: `localStorage` (permanent) > `sessionStorage` (tab-scoped) > `IndexedDB` (large structured).
-5. **SPA Challenges**: SEO (crawlers can't run JS), History Management (deep-links need server fallback), Analytics (no `pageload` events).
-6. **SPA ≠ PWA**: They are independent. A PWA adds: HTTPS + Manifest + Service Worker.
-7. **Service Workers**: Background thread; network proxy; enables offline caching, push notifications, background sync.
-8. **WebAssembly**: Compile C/C++/Rust to near-native binary; runs in browser; used for compute-heavy tasks.
-9. **Web Workers**: Offload CPU-intensive tasks to a background thread to avoid freezing the UI event loop.
-10. **Web vs. Native**: Web = write once, zero install, instant deploy; Native = hardware API access, best performance. Gap rapidly closing via modern Web APIs.
 
 ## Check yourself
 
@@ -591,3 +312,9 @@ Try to answer before opening each answer.
 
     ??? success "Show answer"
         A **Web Worker**. It parses in a background thread and sends results back with `postMessage`.
+
+!!! quiz "Question 4"
+    Your Vue app uses Vue Router's history mode. Clicking to `/courses/5` works, but refreshing that page gives "404 Not Found". Why?
+
+    ??? success "Show answer"
+        On refresh the browser asks the **server** for `/courses/5`, and the server has no such file or route. Configure the server to return `index.html` for unknown non-API paths, so Vue Router can show the page.

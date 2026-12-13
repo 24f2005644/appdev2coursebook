@@ -118,8 +118,8 @@ function sumModern(...numbers) {
 console.log(sumModern(1, 2, 3, 4, 5)); // 15
 ```
 
-> [!IMPORTANT]
-> **Modern Standard**: Avoid the legacy `arguments` object. Use ES6 **Rest Parameters** (`...args`). Rest parameters produce a real array, work cleanly with arrow functions, and clearly document in the function signature that multiple inputs are accepted.
+!!! info "Modern Standard"
+    Avoid the legacy `arguments` object. Use ES6 **Rest Parameters** (`...args`). Rest parameters produce a real array, work cleanly with arrow functions, and clearly document in the function signature that multiple inputs are accepted.
 
 ---
 
@@ -181,8 +181,8 @@ console.log(double(10)); // 20
 console.log(triple(10)); // 30
 ```
 
-> [!NOTE]
-> When `createMultiplier` returns the inner function, that inner function maintains access to the `factor` variable even after `createMultiplier` has finished executing and returned. This powerful mechanism is called a **Closure**.
+!!! note
+    When `createMultiplier` returns the inner function, that inner function maintains access to the `factor` variable even after `createMultiplier` has finished executing and returned. This powerful mechanism is called a **Closure**.
 
 #### Functions are Objects and can have properties attached to them
 Because functions inherit from `Function.prototype` (which inherits from `Object.prototype`), they can store custom properties:
