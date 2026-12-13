@@ -1,14 +1,15 @@
 # Week 12 — Section 2: Frontend Security
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Identify frontend risks: third-party scripts, malicious extensions, client-side tampering.
+    - Set secure cookie flags: `Secure`, `HttpOnly`, `SameSite`.
+    - Explain and prevent XSS and CSRF.
+    - Explain the same-origin policy, CORS and Content Security Policy.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Week 12 — Section 2: Frontend Security**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Fundamentals of privacy and security](01_fundamentals_privacy_vs_security.md) and [Persistent storage](../week6/01_persistent_storage.md).
 
 ---
 
@@ -398,9 +399,33 @@ Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.trust
 
 *← [Section 1: Fundamentals](./01_fundamentals_privacy_vs_security.md) | Next → Section 3: Backend Security*
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Never trust the client: anything in the browser can be read or changed.
+    - **XSS**: attacker script runs in your page. Vue's `{{ }}` escapes HTML, so avoid `v-html` on user content, and add a CSP.
+    - **CSRF**: another site makes the victim's browser send a request with their cookies. Defend with `SameSite` cookies and CSRF tokens. Bearer tokens in headers aren't sent automatically, so they aren't affected.
+    - Cookies: `HttpOnly` (JavaScript can't read it), `Secure` (HTTPS only), `SameSite=Lax/Strict`.
+    - CORS *relaxes* the same-origin policy for chosen origins. It's not a protection for your API.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    A Vue page renders comments with `<div v-html="comment.body"></div>`. What's the risk and the fix?
+
+    ??? success "Show answer"
+        Stored XSS: a comment containing `<img src=x onerror=...>` runs script for every viewer, and can steal tokens from `localStorage`. Use `{{ comment.body }}`, or sanitise the HTML with a library such as DOMPurify if you must allow formatting.
+
+!!! quiz "Question 2"
+    Your Flask API authenticates using a session cookie. What extra protection is needed for state-changing requests?
+
+    ??? success "Show answer"
+        CSRF protection: `SameSite=Lax` (or `Strict`) on the cookie, plus a CSRF token checked on POST, PUT and DELETE, for example with Flask-WTF's CSRFProtect.
+
+!!! quiz "Question 3"
+    Does `CORS(app)` with `origins='*'` make your API more or less secure?
+
+    ??? success "Show answer"
+        Less restrictive. It lets any website's JavaScript read your API's responses. CORS loosens the browser's same-origin policy, so list only your frontend's origins.

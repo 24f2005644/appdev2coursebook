@@ -1,14 +1,15 @@
 # Topic 2: Architecture for Heavy Compute & Async Task Frameworks
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Explain separating the request–response path from background computation.
+    - State the goals of a task framework: define, dispatch, execute and track.
+    - Decide when background tasks are and aren't appropriate.
+    - Name the two essential components: a messaging system and workers.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 2: Architecture for Heavy Compute & Async Task Frameworks**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Web servers and concurrency](01_web_servers_concurrency.md).
 
 ---
 
@@ -311,9 +312,27 @@ Your Flask/Django App
 
 > Celery is covered in detail in **Topic 5**. The next topics (3 & 4) build the foundations of how messaging and queues actually work.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Web server = quick replies. Workers = slow jobs. Each can scale on its own.
+    - Pattern: the route **enqueues** a task and returns `202 Accepted` with a task id, and the client checks the status later.
+    - Good candidates: emails, reports and exports, image or video processing, scheduled jobs, calls to slow third-party APIs.
+    - Bad candidates: anything the user needs *right now* to continue, such as validating a login.
+    - Backend async (task queues) is a different idea from frontend async (`fetch`/`await`).
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Which of these should be a background task? (a) checking a password at login (b) emailing a monthly report to 5,000 users (c) generating a CSV export of 200k rows
+
+    ??? success "Show answer"
+        (b) and (c). (a) must happen during the request, because the user can't continue without the answer.
+
+!!! quiz "Question 2"
+    After queuing a CSV export, how does the Vue frontend find out it's done?
+
+    ??? success "Show answer"
+        The API returns a task id. The frontend **polls** `GET /api/tasks/<id>` until the status is `SUCCESS` and then downloads the file. Alternatives: the server pushes a notification (SSE, Week 10) or emails a link.

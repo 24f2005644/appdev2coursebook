@@ -1,14 +1,15 @@
 # Module 2: Client-Side Routing & Vue Router
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Explain client-side routing and the roles of `<router-link>` and `<router-view>`.
+    - Set up Vue Router 3 with `Vue.use(VueRouter)` and `new VueRouter({ routes })`.
+    - Use dynamic segments (`/user/:id`), `$route.params`, and `$router.push`.
+    - Compare hash mode with history mode, and fix the history-mode 404 on refresh.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Module 2: Client-Side Routing & Vue Router**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Vue components](../week4/03_vue_components.md). It also helps to have read [SPA architecture](03_spa_modern_web_architecture.md).
 
 ---
 
@@ -176,6 +177,82 @@ const app = new Vue({
   `
 }).$mount('#app')
 ```
+
+**Try it — a complete router app with the CDN.** Click the links: the page never reloads, and only the `<router-view>` area changes.
+
+``` { .html .runnable title="router-cdn.html" }
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vue-router@3.6.5/dist/vue-router.js"></script>
+  <style>
+    body { font-family: sans-serif; padding: 1rem; }
+    nav a { margin-right: .75rem; }
+    .router-link-exact-active { font-weight: bold; color: #42b883; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <nav>
+      <router-link to="/">Home</router-link>
+      <router-link to="/about">About</router-link>
+      <router-link to="/user/42">User 42</router-link>
+      <router-link to="/user/7">User 7</router-link>
+    </nav>
+    <hr>
+    <router-view></router-view>
+  </div>
+
+  <script>
+    const Home  = { template: '<h2>Home Page</h2>' };
+    const About = { template: '<h2>About Page</h2>' };
+    const User  = {
+      // $route.params holds the dynamic parts of the URL
+      template: `<div>
+        <h2>User {{ $route.params.id }}</h2>
+        <button @click="$router.push('/')">Go home with $router.push</button>
+      </div>`
+    };
+
+    const router = new VueRouter({
+      routes: [
+        { path: '/',         component: Home },
+        { path: '/about',    component: About },
+        { path: '/user/:id', component: User },
+        { path: '*',         redirect: '/' }
+      ]
+    });
+
+    new Vue({ el: '#app', router });
+  </script>
+</body>
+</html>
+```
+
+??? vue3 "Vue 3 equivalent: Vue Router 4"
+    Vue Router 4 replaces `new VueRouter({ mode })` with `createRouter` and an explicit `history` object.
+
+    ```javascript
+    import { createApp } from 'vue'
+    import { createRouter, createWebHashHistory } from 'vue-router'
+
+    const router = createRouter({
+      history: createWebHashHistory(),       // was: mode: 'hash' (the default)
+      routes: [
+        { path: '/', component: Home },
+        { path: '/about', component: About },
+        { path: '/:pathMatch(.*)*', redirect: '/' }   // was: path: '*'
+      ]
+    })
+
+    createApp(App).use(router).mount('#app')   // was: new Vue({ router })
+    ```
+
+    - `mode: 'hash'` → `createWebHashHistory()`; `mode: 'history'` → `createWebHistory()`
+    - The catch-all `'*'` route is now `'/:pathMatch(.*)*'`
+    - In components, `this.$router` and `this.$route` still work. With the Composition API you use `useRouter()` / `useRoute()` instead.
 
 ### 3.3 Two Key Injected Properties
 
@@ -702,8 +779,33 @@ When you hand navigation entirely to JavaScript:
 | Hash mode | Default; `/#/path`; no server config needed; hash never sent to server |
 | History mode | `mode: 'history'`; clean URLs; **requires server fallback** to `index.html` to avoid 404s |
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - `<router-link to="/x">` navigates without a reload. `<router-view>` is where the matched component appears.
+    - `this.$route` = the current location (params, query). `this.$router` = the navigation methods (`push`, `back`).
+    - Hash mode (`/#/user/42`) works on any static host. History mode (`/user/42`) needs the server to return `index.html` for unknown paths.
+    - Reusing a component for `/user/1` → `/user/2` does **not** recreate it. `watch` `$route` to reload data.
+    - Navigation guards (`beforeEach`) improve the user experience. Real access control belongs on the server.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    You go from `/user/1` to `/user/2`, and the page still shows user 1. The data loads in `created`. Why, and how do you fix it?
+
+    ??? success "Show answer"
+        Vue Router reuses the same `User` component instance, so `created` doesn't run again. Add `watch: { '$route.params.id': 'loadUser' }`, or use the `beforeRouteUpdate` guard.
+
+!!! quiz "Question 2"
+    Your Vue app in history mode works until a user refreshes on `/courses/5`, which gives a 404 from Flask. Fix it.
+
+    ??? success "Show answer"
+        Add a Flask catch-all route that returns the SPA's `index.html` for any path that isn't an API route or static file. The router then reads the URL and shows the right view.
+
+!!! quiz "Question 3"
+    What's the difference between `this.$route.params.id` and `this.$route.query.id`?
+
+    ??? success "Show answer"
+        `params` come from path segments defined in the route (`/user/:id` → `/user/42`). `query` comes from the query string (`/user?id=42`).

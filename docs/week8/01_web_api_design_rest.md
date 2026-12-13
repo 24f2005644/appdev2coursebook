@@ -1,14 +1,16 @@
 # Topic 1: Web API Design & REST Conventions
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Design APIs for the developers who will use them.
+    - Name resources with nouns and act on them with HTTP verbs.
+    - Choose between path segments and query parameters.
+    - Use the right verb and status code, and explain idempotency.
+    - Describe HATEOAS links and token, OAuth2 and JWT authentication.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 1: Web API Design & REST Conventions**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Web application development model](../week1/02_web_app_development_model.md) (REST basics from MAD1).
 
 ---
 
@@ -585,9 +587,33 @@ Strict theoretical REST purity is rarely the right goal:
 | Be consistent | Same conventions across all endpoints |
 | Design for developers | Optimize for DX, not theoretical purity |
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Nouns in URLs, verbs in methods: `GET /courses/5`, not `/getCourse?id=5`.
+    - Paths identify a resource (`/courses/5/students`). Query strings filter, sort or page (`?level=beginner&page=2`).
+    - `GET` reads (safe). `POST` creates. `PUT` replaces. `PATCH` updates part. `DELETE` removes. `GET`, `PUT` and `DELETE` are idempotent.
+    - Status codes matter: 200 OK, 201 Created, 204 No Content, 400 Bad Request, 401 Unauthenticated, 403 Forbidden, 404 Not Found, 409 Conflict, 500 Server Error.
+    - Use standard auth (tokens/JWT, OAuth2) instead of inventing your own.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Redesign these as REST endpoints: `/getAllCourses`, `/createCourse`, `/deleteCourse?id=5`, `/getStudentsOfCourse?id=5`.
+
+    ??? success "Show answer"
+        `GET /courses`, `POST /courses`, `DELETE /courses/5`, `GET /courses/5/students`.
+
+!!! quiz "Question 2"
+    Why should a successful `POST /courses` return 201 rather than 200?
+
+    ??? success "Show answer"
+        201 Created tells the client that a new resource was made. Usually the response also includes it, or its URL in a `Location` header.
+
+!!! quiz "Question 3"
+    Is `PATCH /courses/5 { "enrolled": "+1" }` idempotent? Why does it matter?
+
+    ??? success "Show answer"
+        No. Each retry adds another 1. It matters because clients and proxies may retry a request after a timeout. Idempotent operations (`PUT` with a full value, `DELETE`) are safe to retry.

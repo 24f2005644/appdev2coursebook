@@ -1,14 +1,12 @@
 # Topic 1: Review of MAD-I & Web Application Fundamentals
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 1: Review of MAD-I & Web Application Fundamentals**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Define what makes a program an *application* rather than just code.
+    - Name the frontend and backend components of a web app and what each is responsible for.
+    - Describe the client–server, request–response cycle.
+    - Explain why the web is the default platform for most new applications.
 
 > **MAD-II Week 1 | Detailed Notes**
 
@@ -196,8 +194,32 @@ WHY WEB?
   ✓ High flexibility (simple pages → complex systems)
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - An app = a user-facing program that stores and manipulates data to solve a task.
+    - Backend: data storage and business logic. Frontend: presentation and user interaction.
+    - The browser (client) sends an HTTP request, and the server returns a response. Every interaction in MAD1 followed this loop.
+    - The web wins on reach (any device with a browser), low cost to start, and flexibility.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    In a Flask + Jinja2 app from MAD1, where does the HTML that the user sees get generated: on the client or the server?
+
+    ??? success "Show answer"
+        On the **server**. Flask runs the Jinja2 template and sends finished HTML to the browser. In MAD2 you'll move much of this work to the **client** with Vue.
+
+!!! quiz "Question 2"
+    Name one advantage and one disadvantage of a web app compared with a native mobile app.
+
+    ??? success "Show answer"
+        Advantage: one codebase that works everywhere with no install, and updates instantly. Disadvantage: less access to device features (sensors, background work, offline storage) and usually lower performance than native code.
+
+!!! quiz "Question 3"
+    Which component would you change to switch the database from SQLite to PostgreSQL: frontend or backend?
+
+    ??? success "Show answer"
+        The **backend**. The frontend talks to the backend only through requests and responses, so it shouldn't notice the change.

@@ -1,14 +1,12 @@
 # 4. JSON (JavaScript Object Notation)
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **4. JSON (JavaScript Object Notation)**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Write valid JSON and spot the differences from JavaScript object literals.
+    - Serialise and parse with `JSON.stringify` and `JSON.parse`.
+    - Explain what is lost in a JSON round trip.
+    - Fetch and use JSON from an API.
 
 ---
 
@@ -416,8 +414,38 @@ console.log(original.b.c);  // 2 — original unchanged ✅
 | **Circular refs** | `stringify()` throws on circular structures | Use `flatted` or a custom replacer |
 | **Round-trip** | `stringify` → transmit → `parse` | Core of every REST API interaction |
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - JSON requires double quotes around keys and strings, and doesn't allow trailing commas, comments, `undefined` or functions.
+    - `JSON.stringify` drops `undefined` and functions, turns `Date` objects into strings, and fails on circular references.
+    - `JSON.parse` throws on invalid input, so wrap untrusted input in `try/catch`.
+    - JSON is the common language between your Flask API (`jsonify`) and your Vue frontend (`response.json()`).
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Which of these are valid JSON?
+
+    1. `{"a": 1}`
+    2. `{'a': 1}`
+    3. `{a: 1}`
+    4. `[1, 2, 3,]`
+    5. `"hello"`
+
+    ??? success "Show answer"
+        Only **1** and **5**. 2 uses single quotes, 3 has an unquoted key, and 4 has a trailing comma. A bare string, number or `null` is valid JSON.
+
+!!! quiz "Question 2"
+    What does `JSON.stringify({ a: undefined, b: () => 1, c: new Date(0) })` produce?
+
+    ??? success "Show answer"
+        `'{"c":"1970-01-01T00:00:00.000Z"}'`. `undefined` and the function are dropped, and the date becomes an ISO string, which `JSON.parse` won't turn back into a `Date`.
+
+!!! quiz "Question 3"
+    Why is `JSON.parse(JSON.stringify(obj))` a risky way to deep-clone?
+
+    ??? success "Show answer"
+        It loses functions, `undefined`, `Date` objects, `Map`/`Set` and class instances, and it throws on circular references. Modern browsers offer `structuredClone(obj)` instead.

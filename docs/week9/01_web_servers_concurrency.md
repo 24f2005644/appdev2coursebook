@@ -1,14 +1,12 @@
 # Topic 1: Web Servers & Concurrency Foundations
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 1: Web Servers & Concurrency Foundations**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Describe the basic accept → handle → respond loop of a web server.
+    - Compare Flask's non-threaded and threaded modes.
+    - Explain request-per-thread and its limits.
+    - Explain why long-running work inside a request is a problem even with threads.
 
 ---
 
@@ -301,9 +299,26 @@ The core architectural mistake is that the **HTTP request-response cycle is used
 
 > This is the core motivation for **Asynchronous Task Queues** — the subject of the rest of Week 9.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - A single-threaded server handles one request at a time, so one slow request blocks everyone.
+    - Threads isolate requests from each other, but each thread costs memory, and the *client* still waits for its own slow request.
+    - HTTP clients, proxies and browsers time out (often after 30–60 s), so a 5-minute job can't live inside a request.
+    - The real fix is to **decouple**: accept the request, queue the work, return immediately. That's the rest of this week.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    A photo upload triggers 2 minutes of face recognition inside the Flask route. With threading on, what problems remain?
+
+    ??? success "Show answer"
+        The uploading user waits 2 minutes and probably hits a timeout. Many uploads at once use up threads and CPU and slow down everyone. If the server restarts, the work is lost, and there is no progress tracking or retry.
+
+!!! quiz "Question 2"
+    Concurrency vs parallelism: which does a threaded Flask server on one CPU core provide?
+
+    ??? success "Show answer"
+        **Concurrency**: requests interleave (especially while waiting on I/O), but only one runs on the CPU at any instant. Python's GIL also limits CPU parallelism across threads.

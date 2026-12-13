@@ -1,14 +1,14 @@
 # Topic 02: Lightweight API Calls & Messaging Patterns
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Describe a lightweight messaging API call (a small HTTP POST that notifies another system).
+    - Explain why notifications are better than polling between organisations.
+    - Identify the parts of such a call: URL, method, headers, payload, response.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 02: Lightweight API Calls & Messaging Patterns**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Inter-service messaging recap](01_inter_service_messaging_and_message_queues_recap.md).
 
 ---
 
@@ -194,9 +194,26 @@ X-Signature-256: sha256=abc123    ← optional: for security verification
 
 > This sets the foundation for understanding **Webhooks** (Topic 3), which is the formalized, industry-standard implementation of this lightweight messaging pattern.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Notify with a small `POST` carrying an event payload. The receiver replies quickly with 2xx.
+    - `POST`, because the call delivers data and triggers an action, which `GET` must not do.
+    - Polling another company's API every few seconds wastes resources on both sides and still adds delay.
+    - This pattern is the basis of webhooks.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Why is `POST` used for event notifications instead of `GET`?
+
+    ??? success "Show answer"
+        `GET` should be safe (no side effects) and may be cached, prefetched or logged with its query string. A notification *delivers data* and triggers processing, which is `POST`'s job, with the data in the body.
+
+!!! quiz "Question 2"
+    Your app checks a payment provider every 10 s for 1,000 pending payments. What's wrong with this, and what's the alternative?
+
+    ??? success "Show answer"
+        That's 100 requests per second, mostly getting "no change". It wastes quota and still delays updates by up to 10 s. Register a webhook so the provider calls you once when each payment changes.

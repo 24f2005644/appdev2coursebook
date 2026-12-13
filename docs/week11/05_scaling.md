@@ -1,14 +1,12 @@
 # Scaling — Detailed Notes
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Scaling — Detailed Notes**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Define scaling and compare vertical with horizontal scaling.
+    - Separate static from dynamic content when scaling.
+    - Reason about throughput, bottlenecks and sudden traffic spikes.
+    - Name the building blocks: load balancer, CDN and proxy, database, and monitoring.
 
 > **Parent Topic:** Performance
 > **Scope:** Multi-user performance — how a web application behaves when many users access it simultaneously.
@@ -614,9 +612,26 @@ App Servers (expose /metrics endpoint)
 - **You cannot scale what you cannot see** — implement server logs and live monitoring (ELK + Prometheus/Grafana) from day one.
 - **Measure first, then scale** — find your actual bottleneck before throwing more hardware at the problem.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - **Vertical**: a bigger machine, simple but limited. **Horizontal**: more machines, which needs stateless servers.
+    - Serve static files from a CDN, so app servers only handle dynamic requests.
+    - The bottleneck is usually the **database**. Cache reads and scale reads with replicas.
+    - Plan for spikes: queues, autoscaling, caching, and degrading gracefully.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Your Flask app stores uploaded files on the server's local disk. Why does this block horizontal scaling?
+
+    ??? success "Show answer"
+        With several servers, a file saved on server A isn't on server B, so later requests that land elsewhere fail. Use shared storage (an object store such as S3, or a shared volume) so every server sees the same files.
+
+!!! quiz "Question 2"
+    Results day brings 50× normal traffic for an hour. Name two strategies.
+
+    ??? success "Show answer"
+        Cache the results pages or API (CDN or Redis), scale out app servers in advance or with autoscaling, queue non-urgent work, or serve a lighter page under load.

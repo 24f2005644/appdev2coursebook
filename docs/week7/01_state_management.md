@@ -1,14 +1,15 @@
 # Module 1: State Management
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Explain why passing props through many levels ("prop drilling") breaks down.
+    - Describe the Flux idea of a single store with one-way data flow.
+    - Use Vuex 3: state, getters, mutations and actions.
+    - Decide what belongs in the store and what stays in a component.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Module 1: State Management**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Understanding state](../week3/03_understanding_state.md) and [Vue components](../week4/03_vue_components.md) (props and events).
 
 ---
 
@@ -676,6 +677,103 @@ new Vue({
 }).$mount('#app')
 ```
 
+**Try it — the same store with the CDN, no build step.** Two separate components share one counter through Vuex:
+
+``` { .html .runnable title="vuex-cdn.html" }
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vuex@3.6.2/dist/vuex.js"></script>
+  <style>body { font-family: sans-serif; padding: 1rem; } .box { border: 1px solid #ccc; padding: .5rem; margin: .5rem 0; }</style>
+</head>
+<body>
+  <div id="app">
+    <counter-display></counter-display>
+    <counter-buttons></counter-buttons>
+    <p><button @click="$store.dispatch('loadUser')">Log in (async action)</button>
+       {{ $store.getters.isLoggedIn ? 'Hi, ' + $store.state.user.name : 'Guest' }}</p>
+  </div>
+
+  <script>
+    // With the CDN, Vuex is available as the global `Vuex`
+    const store = new Vuex.Store({
+      state: { count: 0, user: null },
+      getters: {
+        doubleCount: state => state.count * 2,
+        isLoggedIn: state => state.user !== null
+      },
+      mutations: {                         // the ONLY place state changes (synchronous)
+        INCREMENT(state) { state.count++; },
+        DECREMENT(state) { state.count--; },
+        SET_USER(state, user) { state.user = user; }
+      },
+      actions: {                           // async work, then commit a mutation
+        loadUser({ commit }) {
+          setTimeout(() => commit('SET_USER', { name: 'Asha' }), 600);
+        }
+      }
+    });
+
+    Vue.component('counter-display', {
+      computed: {
+        ...Vuex.mapState(['count']),
+        ...Vuex.mapGetters(['doubleCount'])
+      },
+      template: `<div class="box">Count: {{ count }} · Double: {{ doubleCount }}</div>`
+    });
+
+    Vue.component('counter-buttons', {
+      methods: Vuex.mapMutations(['INCREMENT', 'DECREMENT']),
+      template: `<div class="box"><button @click="DECREMENT">−1</button> <button @click="INCREMENT">+1</button></div>`
+    });
+
+    new Vue({ el: '#app', store });
+  </script>
+</body>
+</html>
+```
+
+??? vue3 "Vue 3 equivalent: Pinia"
+    Vue 3 apps usually use **Pinia** instead of Vuex. Vuex 4 also exists for Vue 3, but Pinia is now the official recommendation. Pinia has no mutations: actions change state directly.
+
+    ```javascript
+    // stores/counter.js
+    import { defineStore } from 'pinia'
+
+    export const useCounterStore = defineStore('counter', {
+      state: () => ({ count: 0, user: null, products: [] }),
+      getters: {
+        doubleCount: (state) => state.count * 2,
+        isLoggedIn: (state) => state.user !== null
+      },
+      actions: {
+        increment() { this.count++ },            // no mutations needed
+        async fetchProducts() {
+          const res = await fetch('/api/products')
+          this.products = await res.json()
+        }
+      }
+    })
+
+    // main.js
+    import { createApp } from 'vue'
+    import { createPinia } from 'pinia'
+    createApp(App).use(createPinia()).mount('#app')
+
+    // In a component
+    const counter = useCounterStore()
+    counter.increment()
+    ```
+
+    | Vuex 3 (Vue 2) | Pinia (Vue 3) |
+    |---|---|
+    | One store with `modules` | Many small stores, each made with `defineStore` |
+    | `state`, `getters`, `mutations`, `actions` | `state`, `getters`, `actions` (no mutations) |
+    | `this.$store.commit('INCREMENT')` | `store.increment()` |
+    | `new Vuex.Store({...})` + `Vue.use(Vuex)` | `createPinia()` + `app.use(pinia)` |
+
 ### 7.6 Accessing Store in Components
 
 ```html
@@ -1053,9 +1151,33 @@ User Interaction (click, submit, keypress)
 | Props down, events up | Standard component communication without Vuex |
 | Vuex vs local state | Global = Vuex; ephemeral/single-component = `data()` |
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Shared application state (user, cart) goes in **one store**. Local UI state stays in the component.
+    - **State**: the data. **Getters**: computed values from it. **Mutations**: the *only* way to change state, and synchronous. **Actions**: async work that then `commit`s a mutation.
+    - Components `dispatch` actions or `commit` mutations, and read through `mapState`/`mapGetters`.
+    - Every change goes through a named mutation, so Vue DevTools can show a timeline of changes.
+    - Vue 3 projects use **Pinia** instead: no mutations, and actions change state directly.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Why must Vuex mutations be synchronous?
+
+    ??? success "Show answer"
+        DevTools records a snapshot after each mutation. If a mutation changed state later (after an `await`), the snapshot would be wrong and debugging by replaying changes would break. Put the async part in an action and `commit` when it's done.
+
+!!! quiz "Question 2"
+    Login: call `POST /api/login`, then store the user. Which parts are the action and which the mutation?
+
+    ??? success "Show answer"
+        Action `login({ commit }, creds)`: makes the API call. On success it calls `commit('SET_USER', data.user)`. Mutation `SET_USER(state, user) { state.user = user }`: the actual state change.
+
+!!! quiz "Question 3"
+    Should "is the dropdown in the navbar open" go in Vuex?
+
+    ??? success "Show answer"
+        No. It's UI state used by one component, so keep it in that component's `data`. Putting everything in the store adds ceremony without any benefit.

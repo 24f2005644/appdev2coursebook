@@ -1,14 +1,12 @@
 # Topic 8: Data Types, Strings & Non-Values
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 8: Data Types, Strings & Non-Values**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - List JavaScript's 7 primitive types and identify them with `typeof`.
+    - Explain that functions are objects and therefore first-class values.
+    - Use common string methods and understand UTF-16 lengths.
+    - Choose between `undefined` and `null`, and use `??` and `?.` safely.
 
 > **MAD-II Week 1 | Detailed Notes**
 
@@ -753,8 +751,40 @@ DATA TYPES, STRINGS & NON-VALUES
         └── ?. (optional chaining): safe deep access, returns undefined
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Primitives: `string`, `number`, `bigint`, `boolean`, `undefined`, `symbol`, `null`. Everything else is an object.
+    - `typeof null === 'object'` is a historic bug. Check `x === null` directly.
+    - `undefined` means "not set" (the system's default). `null` means "intentionally empty" (set by you).
+    - `??` falls back only for `null`/`undefined`, unlike `||`, which also replaces `0`, `''` and `false`.
+    - `a?.b?.c` returns `undefined` instead of throwing when part of the chain is missing.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    What does each line print?
+
+    ```javascript
+    console.log(0 || 10);
+    console.log(0 ?? 10);
+    console.log(typeof null);
+    console.log(typeof function () {});
+    ```
+
+    ??? success "Show answer"
+        `10` (0 is falsy), `0` (0 is not null or undefined), `'object'` (the historic bug), and `'function'`.
+
+!!! quiz "Question 2"
+    `user` may be `null`, or may have no `address`. Write one expression that gives the city, or `'Unknown'`.
+
+    ??? success "Show answer"
+        `user?.address?.city ?? 'Unknown'`
+
+!!! quiz "Question 3"
+    Why can `'😀'.length` be 2?
+
+    ??? success "Show answer"
+        JavaScript strings are UTF-16. Characters outside the Basic Multilingual Plane, such as most emoji, use two 16-bit code units, and `.length` counts code units, not characters.

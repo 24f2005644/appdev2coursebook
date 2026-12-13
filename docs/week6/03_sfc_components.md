@@ -1,14 +1,15 @@
 # 3. Managing Components & Single File Components (SFC)
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Explain the limits of global, string-template components.
+    - Describe the three blocks of a `.vue` file and what `scoped` styles do.
+    - Explain what a build tool does with SFCs.
+    - Scaffold and run a Vue 2 project with Vue CLI and npm.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **3. Managing Components & Single File Components (SFC)**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Vue components](../week4/03_vue_components.md). This page explains why the CDN style stops scaling.
 
 ---
 
@@ -96,7 +97,7 @@ In-browser Vue (loaded via CDN `<script>` tag) is fine for prototypes, but **not
 
 ## 3.2 SFC Architecture & Structure — `.vue` Files
 
-A **Single File Component** is a custom file format (`.vue`) that encapsulates a component's template, logic, and styles into **one cohesive file**. It is NOT valid JavaScript or HTML on its own — it must be processed by a build tool (Vite, Webpack) before the browser can use it.
+A **Single File Component** is a custom file format (`.vue`) that encapsulates a component's template, logic, and styles into **one cohesive file**. It is NOT valid JavaScript or HTML on its own — it must be processed by a build tool (Vue CLI/Webpack, or Vite for Vue 3) before the browser can use it.
 
 ### Anatomy of a `.vue` File
 
@@ -251,7 +252,7 @@ True separation of concerns means separating **independent units of functionalit
 | **Vite** | Modern build tool by Vue's creator (Evan You). Uses native ES Modules in dev for near-instant startup. Esbuild-powered. | ⚡ Very Fast |
 | **ESBuild** | Ultra-fast JS bundler written in Go. Often used as the transform engine inside Vite. | ⚡⚡ Fastest |
 
-**Vite** is the current recommended tool for new Vue projects.
+This course uses **Vue CLI** (built on Webpack) for Vue 2 projects. **Vite** is what new Vue 3 projects use today.
 
 ### Package Management with `npm`
 
@@ -262,19 +263,22 @@ project/
 ├── package.json        ← Lists all dependencies and scripts
 ├── package-lock.json   ← Exact locked versions (for reproducible installs)
 ├── node_modules/       ← Downloaded packages (never commit this!)
+├── public/index.html   ← The single HTML page Vue mounts into
 ├── src/
+│   ├── main.js
+│   ├── App.vue
 │   └── components/
-└── vite.config.js      ← Build tool configuration
+└── vue.config.js       ← Build tool configuration (optional)
 ```
 
-**Key `npm` commands:**
+**Key `npm` commands (Vue CLI project):**
 
 ```bash
 npm install             # Install all dependencies listed in package.json
 npm install axios       # Add a new dependency (saves to package.json)
-npm run dev             # Start the development server (with HMR)
-npm run build           # Build optimised production bundle
-npm run preview         # Preview the production build locally
+npm run serve           # Start the development server (with hot reload)
+npm run build           # Build optimised production bundle into dist/
+npm run lint            # Check code style
 ```
 
 ### CLI Workflow — Scaffolding a Vue Project
@@ -282,19 +286,31 @@ npm run preview         # Preview the production build locally
 The **Vue CLI** or **`create-vue`** scaffolds a complete project structure instantly:
 
 ```bash
-# Using Vite + Vue (recommended modern approach)
-npm create vue@latest my-project
+# Vue 2 project with Vue CLI
+npm install -g @vue/cli
+vue create my-project        # choose "Default ([Vue 2] babel, eslint)"
 cd my-project
-npm install
-npm run dev
+npm run serve
 ```
 
 This generates a fully configured project with:
-- Vite as the build tool
-- Vue Router (optional)
-- Pinia for state management (optional)
-- ESLint + Prettier
-- Vitest for unit testing
+- Webpack (via Vue CLI) as the build tool
+- Babel and ESLint
+- Optional: Vue Router 3, Vuex 3, and Jest unit testing (pick "Manually select features")
+
+??? vue3 "Vue 3 equivalent: Vite + create-vue"
+    Vue CLI is in maintenance mode. New Vue 3 projects are scaffolded with `create-vue`, which uses Vite:
+
+    ```bash
+    npm create vue@latest my-project
+    cd my-project
+    npm install
+    npm run dev          # instead of npm run serve
+    ```
+
+    - Build tool: Vite instead of Webpack, so the dev server starts almost instantly.
+    - `index.html` sits in the project root instead of `public/`, and the config file is `vite.config.js`.
+    - Optional extras: Vue Router 4, **Pinia** (instead of Vuex), and Vitest (instead of Jest).
 
 ### Development vs. Production Modes
 
@@ -324,13 +340,45 @@ The Case for SFCs
 │   └── Organize by FEATURE (component), not by file type
 │
 └── Tooling Ecosystem
-    ├── Build tools:  Vite (recommended) > Webpack > ESBuild
+    ├── Build tools:  Vue CLI + Webpack (Vue 2, this course) · Vite (Vue 3)
     ├── Package mgr:  npm (package.json, node_modules)
     └── CLI scaffold: npm create vue@latest
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Global `Vue.component` names can collide, template strings get no editor help, and CSS leaks between components.
+    - A `.vue` file = `<template>` + `<script>` (`export default {...}`) + `<style scoped>`.
+    - Browsers can't read `.vue` files. A build tool (Vue CLI/Webpack, or Vite for Vue 3) compiles them.
+    - In Vue 2, a template must have **exactly one root element**.
+    - Vue CLI commands: `vue create app`, `npm run serve` (dev), `npm run build` (production into `dist/`).
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    This SFC template fails to compile in Vue 2. Why?
+
+    ```html
+    <template>
+      <h1>Title</h1>
+      <p>Body</p>
+    </template>
+    ```
+
+    ??? success "Show answer"
+        Vue 2 templates need exactly one root element. Wrap them in a single `<div>`. (Vue 3 allows several root elements.)
+
+!!! quiz "Question 2"
+    What does `<style scoped>` do behind the scenes?
+
+    ??? success "Show answer"
+        Vue adds a unique attribute such as `data-v-3ba67c28` to the component's elements and rewrites the CSS selectors to include it, so the styles only match this component.
+
+!!! quiz "Question 3"
+    Which folder should never be committed to Git in a Vue CLI project, and why?
+
+    ??? success "Show answer"
+        `node_modules/`. It's huge and can be recreated from `package.json` and `package-lock.json` with `npm install`. The build output `dist/` is usually left out too.

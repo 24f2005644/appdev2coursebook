@@ -1,14 +1,15 @@
 # Topic 03: Webhooks Deep Dive
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Define a webhook and the "reverse API" mental model.
+    - Describe the execution model: receive, respond quickly, process later.
+    - Read a webhook payload and return the right status code.
+    - Explain why webhooks need no new infrastructure.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 03: Webhooks Deep Dive**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Lightweight API calls](02_lightweight_api_calls_and_messaging_patterns.md).
 
 ---
 
@@ -233,9 +234,26 @@ A key advantage of webhooks over dedicated message queue systems:
 
 > **Next up:** How do webhooks compare to WebSockets, Pub/Sub, Polling, and REST APIs? → Topic 4: Webhooks vs. Alternative Architectures.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Webhook = you register a URL, and the provider POSTs an event to it when something happens.
+    - **Respond first, process later**: return `200` within a few seconds, and hand the slow work to a Celery task.
+    - Non-2xx responses or timeouts usually trigger **retries**, so handle duplicate events idempotently, for example by event id.
+    - It's just an HTTP endpoint on your existing Flask app.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Your webhook handler takes 40 s to process a GitHub push, and GitHub keeps re-sending the event. Why, and how do you fix it?
+
+    ??? success "Show answer"
+        GitHub times out after about 10 s and treats the delivery as failed, so it retries. Enqueue the work (`process_push.delay(payload)`) and return `200` immediately.
+
+!!! quiz "Question 2"
+    Webhooks may arrive twice or out of order. What should your handler do?
+
+    ??? success "Show answer"
+        Store each event's unique id and skip ids already processed. Don't assume ordering: check timestamps or the current state before applying a change.

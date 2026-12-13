@@ -1,14 +1,15 @@
 # 2. Asynchronous JavaScript Fundamentals
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Explain why network and timer operations must be asynchronous.
+    - Name the four parts of the runtime: call stack, Web APIs, callback queue, event loop.
+    - Trace a program through those parts.
+    - Distinguish concurrency from parallelism.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **2. Asynchronous JavaScript Fundamentals**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Asynchrony and the JavaScript runtime](../week2/03_asynchrony_and_runtime.md). This page goes deeper into the same model.
 
 ---
 
@@ -327,8 +328,26 @@ Topic 2: Asynchronous JavaScript Fundamentals
       └── JS Reality   ──► Event loop = concurrent; Web Workers = parallel
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Network speed, the server and the user are outside your control, so you can't block while waiting for them.
+    - Web APIs (timers, `fetch`, DOM events) run outside the JavaScript thread and queue a callback when done.
+    - The event loop moves a queued callback onto the stack **only when the stack is empty**.
+    - **Concurrency** = juggling many tasks over time (JavaScript does this). **Parallelism** = running at the same instant on several cores (Web Workers, or several servers).
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Is JavaScript in the browser concurrent, parallel, or both? Explain.
+
+    ??? success "Show answer"
+        Concurrent: one thread interleaves many pending tasks through the event loop. The *browser* does work in parallel (network, rendering), and Web Workers add real parallel JavaScript threads, but your main script is not parallel.
+
+!!! quiz "Question 2"
+    `setTimeout(cb, 1000)` is called, and then a loop runs for 3 seconds. When does `cb` run?
+
+    ??? success "Show answer"
+        After about 3 seconds, not 1. The timer expires at 1 second and queues `cb`, but the event loop can't run it until the loop finishes and the stack is empty. The delay is a *minimum*, not a guarantee.

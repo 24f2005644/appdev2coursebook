@@ -1,14 +1,11 @@
 # 4. Application and UI State Management
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **4. Application and UI State Management**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Explain what *stateless* HTTP means and why HTTP was designed that way.
+    - Compare client-maintained state (cookies, tokens, localStorage, URL) with server-maintained state (sessions).
+    - Describe the hybrid approach most modern apps use.
 
 ---
 
@@ -230,8 +227,26 @@ User clicks "Add to Cart"
 
 The choice of strategy directly impacts **UX, security, scalability, and development complexity** — it is one of the most important architectural decisions in web development.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Each HTTP request is independent, and the server remembers nothing between requests by itself.
+    - Statelessness makes servers simple and easy to scale: any server can answer any request.
+    - Client-held state (JWT, URL parameters) scales well but can be tampered with unless it is signed. Server sessions are easy to revoke but must be stored and shared between servers.
+    - Typical setup: the server keeps the truth in a database, the client keeps a token and some cached data.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Your Flask app runs on 3 servers behind a load balancer and stores sessions in each server's memory. What bug will users see?
+
+    ??? success "Show answer"
+        Users are randomly "logged out" when the load balancer sends a request to a server that doesn't hold their session. Fix it by storing sessions in a shared store (Redis or the database) or by using signed tokens.
+
+!!! quiz "Question 2"
+    Give one advantage of keeping state in the URL (for example `?page=3&sort=price`).
+
+    ??? success "Show answer"
+        It survives a refresh and can be bookmarked and shared, and the server stays stateless.

@@ -1,14 +1,14 @@
 # Topic 05: Webhook Implementation, Debugging & Security
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Implement a Flask webhook receiver.
+    - Debug webhooks with RequestBin, curl/Postman and ngrok.
+    - Secure webhooks with shared secrets and HMAC signatures.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 05: Webhook Implementation, Debugging & Security**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Webhooks](03_webhooks_deep_dive.md) and [Flask API basics](../week8/05_vue_flask_integration.md).
 
 ---
 
@@ -389,9 +389,33 @@ def github_webhook():
 
 > **Next up:** Shifting from Server-to-Server to Server-to-Client — how do we push updates to browsers? → Topic 6: Client-Side Updates & Push to Client.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Use **ngrok** to expose `localhost:5000` to the internet while developing.
+    - Anyone can POST to your URL, so **verify the sender**.
+    - HMAC: the provider signs the raw body with a shared secret. You recompute the signature and compare with `hmac.compare_digest`.
+    - Verify against the **raw** request bytes, not re-serialised JSON, and reject old timestamps to stop replays.
+    - IP allow-lists are fragile, because providers change IP ranges.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Why compare signatures with `hmac.compare_digest(a, b)` instead of `a == b`?
+
+    ??? success "Show answer"
+        `==` stops at the first differing character, so response timing leaks how much of the signature was right (a timing attack). `compare_digest` takes the same time whatever the input.
+
+!!! quiz "Question 2"
+    Your signature check fails although the secret is correct. You compute the HMAC over `json.dumps(request.json)`. What's wrong?
+
+    ??? success "Show answer"
+        Re-serialising changes the bytes (key order, spacing), so the HMAC differs. Compute it over `request.get_data()`, the exact raw body that was received.
+
+!!! quiz "Question 3"
+    How can a payment provider reach `localhost:5000` while you develop?
+
+    ??? success "Show answer"
+        It can't directly. Run `ngrok http 5000` and register the public HTTPS URL that ngrok gives you as the webhook endpoint.

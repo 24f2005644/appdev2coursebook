@@ -1,14 +1,11 @@
 # 5. Case Study / Application: Tic-Tac-Toe
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **5. Case Study / Application: Tic-Tac-Toe**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Decide what a UI must display and which component is responsible for it.
+    - Trace the input lifecycle: capture → validate → process → update state → re-render.
+    - Classify game data into UI, application and system state.
 
 ---
 
@@ -288,9 +285,26 @@ Tic-Tac-Toe illustrates all the core frontend principles in one simple package:
 
 > Tic-Tac-Toe is a microcosm of every web application. Master the state and rendering model here, and the same principles apply whether you're building a game, a dashboard, or a social platform.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - The board's look is derived entirely from state (a 9-cell array plus whose turn it is), which is `UI = f(state)` in miniature.
+    - Validate input before acting: is the cell empty, and is the game still running?
+    - Game logic (detecting a win) should be separate from rendering.
+    - This is exactly the pattern Vue automates: you write the state update, and Vue re-renders.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Which piece of tic-tac-toe data is *derived* and shouldn't be stored separately: the board, the current player, or the winner?
+
+    ??? success "Show answer"
+        The **winner**. It can always be calculated from the board, so in Vue it would be a `computed` property. Storing it separately risks it getting out of sync.
+
+!!! quiz "Question 2"
+    A player clicks an already-filled cell. Which step of the input lifecycle should stop this?
+
+    ??? success "Show answer"
+        **Validate**. Reject the move before any processing or state change.

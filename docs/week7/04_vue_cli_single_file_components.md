@@ -1,14 +1,15 @@
 # Module 4: Vue CLI & Single File Components (SFCs)
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Explain why real projects move from CDN script tags to a build setup.
+    - Explain what each file in a Vue CLI project is for.
+    - Write SFCs with scoped styles and register components locally.
+    - Wire `main.js`, `App.vue`, the router (with lazy loading) and the Vuex store together.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Module 4: Vue CLI & Single File Components (SFCs)**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Single File Components](../week6/03_sfc_components.md), [State management](01_state_management.md) and [Vue Router](02_vue_router.md).
 
 ---
 
@@ -19,7 +20,7 @@ In its simplest form, Vue can be loaded as a plain CDN script tag in an HTML fil
 
 ```html
 <!-- CDN / In-browser setup -->
-<script src="https://cdn.jsdelivr.net/npm/vue@2/dist/vue.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
 <script>
   const app = new Vue({
     el: '#app',
@@ -690,6 +691,22 @@ new Vue({
 }).$mount('#app')        // Mounts the Vue app onto <div id="app"> in public/index.html
 ```
 
+??? vue3 "Vue 3 equivalent: `main.js` with createApp"
+    ```javascript
+    import { createApp } from 'vue'
+    import { createPinia } from 'pinia'     // or Vuex 4: import store from './store'
+    import App from './App.vue'
+    import router from './router'
+
+    createApp(App)
+      .use(router)            // was: new Vue({ router })
+      .use(createPinia())     // was: new Vue({ store })
+      .mount('#app')          // was: render: h => h(App) + $mount('#app')
+    ```
+
+    - `Vue.config.productionTip` no longer exists.
+    - Global setup (`Vue.use`, `Vue.component`, `Vue.prototype.$x`) moves onto the app: `app.use`, `app.component`, `app.config.globalProperties.$x`.
+
 ### 8.2 The Root Layout: `src/App.vue`
 
 `App.vue` is the top-level SFC that defines the persistent application shell — elements that remain on screen during all route navigation:
@@ -745,6 +762,7 @@ body { font-family: 'Inter', sans-serif; }
 import Vue from 'vue'
 import VueRouter from 'vue-router'
 import Home from '../views/Home.vue'   // Eagerly loaded (part of main chunk)
+import store from '../store'           // needed by the beforeEnter guard below
 
 Vue.use(VueRouter)
 
@@ -887,8 +905,33 @@ export default new Vuex.Store({
 10. **`main.js` bootstrapping**: `new Vue({ router, store, render: h => h(App) }).$mount('#app')`.
 11. **Lazy loading routes**: Dynamic `import()` → Webpack splits component into separate chunk → only downloaded when route is first visited → smaller initial bundle.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - CDN setup: great for learning and small widgets. Vue CLI: modules, SFCs, hot reload, optimised builds.
+    - `main.js` creates the root instance: `new Vue({ router, store, render: h => h(App) }).$mount('#app')`.
+    - `App.vue` is the shell (navbar + `<router-view>`). `views/` = pages, `components/` = reusable parts.
+    - `component: () => import('./views/About.vue')` splits a route into its own chunk that loads on demand.
+    - Prefer **local** registration (`components: { X }`). Use global only for true base components.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Why does `main.js` use `render: h => h(App)` rather than `template: '<App/>'`?
+
+    ??? success "Show answer"
+        Vue CLI ships the **runtime-only** build of Vue, which has no template compiler (it's about 30% smaller). `.vue` templates are compiled at build time, but a `template:` string in `main.js` would need the compiler in the browser.
+
+!!! quiz "Question 2"
+    What does lazy-loading a route with `() => import(...)` improve, and what does it cost?
+
+    ??? success "Show answer"
+        A smaller initial bundle, so the first page loads faster. The cost is a short extra download the first time the user visits that route.
+
+!!! quiz "Question 3"
+    Where would you put a `<NavBar>` that appears on every page?
+
+    ??? success "Show answer"
+        In `App.vue`, above `<router-view>`, so it stays while the routed views change below it.

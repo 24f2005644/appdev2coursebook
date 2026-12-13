@@ -1,14 +1,12 @@
 # Topic 13: The Document Object Model (DOM) & Interactivity
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 13: The Document Object Model (DOM) & Interactivity**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Explain the DOM as a tree of objects provided by the browser.
+    - Select elements with `querySelector` and `querySelectorAll`.
+    - Change text, attributes, classes and structure safely.
+    - Handle events with `addEventListener`, bubbling and event delegation.
 
 > **MAD-II Week 1 | Detailed Notes**
 
@@ -613,9 +611,33 @@ Let's combine element selection, DOM creation, class toggling, event handling, a
 | **Form Submissions** | Always invoke `event.preventDefault()` | Allowing form to trigger default HTTP page refresh |
 | **Lists & Tables** | **Event Delegation** on container parent | Attaching hundreds of individual event listeners to children |
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - The DOM is a browser API, not part of the JavaScript language.
+    - Use `textContent` for user data. `innerHTML` parses HTML and opens the door to XSS.
+    - `classList.add/remove/toggle` beats editing `style` directly.
+    - Events bubble up, so one listener on a parent can handle clicks on many children (event delegation).
+    - Doing all this by hand gets complicated fast. That's the problem Vue's declarative rendering (Week 4) solves.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    A comment box shows user input with `div.innerHTML = comment`. What can go wrong, and what's the fix?
+
+    ??? success "Show answer"
+        A comment like `<img src=x onerror=alert(1)>` would run script in every visitor's browser (XSS). Use `div.textContent = comment`. In Vue, `{{ comment }}` escapes HTML automatically.
+
+!!! quiz "Question 2"
+    You add 500 `<li>` items and want a click handler on each. What is the better approach?
+
+    ??? success "Show answer"
+        Event delegation: attach **one** listener to the parent `<ul>` and check `event.target.closest('li')`. It uses less memory and also works for items added later.
+
+!!! quiz "Question 3"
+    What does `event.preventDefault()` do in a form's `submit` handler?
+
+    ??? success "Show answer"
+        It stops the browser's default action (a full-page form submission), so your JavaScript can handle the data, for example by sending it with `fetch`. In Vue this is `@submit.prevent`.

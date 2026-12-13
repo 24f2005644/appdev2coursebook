@@ -1,14 +1,15 @@
 # 4. Reactivity Under the Hood
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Explain what reactivity has to detect (reads and writes).
+    - Build a reactive object with `Object.defineProperty` getters and setters.
+    - Describe dependency tracking (`track`) and change notification (`trigger`).
+    - Apply Vue 2's reactivity caveats with `this.$set`, and say how Vue 3's `Proxy` removes them.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **4. Reactivity Under the Hood**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Objects and `this`](../week2/02_modularity_and_oop.md) and [Declarative rendering](01_declarative_rendering.md).
 
 > **Module**: MAD II — Week 4 | **Topic**: Vue.js Fundamentals
 > **Subtopics**: 4.1 → 4.4
@@ -340,7 +341,9 @@ In Vue's actual implementation, `track()` doesn't just print. It:
 3. Stores this in a **dependency map** (`Map<property → Set<effects>>`).
 
 ```javascript
-// Simplified but real-ish Vue 3 track implementation
+// Simplified track implementation.
+// (In Vue 2's source code the Set of effects is called a `Dep`
+//  and each effect is a `Watcher`; the idea is identical.)
 
 let activeEffect = null;              // currently executing effect/watcher
 
@@ -431,6 +434,8 @@ function makeReactive(rawData) {
 }
 
 // ─── watchEffect: runs a function and re-runs on dependency change ───
+// (Our own helper. Vue 2 does this internally for every render and `watch`;
+//  Vue 3 exposes a real watchEffect() function with the same idea.)
 function watchEffect(fn) {
   activeEffect = fn;
   fn();                      // Run once to collect dependencies (via track)
@@ -514,40 +519,96 @@ this.$set(this.user, 'newProp', 'value');
 Vue.set(this.user, 'newProp', 'value');
 ```
 
-**Vue 3 with Proxy** (everything just works):
+The same limitation applies to arrays. Vue 2 cannot see an assignment by index or a change to `length`:
+
 ```javascript
-// ✅ Reactive automatically in Vue 3
-const state = reactive({ user: {} });
-state.user.newProp = 'value';   // Proxy intercepts this — reactive!
+// ❌ NOT reactive in Vue 2
+this.items[0] = 'new';
+this.items.length = 0;
+
+// ✅ Reactive alternatives
+this.$set(this.items, 0, 'new');   // or: this.items.splice(0, 1, 'new')
+this.items.splice(0);              // empties the array
 ```
 
----
+!!! mistake "Common mistake: \"my data changed but the page didn't update\""
+    In Vue 2 this is almost always one of these three:
 
-### Vue 3 Proxy — A Glimpse
+    1. You added a **new property** to an object after it was created → use `this.$set(obj, 'key', value)`, or declare the key in `data()` from the start (even as `null`).
+    2. You set an **array item by index** → use `this.$set(arr, i, value)` or `splice`.
+    3. You **replaced** an object in a way Vue never saw → assign a new object instead: `this.user = { ...this.user, newProp: 'value' }`.
 
-```javascript
-// Vue 3's reactive() simplified
-function reactive(rawObject) {
-  return new Proxy(rawObject, {
-    get(target, key, receiver) {
-      track(key);                          // Track on read
-      return Reflect.get(target, key, receiver);
-    },
-    set(target, key, value, receiver) {
-      const result = Reflect.set(target, key, value, receiver);
-      trigger(key);                        // Trigger on write
-      return result;
-    },
-    deleteProperty(target, key) {
-      const result = Reflect.deleteProperty(target, key);
-      trigger(key);                        // Even deletions trigger!
-      return result;
+**Try it** — click each button and watch which changes reach the screen:
+
+``` { .html .runnable title="reactivity-caveats.html" }
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
+  <style>body { font-family: sans-serif; padding: 1rem; } button { margin: .2rem; }</style>
+</head>
+<body>
+  <div id="app">
+    <p>user: <code>{{ user }}</code></p>
+    <p>items: <code>{{ items }}</code></p>
+    <button @click="addPropWrong">user.city = 'Chennai' ❌</button>
+    <button @click="addPropRight">$set(user, 'city', 'Chennai') ✅</button><br>
+    <button @click="setIndexWrong">items[0] = 'X' ❌</button>
+    <button @click="setIndexRight">$set(items, 0, 'X') ✅</button><br>
+    <button @click="$forceUpdate()">Force re-render (reveals the hidden changes)</button>
+  </div>
+  <script>
+    new Vue({
+      el: '#app',
+      data: { user: { name: 'Asha' }, items: ['a', 'b', 'c'] },
+      methods: {
+        addPropWrong()  { this.user.city = 'Chennai'; },
+        addPropRight()  { this.$set(this.user, 'city', 'Chennai'); },
+        setIndexWrong() { this.items[0] = 'X'; },
+        setIndexRight() { this.$set(this.items, 0, 'X'); }
+      }
+    });
+  </script>
+</body>
+</html>
+```
+
+The ❌ buttons do change the data, but Vue isn't told about it, so the page stays the same until something else triggers a re-render.
+
+??? vue3 "Vue 3 equivalent: Proxy-based reactivity"
+    In Vue 3 the caveats above disappear. New properties, deletions and index assignments are all detected, and `Vue.set` / `this.$set` were removed.
+
+    ```javascript
+    // ✅ Reactive automatically in Vue 3
+    const state = reactive({ user: {} });
+    state.user.newProp = 'value';   // Proxy intercepts this — reactive!
+    ```
+
+    **A glimpse of Vue 3's `reactive()`, simplified:**
+
+    ```javascript
+    function reactive(rawObject) {
+      return new Proxy(rawObject, {
+        get(target, key, receiver) {
+          track(key);                          // Track on read
+          return Reflect.get(target, key, receiver);
+        },
+        set(target, key, value, receiver) {
+          const result = Reflect.set(target, key, value, receiver);
+          trigger(key);                        // Trigger on write
+          return result;
+        },
+        deleteProperty(target, key) {
+          const result = Reflect.deleteProperty(target, key);
+          trigger(key);                        // Even deletions trigger!
+          return result;
+        }
+      });
     }
-  });
-}
-```
+    ```
 
-A `Proxy` wraps an entire object with a single handler — intercepting *all* operations on *any* property, including ones that don't exist yet. This solves all of Vue 2's limitations cleanly.
+    A `Proxy` wraps an entire object with a single handler — intercepting *all* operations on *any* property, including ones that don't exist yet. This solves all of Vue 2's limitations cleanly.
 
 ---
 
@@ -611,9 +672,33 @@ SET  →  trigger() →  "This changed. Notify all recorded dependents."
 
 Everything else in Vue's reactivity system — computed properties, watchers, component re-renders — is built on top of these two primitive operations.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Getter → *track* who read the value. Setter → *trigger* everyone who depends on it.
+    - Vue 2 converts each property in `data` into a getter and setter when the instance is created.
+    - **Vue 2 caveats**: it can't detect *new* properties or *index assignments* on arrays. Use `this.$set` or `splice`, or declare every key up front.
+    - Updates are batched: the DOM updates on the next tick, not immediately. Use `this.$nextTick()` to run code after it.
+    - Vue 3 uses `Proxy` and detects additions and deletions automatically.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    In Vue 2, `data: { user: {} }`, then a method runs `this.user.age = 20`. The template shows `{{ user.age }}`. Does it update? Fix it two ways.
+
+    ??? success "Show answer"
+        No. `age` didn't exist when Vue made `user` reactive. Fixes: `this.$set(this.user, 'age', 20)`, or declare it up front with `user: { age: null }`. You could also replace the object: `this.user = { ...this.user, age: 20 }`.
+
+!!! quiz "Question 2"
+    Why can't `Object.defineProperty` notice `this.items[3] = 'x'`?
+
+    ??? success "Show answer"
+        `defineProperty` intercepts *existing named properties*. Vue 2 doesn't define getters and setters for every array index, for performance reasons. It only patches array methods such as `push` and `splice`, so a direct index assignment goes unnoticed.
+
+!!! quiz "Question 3"
+    You set `this.message = 'Hi'` and immediately read `this.$el.textContent`. Why is it still the old text?
+
+    ??? success "Show answer"
+        Vue batches DOM updates and applies them asynchronously, on the next tick. Use `await this.$nextTick()` (or `this.$nextTick(cb)`) before reading the DOM.

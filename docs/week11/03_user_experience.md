@@ -1,14 +1,12 @@
 # User Experience (UX) — Detailed Notes
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **User Experience (UX) — Detailed Notes**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Distinguish UI from UX.
+    - Explain why performance is a UX problem.
+    - Apply techniques that improve perceived performance.
+    - Measure UX with numbers (metrics) and feelings (user feedback).
 
 > **Parent Topic:** Performance → Speed
 > **Scope:** How users *feel* about a web application's performance, and why that feeling matters as much as raw numbers.
@@ -237,9 +235,20 @@ Poor Performance → Bad UX → High Bounce Rate → Lower SEO → Fewer Users
 - Measure UX with both **quantitative** (bounce rate, Core Web Vitals) and **qualitative** (user testing, recordings) methods.
 - Performance and good UX create a **virtuous cycle** that compounds into business outcomes.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - UI = what it looks like. UX = how it feels to use, and speed is a big part of that.
+    - Always give feedback: loading states, disabled buttons while submitting, progress for long tasks.
+    - Avoid layout shift: reserve space for images and ads.
+    - Combine analytics (numbers) with user testing (why people struggle).
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    A user double-clicks "Pay" because nothing seemed to happen and gets charged twice. Give one UX fix and one backend fix.
+
+    ??? success "Show answer"
+        UX: disable the button and show a spinner right after the first click. Backend: make the payment endpoint idempotent, for example with an idempotency key per order.

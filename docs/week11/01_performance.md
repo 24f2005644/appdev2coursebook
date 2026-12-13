@@ -1,14 +1,11 @@
 # Performance — Detailed Notes
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Performance — Detailed Notes**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Define web performance in terms of speed and user experience.
+    - Name the main factors behind slow pages.
+    - Explain how Lighthouse and Core Web Vitals measure performance, and their limits.
 
 ---
 
@@ -258,9 +255,26 @@ Lighthouse and similar tools are **valuable but not perfect**. Key limitations:
 - **Automated tools have limits** — always combine them with real-world monitoring.
 - **Measure first, then optimize.** Never prematurely optimize without data.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Performance is what users *perceive*, not just server response time.
+    - Measure first, then optimise. Guessing usually fixes the wrong thing.
+    - Core Web Vitals: **LCP** (loading), **INP/TBT** (responsiveness), **CLS** (visual stability).
+    - Lab tools (Lighthouse) are repeatable. Field data (real users) is the truth.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Name the three Core Web Vitals and what each one captures.
+
+    ??? success "Show answer"
+        **LCP**, Largest Contentful Paint: how fast the main content appears. **INP**, Interaction to Next Paint (Lighthouse approximates it with TBT): how responsive the page is to input. **CLS**, Cumulative Layout Shift: how much the layout jumps around.
+
+!!! quiz "Question 2"
+    Why can a page score 95 in Lighthouse and still feel slow to real users?
+
+    ??? success "Show answer"
+        Lighthouse runs one lab test on one simulated device and network. Real users have slower phones and networks, are logged in with more data, and do interactions the test never performs.

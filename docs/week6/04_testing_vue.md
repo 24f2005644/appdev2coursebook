@@ -1,14 +1,12 @@
 # 4. Testing Vue Applications
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **4. Testing Vue Applications**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Compare unit, end-to-end and cross-browser testing, and explain the testing pyramid.
+    - Use fixtures, suites (`describe`/`it`), assertions and simulated events.
+    - Name the tools: Jest/Mocha, Chai, Vue Test Utils v1.
+    - Write a component test with `mount`, `propsData`, `trigger` and `emitted`.
 
 ---
 
@@ -149,7 +147,7 @@ const userFixture = {
 // Used in a test:
 it('displays user name in the header', () => {
   const wrapper = mount(UserCard, {
-    props: { user: userFixture }   // inject the fixture as a prop
+    propsData: { user: userFixture }   // inject the fixture as a prop (Vue 2 / VTU v1)
   });
   expect(wrapper.find('h2').text()).toBe('Vinay Maurya');
 });
@@ -276,8 +274,8 @@ Mock Library    →  Fakes API calls, timers, or modules
 | Tool | Description |
 |---|---|
 | **Mocha** | Lightweight, flexible test runner. Provides `describe()` / `it()` structure. Needs a separate assertion library (e.g., Chai). |
-| **Jest** | All-in-one framework (runner + assertions + mocking). Created by Facebook. Currently most popular for Vue 3 projects. |
-| **Vitest** | Modern, Vite-native test runner. API-compatible with Jest. Extremely fast (re-uses Vite's pipeline). **Recommended for new Vue projects using Vite.** |
+| **Jest** | All-in-one framework (runner + assertions + mocking). Created by Facebook. **The default for Vue 2 projects made with Vue CLI** (`@vue/cli-plugin-unit-jest`). |
+| **Vitest** | Modern, Vite-native test runner. API-compatible with Jest. Extremely fast (re-uses Vite's pipeline). Recommended for Vue 3 projects that use Vite. |
 
 ---
 
@@ -308,7 +306,11 @@ wrapper.find('h1').text().should.equal('Hello World');
 The **official Vue testing library** — provides everything needed to mount and interact with Vue components in tests:
 
 ```bash
-npm install --save-dev @vue/test-utils
+# Vue 2 needs version 1 of Vue Test Utils
+npm install --save-dev @vue/test-utils@1
+
+# Or let Vue CLI set up Jest + Vue Test Utils for you:
+vue add unit-jest
 ```
 
 **Key API:**
@@ -319,10 +321,8 @@ import MyComponent from '@/components/MyComponent.vue';
 
 // mount: Renders component AND all child components
 const wrapper = mount(MyComponent, {
-  props: { title: 'Hello' },
-  global: {
-    stubs: { 'router-link': true }  // Stub out Vue Router
-  }
+  propsData: { title: 'Hello' },
+  stubs: { 'router-link': true }    // Stub out Vue Router
 });
 
 // shallowMount: Renders component but STUBS all child components
@@ -343,6 +343,27 @@ wrapper.vm.myMethod()        // Call a component method
 wrapper.vm.myData            // Access reactive data
 wrapper.emitted('myEvent')   // Check emitted events
 ```
+
+??? vue3 "Vue 3 equivalent: Vue Test Utils v2"
+    Vue 3 needs `@vue/test-utils` **v2**. Most of the API is the same (`find`, `trigger`, `setValue`, `emitted`), but the mounting options moved:
+
+    ```js
+    // npm install --save-dev @vue/test-utils   (v2)
+    const wrapper = mount(MyComponent, {
+      props: { title: 'Hello' },              // was propsData
+      global: {
+        stubs: { 'router-link': true },       // was top-level stubs
+        plugins: [router, store]              // was localVue.use(...)
+      }
+    });
+    ```
+
+    | Vue 2 (VTU v1) | Vue 3 (VTU v2) |
+    |---|---|
+    | `propsData` | `props` |
+    | `stubs`, `mocks` at top level | inside `global: { ... }` |
+    | `createLocalVue()` + `localVue.use(Vuex)` | `global: { plugins: [store] }` |
+    | `wrapper.destroy()` | `wrapper.unmount()` |
 
 **`mount` vs `shallowMount`:**
 
@@ -417,8 +438,38 @@ Testing Vue Applications
         └── shallowMount()  → Render component; stub children (true unit isolation)
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Many fast unit tests at the bottom, fewer slow end-to-end tests at the top.
+    - A test = arrange (fixture) → act (trigger an event) → assert (`expect`).
+    - Vue 2 uses Vue Test Utils **v1**: `mount(Comp, { propsData: {...} })`.
+    - `await` after `trigger`/`setValue`, because Vue updates the DOM asynchronously.
+    - `shallowMount` stubs child components to test one component in isolation.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Why does this test fail even though the component works?
+
+    ```javascript
+    wrapper.find('button').trigger('click');
+    expect(wrapper.find('.count').text()).toBe('1');
+    ```
+
+    ??? success "Show answer"
+        The DOM update happens on the next tick. Use `await wrapper.find('button').trigger('click')` before the assertion.
+
+!!! quiz "Question 2"
+    How do you check that clicking a button emitted `enroll` with the payload `42`?
+
+    ??? success "Show answer"
+        `await wrapper.find('button').trigger('click'); expect(wrapper.emitted('enroll')[0]).toEqual([42]);`
+
+!!! quiz "Question 3"
+    When would you prefer `shallowMount` over `mount`?
+
+    ??? success "Show answer"
+        When you want to test a parent's own logic without rendering its children, for example when the children make API calls or are slow or complicated. They're replaced by stubs.

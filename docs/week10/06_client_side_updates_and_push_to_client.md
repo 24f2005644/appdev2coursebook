@@ -1,14 +1,11 @@
 # Topic 06: Client-Side Updates & Push to Client
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 06: Client-Side Updates & Push to Client**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Identify scenarios that need server → browser updates.
+    - Explain why HTTP's request–response model makes push difficult.
+    - Outline the two families of solution: persistent connections and managed push services.
 
 ---
 
@@ -197,9 +194,20 @@ This is how **mobile push notifications** work (covered in Topic 9).
 
 > **Next up:** The two simplest approaches to bridge this gap — **polling** and **long polling** → Topic 7: Client Update Strategies.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Webhooks solve server → server. Browsers can't host a webhook endpoint.
+    - HTTP is *pull*: the server can only answer a request the client made.
+    - Options: poll, long-poll, Server-Sent Events, WebSockets, and Web Push (even when the tab is closed). The next pages cover each.
+    - Every option trades simplicity against delay against server cost.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Why can't your Flask server simply send an HTTP request to a user's browser when a report is ready?
+
+    ??? success "Show answer"
+        Browsers don't run servers or accept incoming connections, and they sit behind NAT and firewalls with no public address. The browser has to open the connection, or a push service has to deliver the message.

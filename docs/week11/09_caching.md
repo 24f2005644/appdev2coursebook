@@ -1,14 +1,15 @@
 # Caching — Detailed Notes
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Explain caching and its trade-off between speed and freshness.
+    - Identify cache layers from browser to database.
+    - Use `Cache-Control` and ETags.
+    - Cache Flask views and functions with Flask-Caching (`@cache.cached`, `@cache.memoize`) and Redis.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Caching — Detailed Notes**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Server architecture](07_server_architecture.md).
 
 > **Parent Topic:** Performance & Scaling
 > **Scope:** What caching is, where it lives in the stack, how HTTP supports it, Flask-specific caching patterns, memoization, Jinja template caching, and the caching backend options.
@@ -1024,9 +1025,33 @@ def update_product(product_id, data):
 - **Choose the right backend**: NullCache for tests, SimpleCache for single-process dev, FileSystemCache for single-server with persistence, **RedisCache for all production deployments**.
 - **Cache invalidation is the hard part** — use TTL for low-risk data, event-driven invalidation (`delete_memoized`) for data that must be consistent after writes.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Cache what's expensive to compute and read often. Set a TTL that matches how stale the data may be.
+    - `Cache-Control: max-age=...` (fresh for N seconds), `no-cache` (revalidate first), `no-store` (never cache), `private` (browser only).
+    - An ETag plus `If-None-Match` gives a `304 Not Modified` with no body when nothing changed.
+    - `@cache.cached` caches a whole view per URL. `@cache.memoize` caches a function per set of arguments.
+    - **Invalidate** when the data changes (`cache.delete_memoized(...)`), or users see stale results.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    You cache `GET /api/courses` for 5 minutes. An admin adds a course and it doesn't appear. What are two fixes?
+
+    ??? success "Show answer"
+        Delete the cached entry when courses change (`cache.delete(...)` or `cache.delete_memoized(get_courses)` in the create route), or use a shorter TTL. Invalidating on write is the proper fix.
+
+!!! quiz "Question 2"
+    Why must you never use `@cache.cached` on `GET /api/me` (the current user's profile) without care?
+
+    ??? success "Show answer"
+        The cache key is the URL, which is the same for every user, so user A's profile would be served to user B. Key the cache by user id (for example by memoizing a function of `user_id`), or don't cache personal responses on shared caches.
+
+!!! quiz "Question 3"
+    What's the difference between `@cache.cached` and `@cache.memoize`?
+
+    ??? success "Show answer"
+        `cached` stores a view's response keyed by request path. `memoize` stores a function's return value keyed by its arguments, so it suits helpers such as `get_student(id)`.

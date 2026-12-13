@@ -12,7 +12,46 @@ A practical, searchable guide to building modern web applications with JavaScrip
 </div>
 
 !!! info "How to use this book"
-    Read the weeks in order for a guided path, or use the search button to jump directly to a concept. Each week contains an overview followed by focused topic pages.
+    Read the weeks in order for a guided path, or use search to jump to a concept. Each week has an overview with a concept map and a revision sheet. Each topic page starts with **what you'll learn** and ends with **key takeaways** and **questions to check yourself**.
+
+!!! tip "This book uses Vue 2"
+    The course teaches **Vue 2** (from a CDN, then with Vue CLI), so all examples use Vue 2. Wherever Vue 3 differs, a green **Vue 3 equivalent** dropdown below the code shows the Vue 3 version. Code blocks marked **▶ Run this example** run right on the page.
+
+## Start here
+
+<div class="home-cards" markdown>
+
+<div class="home-card" markdown>
+
+### :material-hammer-wrench: Build along
+
+Grow one Library app across Weeks 4–11, from a Vue page to Flask, Celery and caching.
+
+[Open the build-along →](project/build-along.md)
+
+</div>
+
+<div class="home-card" markdown>
+
+### :material-swap-horizontal: Vue 2 ↔ Vue 3
+
+Found a Vue 3 snippet online? Translate it to the Vue 2 used in this course.
+
+[Open the cheat sheet →](reference/vue2-vs-vue3.md)
+
+</div>
+
+<div class="home-card" markdown>
+
+### :material-book-alphabet: Glossary
+
+Plain-English definitions of every key term, each linked to the page that explains it.
+
+[Open the glossary →](reference/glossary.md)
+
+</div>
+
+</div>
 
 ## What you will learn
 
@@ -52,6 +91,7 @@ Connect frontends to APIs and explore Flask integration, messaging, task queues,
 | Frontend development | [3–7](week3/index.md) | State, Vue, components, routing, storage, and testing |
 | Application systems | [8–11](week8/index.md) | APIs, async tasks, messaging, performance, and scaling |
 | Responsible development | [12](week12/index.md) | Privacy, frontend security, and backend security |
+| Putting it together | [Project](project/project-guide.md) | Build-along app and project guide |
 
 ## Explore by week
 

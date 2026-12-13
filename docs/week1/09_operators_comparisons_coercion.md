@@ -1,14 +1,12 @@
 # Topic 9: Operators, Comparisons & Type Coercion
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 9: Operators, Comparisons & Type Coercion**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Predict the result of `+` with mixed types.
+    - Explain how JavaScript coerces values to numbers, strings and booleans.
+    - Use `===` by default and recognise the classic `==` traps.
+    - Explain that `&&` and `||` return one of their operands, not just `true`/`false`.
 
 > **MAD-II Week 1 | Detailed Notes**
 
@@ -668,8 +666,40 @@ null >= 0;  // true!  (null -> 0, 0 >= 0 is true!)
 5. **Remember the 8 Falsy values**: `false`, `0`, `-0`, `0n`, `""`, `null`, `undefined`, `NaN`. Everything else is truthy.
 6. **Arrays and Objects are compared by reference**: `[] === []` is always `false`. To compare object or array contents, inspect elements individually or serialize them.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - `+` concatenates if *either* side is a string. `-`, `*` and `/` always convert to numbers.
+    - Falsy values: `false`, `0`, `-0`, `0n`, `''`, `null`, `undefined`, `NaN`. Everything else is truthy, including `'0'`, `[]` and `{}`.
+    - Use `===` and `!==`. The one accepted use of `==` is `x == null`, which checks for both `null` and `undefined`.
+    - `a || b` returns the first truthy operand. `a && b` returns the first falsy one, or the last operand.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Predict each result:
+
+    ```javascript
+    '5' + 3
+    '5' - 3
+    '5' * '2'
+    true + 1
+    [] + {}
+    ```
+
+    ??? success "Show answer"
+        `'53'` (string concatenation), `2`, `10`, `2` (true → 1), and `'[object Object]'` (both sides become strings: `'' + '[object Object]'`).
+
+!!! quiz "Question 2"
+    Why is `NaN === NaN` false, and how do you test for `NaN`?
+
+    ??? success "Show answer"
+        `NaN` is defined as unequal to everything, including itself. Use `Number.isNaN(x)` or `Object.is(x, NaN)`.
+
+!!! quiz "Question 3"
+    What does `const name = input || 'Guest'` do when `input` is `''`? Is that what you want?
+
+    ??? success "Show answer"
+        It uses `'Guest'`, because `''` is falsy. If an empty string is a valid input that should be kept, use `input ?? 'Guest'` instead.

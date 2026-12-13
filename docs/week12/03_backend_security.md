@@ -1,14 +1,15 @@
 # Week 12 — Section 3: Backend Security & Operations
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Manage dependencies safely (pinning, auditing) and recognise supply-chain attacks.
+    - Secure communication with TLS, firewalls and API gateways.
+    - Explain DoS and DDoS, and how to reduce their impact.
+    - Handle secrets, least-privilege database access, password storage and logging correctly.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Week 12 — Section 3: Backend Security & Operations**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Frontend security](02_frontend_security.md).
 
 ---
 
@@ -617,9 +618,33 @@ Internet
 
 *← [Section 2: Frontend Security](./02_frontend_security.md)*
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Pin versions (`requirements.txt`) and audit them (`pip-audit`, Dependabot). Upgrade on purpose, not by accident.
+    - Log4Shell and the faker.js sabotage showed that one dependency can compromise everything that uses it.
+    - Secrets go in environment variables or a secrets manager, never in Git. Rotate any secret that leaks.
+    - Hash passwords with bcrypt or argon2 (salted and slow). Follow NIST: favour long passphrases and breach checks over forced complexity rules.
+    - Use parameterised queries or the ORM to prevent SQL injection, and give the app's database user only the permissions it needs.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    You accidentally pushed `SECRET_KEY` and a database password to a public GitHub repo, then deleted the file in a new commit. Are you safe?
+
+    ??? success "Show answer"
+        No. The secrets are still in Git history and may already have been copied by scanners. **Rotate** them immediately (new key and password), then remove them from history if you want to, and move secrets to environment variables.
+
+!!! quiz "Question 2"
+    What's wrong with `db.execute(f"SELECT * FROM users WHERE email = '{email}'")`?
+
+    ??? success "Show answer"
+        SQL injection: an input like `' OR '1'='1` changes the query's meaning. Use parameters (`db.execute("... WHERE email = ?", (email,))`) or the ORM (`User.query.filter_by(email=email)`).
+
+!!! quiz "Question 3"
+    Why is SHA-256 alone a poor choice for storing passwords?
+
+    ??? success "Show answer"
+        It's built to be *fast*, so attackers can try billions of guesses per second, and without a salt identical passwords give identical hashes. Use a slow, salted password hash such as bcrypt or argon2.

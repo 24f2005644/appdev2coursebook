@@ -1,6 +1,9 @@
 site_name: MAD2 Course Book
 site_description: Modern Application Development 2 course reference for the IIT Madras BS Degree
 site_url: https://24f2005644.github.io/appdev2coursebook/
+repo_url: https://github.com/24f2005644/appdev2coursebook
+repo_name: appdev2coursebook
+edit_uri: edit/main/docs/
 
 extra:
   generator: false
@@ -25,24 +28,47 @@ theme:
       toggle:
         icon: material/brightness-4
         name: Switch to dark mode
+  icon:
+    repo: fontawesome/brands/github
+    edit: material/pencil
   features:
+    - navigation.instant
+    - navigation.instant.progress
+    - navigation.tracking
+    - navigation.indexes
     - navigation.top
     - navigation.footer
     - search.highlight
     - search.share
     - content.code.copy
+    - content.code.annotate
+    - content.action.edit
+    - content.tabs.link
     - toc.follow
 
 extra_css:
   - stylesheets/theme-v2.css
+  - stylesheets/learning.css
+
+extra_javascript:
+  - javascripts/playground.js
 
 markdown_extensions:
+  - abbr
   - admonition
+  - def_list
   - attr_list
   - md_in_html
   - pymdownx.details
-  - pymdownx.highlight
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
   - pymdownx.inlinehilite
+  - pymdownx.keys
   - pymdownx.superfences:
       custom_fences:
         - name: mermaid
@@ -50,12 +76,30 @@ markdown_extensions:
           format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tabbed:
       alternate_style: true
-  - pymdownx.tasklist
+  - pymdownx.tasklist:
+      custom_checkbox: true
   - toc:
       toc_depth: 3
 
 plugins:
   - search
+  - redirects:
+      redirect_maps:
+        week5/1_architecture_separation_of_concerns.md: week5/01_architecture_separation_of_concerns.md
+        week5/2_asynchronous_javascript_fundamentals.md: week5/02_asynchronous_javascript_fundamentals.md
+        week5/3_async_patterns_callbacks_events_promises.md: week5/03_async_patterns_callbacks_events_promises.md
+        week5/4_fetch_api_and_axios.md: week5/04_fetch_api_and_axios.md
+        week5/5_vue_lifecycle_async_integration.md: week5/05_vue_lifecycle_async_integration.md
+        week11/notes_performance.md: week11/01_performance.md
+        week11/notes_speed.md: week11/02_speed.md
+        week11/notes_user_experience.md: week11/03_user_experience.md
+        week11/notes_tools_and_measurement.md: week11/04_tools_and_measurement.md
+        week11/notes_scaling.md: week11/05_scaling.md
+        week11/notes_components_of_an_app.md: week11/06_components_of_an_app.md
+        week11/notes_server_architecture.md: week11/07_server_architecture.md
+        week11/notes_monitoring_and_measuring.md: week11/08_monitoring_and_measuring.md
+        week11/notes_caching.md: week11/09_caching.md
+        week11/notes_summary.md: week11/10_summary.md
 
 nav:
   - Home: index.md
@@ -96,11 +140,11 @@ nav:
       - Reactivity under the hood: week4/04_reactivity_under_the_hood.md
   - Week 5:
       - Overview: week5/index.md
-      - Architecture and separation of concerns: week5/1_architecture_separation_of_concerns.md
-      - Asynchronous JavaScript fundamentals: week5/2_asynchronous_javascript_fundamentals.md
-      - Callbacks, events, and promises: week5/3_async_patterns_callbacks_events_promises.md
-      - Fetch API and Axios: week5/4_fetch_api_and_axios.md
-      - Vue lifecycle and asynchronous integration: week5/5_vue_lifecycle_async_integration.md
+      - Architecture and separation of concerns: week5/01_architecture_separation_of_concerns.md
+      - Asynchronous JavaScript fundamentals: week5/02_asynchronous_javascript_fundamentals.md
+      - Callbacks, events, and promises: week5/03_async_patterns_callbacks_events_promises.md
+      - Fetch API and Axios: week5/04_fetch_api_and_axios.md
+      - Vue lifecycle and asynchronous integration: week5/05_vue_lifecycle_async_integration.md
   - Week 6:
       - Overview: week6/index.md
       - Persistent storage: week6/01_persistent_storage.md
@@ -140,20 +184,32 @@ nav:
       - Push notifications and modern push protocols: week10/09_push_notifications_and_modern_push_protocols.md
   - Week 11:
       - Overview: week11/index.md
-      - Performance fundamentals: week11/notes_performance.md
-      - Speed: week11/notes_speed.md
-      - User experience: week11/notes_user_experience.md
-      - Tools and measurement: week11/notes_tools_and_measurement.md
-      - Scaling: week11/notes_scaling.md
-      - Components of an application: week11/notes_components_of_an_app.md
-      - Server architecture: week11/notes_server_architecture.md
-      - Monitoring and measuring: week11/notes_monitoring_and_measuring.md
-      - Caching: week11/notes_caching.md
-      - Summary: week11/notes_summary.md
+      - Performance fundamentals: week11/01_performance.md
+      - Speed: week11/02_speed.md
+      - User experience: week11/03_user_experience.md
+      - Tools and measurement: week11/04_tools_and_measurement.md
+      - Scaling: week11/05_scaling.md
+      - Components of an application: week11/06_components_of_an_app.md
+      - Server architecture: week11/07_server_architecture.md
+      - Monitoring and measuring: week11/08_monitoring_and_measuring.md
+      - Caching: week11/09_caching.md
+      - Summary: week11/10_summary.md
   - Week 12:
       - Overview: week12/index.md
       - Privacy versus security: week12/01_fundamentals_privacy_vs_security.md
       - Frontend security: week12/02_frontend_security.md
       - Backend security: week12/03_backend_security.md
+  - Project:
+      - Build along, week by week: project/build-along.md
+      - "Project guide: Flask + Vue 2": project/project-guide.md
+  - Reference:
+      - Vue 2 vs Vue 3 cheat sheet: reference/vue2-vs-vue3.md
+      - Glossary: reference/glossary.md
 
 strict: true
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn

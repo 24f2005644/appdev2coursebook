@@ -1,14 +1,15 @@
 # 5. Vue.js Component Lifecycle & Async Integration
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Name Vue 2's lifecycle hooks in order and say what is available in each.
+    - Choose between `created` and `mounted` for loading data.
+    - Build the loading, error and data UI pattern.
+    - Clean up timers, global listeners and pending requests in `beforeDestroy`.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **5. Vue.js Component Lifecycle & Async Integration**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Vue components](../week4/03_vue_components.md) and [Fetch API and Axios](04_fetch_api_and_axios.md).
 
 ---
 
@@ -203,12 +204,12 @@ export default {
 
 ---
 
-### Phase 4: Teardown / Destruction — `beforeUnmount` & `unmounted`
+### Phase 4: Teardown / Destruction — `beforeDestroy` & `destroyed`
 
 When a component is removed from the DOM (e.g., `v-if` becomes `false`, or the user navigates away), Vue tears it down.
 
-> **Vue 2 names**: `beforeDestroy` / `destroyed`
-> **Vue 3 names**: `beforeUnmount` / `unmounted` *(both sets are shown in this course)*
+> **This course uses Vue 2**: `beforeDestroy` / `destroyed`.
+> Vue 3 renamed them to `beforeUnmount` / `unmounted` — see the dropdown below the example.
 
 ```
   mounted / updated
@@ -217,8 +218,8 @@ When a component is removed from the DOM (e.g., `v-if` becomes `false`, or the u
      │
      ▼
   ┌────────────────┐
-  │ beforeUnmount  │  ← Component is still fully functional (Vue 3)
-  │ (beforeDestroy)│     Watchers, events, child components all still active
+  │ beforeDestroy  │  ← Component is still fully functional
+  │                │     Watchers, events, child components all still active
   └────────────────┘     ✅ Last chance to do cleanup work
      │
      │  Vue:
@@ -228,9 +229,9 @@ When a component is removed from the DOM (e.g., `v-if` becomes `false`, or the u
      │
      ▼
   ┌───────────────┐
-  │   unmounted   │  ← Component is gone from the DOM (Vue 3)
-  │  (destroyed)  │     Most Vue functionality is torn down
-  └───────────────┘     (Manual cleanup like timers/global listeners must be done in beforeUnmount)
+  │   destroyed   │  ← Component is torn down
+  │               │     Most Vue functionality is gone
+  └───────────────┘     (Manual cleanup like timers/global listeners must be done in beforeDestroy)
 ```
 
 ```js
@@ -246,13 +247,76 @@ export default {
         }, 5000);
     },
 
-    beforeUnmount() {   // Vue 3  (use beforeDestroy for Vue 2)
+    beforeDestroy() {
         // ✅ Clean up the timer before the component is destroyed
         clearInterval(this.intervalId);
         console.log('Timer cleared — component being removed');
     }
 };
 ```
+
+??? vue3 "Vue 3 equivalent"
+    Only the hook names change. The code inside them is the same.
+
+    ```js
+    export default {
+        mounted()       { this.intervalId = setInterval(() => console.log('Polling server...'), 5000); },
+        beforeUnmount() { clearInterval(this.intervalId); }   // was beforeDestroy
+        // unmounted()  { ... }                                // was destroyed
+    };
+    ```
+
+**Try it — watch every lifecycle hook fire.** Toggle the child on and off, and type into the box to trigger updates:
+
+``` { .html .runnable title="lifecycle.html" }
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
+  <style>
+    body { font-family: sans-serif; padding: 1rem; }
+    .child { border: 1px dashed #42b883; padding: .5rem; margin: .5rem 0; }
+    ol { font-family: monospace; font-size: 13px; max-height: 140px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <button @click="show = !show">{{ show ? 'Remove' : 'Add' }} child</button>
+    <button @click="log = []">Clear log</button>
+    <lifecycle-demo v-if="show" @hook-fired="log.push($event)"></lifecycle-demo>
+    <ol><li v-for="(entry, i) in log" :key="i">{{ entry }}</li></ol>
+  </div>
+  <script>
+    Vue.component('lifecycle-demo', {
+      data() { return { text: 'edit me', seconds: 0, timer: null }; },
+      template: `
+        <div class="child">
+          <input v-model="text"> — alive for {{ seconds }}s
+        </div>`,
+      beforeCreate()  { this.$emit('hook-fired', 'beforeCreate  (no data yet)'); },
+      created()       { this.$emit('hook-fired', 'created       (data ready: "' + this.text + '", no DOM)'); },
+      beforeMount()   { this.$emit('hook-fired', 'beforeMount'); },
+      mounted() {
+        this.$emit('hook-fired', 'mounted       (DOM ready: <' + this.$el.tagName.toLowerCase() + '>)');
+        this.timer = setInterval(() => this.seconds++, 1000);
+      },
+      beforeUpdate()  { this.$emit('hook-fired', 'beforeUpdate'); },
+      updated()       { this.$emit('hook-fired', 'updated'); },
+      beforeDestroy() {
+        clearInterval(this.timer);            // ✅ cleanup
+        this.$emit('hook-fired', 'beforeDestroy (timer cleared)');
+      },
+      destroyed()     { console.log('destroyed'); }
+    });
+
+    new Vue({ el: '#app', data: { show: true, log: [] } });
+  </script>
+</body>
+</html>
+```
+
+Notice that `updated` fires every second. Changing `seconds` re-renders the component, which is why heavy work in `updated` is a bad idea.
 
 ---
 
@@ -266,8 +330,8 @@ export default {
 | `mounted` | `mounted` | `mounted` | ✅ Yes | Access `$el`, `$refs`; init third-party DOM libs (charts, maps) |
 | `beforeUpdate` | `beforeUpdate` | `beforeUpdate` | ✅ Yes (old) | Read DOM before re-render |
 | `updated` | `updated` | `updated` | ✅ Yes (new) | Post-render DOM operations (carefully!) |
-| `beforeDestroy` / `beforeUnmount` | `beforeDestroy` | `beforeUnmount` | ✅ Yes | **Cleanup**: clear timers, remove listeners, cancel requests |
-| `destroyed` / `unmounted` | `destroyed` | `unmounted` | ❌ No | Post-teardown logging; rarely needed |
+| `beforeDestroy` | `beforeDestroy` | `beforeUnmount` | ✅ Yes | **Cleanup**: clear timers, remove listeners, cancel requests |
+| `destroyed` | `destroyed` | `unmounted` | ❌ No | Post-teardown logging; rarely needed |
 
 ---
 
@@ -441,7 +505,7 @@ State Machine:
 
 ### Why Cleanup Matters
 
-When a component is **unmounted** (e.g., the user navigates to a different page via Vue Router, or a `v-if` removes it), Vue automatically cleans up:
+When a component is **destroyed** (e.g., the user navigates to a different page via Vue Router, or a `v-if` removes it), Vue automatically cleans up:
 - Its own watchers
 - Its own event listeners (registered via `v-on` / `@`)
 - Its child component instances
@@ -476,7 +540,7 @@ export default {
         }, 5000);
     },
 
-    beforeUnmount() {   // Vue 3 (beforeDestroy in Vue 2)
+    beforeDestroy() {   // Vue 3: beforeUnmount()
         // ✅ Stop the interval — no more callbacks will fire
         clearInterval(this.pollInterval);
     }
@@ -506,7 +570,7 @@ export default {
         document.addEventListener('keydown', this.handleKeydown);
     },
 
-    beforeUnmount() {
+    beforeDestroy() {
         // ✅ Must remove manually — using the EXACT same function reference
         window.removeEventListener('resize', this.handleResize);
         document.removeEventListener('keydown', this.handleKeydown);
@@ -553,7 +617,7 @@ export default {
         }
     },
 
-    beforeUnmount() {
+    beforeDestroy() {
         // ✅ Cancel the in-flight fetch request
         if (this.controller) {
             this.controller.abort();
@@ -562,7 +626,7 @@ export default {
 };
 ```
 
-#### Canceling `axios` with `AbortSignal` (Modern Approach — Vue 3 / Axios 0.22+)
+#### Canceling `axios` with `AbortSignal` (Axios 0.22+)
 
 ```js
 import axios from 'axios';
@@ -589,7 +653,7 @@ export default {
         }
     },
 
-    beforeUnmount() {
+    beforeDestroy() {
         // ✅ Cancel the in-flight axios request
         if (this.controller) {
             this.controller.abort();
@@ -651,7 +715,7 @@ export default {
         }
     },
 
-    beforeUnmount() {
+    beforeDestroy() {
         // ✅ Cancel any in-flight request
         this.abortController?.abort();
 
@@ -687,8 +751,8 @@ Topic 5: Vue.js Component Lifecycle & Async Integration
 │     │     └── updated      ──► DOM patched; ⚠️ don't mutate data here (infinite loop)
 │     │
 │     └── Teardown Phase
-│           ├── beforeUnmount ──► Component still functional; ✅ do all cleanup here
-│           └── unmounted     ──► Component fully gone
+│           ├── beforeDestroy ──► Component still functional; ✅ do all cleanup here
+│           └── destroyed     ──► Component fully gone
 │
 ├── 5.2 Async Data Fetching in the Lifecycle
 │     ├── created() preferred ──► Earlier start, no DOM needed for network requests
@@ -696,13 +760,38 @@ Topic 5: Vue.js Component Lifecycle & Async Integration
 │     └── 3-State Pattern     ──► isLoading / error / data → Loading / Error / Content UI
 │
 └── 5.3 Lifecycle Cleanup & Memory Leak Prevention
-      ├── Intervals/Timeouts  ──► clearInterval() / clearTimeout() in beforeUnmount
+      ├── Intervals/Timeouts  ──► clearInterval() / clearTimeout() in beforeDestroy
       ├── Global listeners    ──► removeEventListener() with same function reference
       └── HTTP Requests       ──► AbortController.abort() → fetch (signal) + axios (signal)
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Order: `beforeCreate` → `created` → `beforeMount` → `mounted` → (`beforeUpdate` → `updated`)* → `beforeDestroy` → `destroyed`.
+    - `created`: data is ready, no DOM, so start API calls here. `mounted`: the DOM exists, so use it for `$refs`, charts and maps.
+    - Anything you start yourself (setInterval, `window.addEventListener`, fetch) you must stop yourself in `beforeDestroy`.
+    - Don't change data in `updated`: it triggers another update, possibly forever.
+    - Vue 3 renames `beforeDestroy`/`destroyed` to `beforeUnmount`/`unmounted`.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    You need to draw a Chart.js chart into `<canvas ref="chart">` using data from an API. Which hooks do you use?
+
+    ??? success "Show answer"
+        Start the API call in `created` (or `mounted`). Create the chart in `mounted`, because `this.$refs.chart` doesn't exist before then. If the data arrives later, update the chart when it does, for example in a `watch`.
+
+!!! quiz "Question 2"
+    A component starts `setInterval(this.poll, 5000)` in `mounted`. The user navigates away and back 10 times. What happens if you never clear it?
+
+    ??? success "Show answer"
+        You end up with 10 intervals still running, each polling the server and updating dead component instances: a memory leak and wasted requests. Clear it in `beforeDestroy` with `clearInterval(this.timer)`.
+
+!!! quiz "Question 3"
+    Why can't you read `this.$el` in `created`?
+
+    ??? success "Show answer"
+        The template hasn't been rendered into DOM yet. `$el` is set during mounting, so it's first available in `mounted`.

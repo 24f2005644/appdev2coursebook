@@ -1,14 +1,16 @@
 # 3. Vue Components
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Explain why components help (reuse, refactoring, isolation).
+    - Define a component with `Vue.component` and use it in an HTML page.
+    - Pass data down with props and send events up with `$emit`.
+    - Use default, named and scoped slots.
+    - Recognise templates, render functions and JSX as three ways to describe output.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **3. Vue Components**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [The ViewModel pattern and Vue](02_viewmodel_and_vue.md).
 
 > **Module**: MAD II — Week 4 | **Topic**: Vue.js Fundamentals
 > **Subtopics**: 3.1 → 3.4
@@ -63,26 +65,37 @@ Imagine building a course listing page for the IITM portal. Without components, 
 
 > **DRY Principle**: Every piece of knowledge (logic, structure, style) must have a **single, unambiguous, authoritative representation** within a system.
 
-**With a component**:
-```html
-<!-- CourseCard.vue — defined ONCE -->
-<template>
-  <div class="course-card">
-    <img :src="course.thumbnail" :alt="course.title">
-    <h3>{{ course.title }}</h3>
-    <p>{{ course.instructor }} · {{ course.duration }} weeks</p>
-    <span class="tag">{{ course.level }}</span>
-    <button @click="$emit('enroll', course.id)">Enroll</button>
-  </div>
-</template>
+**With a component** (Vue 2 from a CDN — the way this course writes components first):
+```javascript
+// Defined ONCE, registered globally
+Vue.component('course-card', {
+  props: ['course'],
+  template: `
+    <div class="course-card">
+      <img :src="course.thumbnail" :alt="course.title">
+      <h3>{{ course.title }}</h3>
+      <p>{{ course.instructor }} · {{ course.duration }} weeks</p>
+      <span class="tag">{{ course.level }}</span>
+      <button @click="$emit('enroll', course.id)">Enroll</button>
+    </div>
+  `
+});
 ```
 
 ```html
-<!-- Parent page — clean and expressive -->
-<CourseCard v-for="course in courses" :key="course.id" :course="course" @enroll="handleEnroll" />
+<!-- Parent page (inside <div id="app">) — clean and expressive -->
+<course-card v-for="course in courses" :key="course.id" :course="course" @enroll="handleEnroll"></course-card>
 ```
 
-Now adding a "Wishlist" button means editing **one file** — `CourseCard.vue`. All 20+ card instances update automatically.
+!!! mistake "Common mistake: `<CourseCard />` in an HTML page"
+    When the template is written directly in your `.html` file (the CDN setup), the **browser** parses it before Vue does. Browsers lowercase tag names and don't understand self-closing custom tags. So:
+
+    - ✅ `<course-card ...></course-card>` — kebab-case with a closing tag
+    - ❌ `<CourseCard ... />` — works only inside `template:` strings and `.vue` files
+
+    Later in the course (Weeks 6–7) you'll move this component into its own `CourseCard.vue` file, where `<CourseCard />` is fine.
+
+Now adding a "Wishlist" button means editing **one place** — the `course-card` component. All 20+ card instances update automatically.
 
 **Real-world component reuse patterns**:
 
@@ -230,7 +243,7 @@ data() {
 ### Data — Private, Encapsulated State
 
 The `data()` function returns the **component instance's private reactive state**. This state is:
-- **Isolated**: Not accessible from outside the component (unless emitted or returned via an exposed ref).
+- **Isolated**: Not accessible from outside the component (unless sent to the parent with `$emit`).
 - **Reactive**: Changes trigger the component's template to re-render.
 - **Instance-scoped**: Each component instance gets its own separate copy of `data`.
 
@@ -371,19 +384,108 @@ export default {
 Before using a component, it must be **registered**:
 
 ```javascript
+// A component is just an options object
+const CourseCard = { props: ['course'], template: '<div>{{ course.title }}</div>' };
+
 // ─── Global Registration (available everywhere in the app) ───
-const app = Vue.createApp({});
-app.component('CourseCard', CourseCard);   // registered globally
+// Must run BEFORE `new Vue(...)` creates the root instance.
+Vue.component('course-card', CourseCard);
 
-// ─── Local Registration (only available in this component) ───
-import CourseCard from './CourseCard.vue';
+new Vue({ el: '#app' });
 
-export default {
+// ─── Local Registration (only available where it is listed) ───
+new Vue({
+  el: '#app',
   components: {
-    CourseCard   // shorthand for CourseCard: CourseCard
+    'course-card': CourseCard
   }
-}
+});
+
+// With build tools (Weeks 6–7), CourseCard comes from a .vue file instead:
+// import CourseCard from './CourseCard.vue';
+// export default { components: { CourseCard } }
 ```
+
+??? vue3 "Vue 3 equivalent"
+    Vue 3 has no global `Vue.component`. Components are registered on the app instance that `createApp` returns.
+
+    ```javascript
+    const app = Vue.createApp({});
+    app.component('course-card', CourseCard);   // global for THIS app only
+    app.mount('#app');
+    ```
+
+    - `Vue.component(...)` → `app.component(...)`. Two apps on one page no longer share components.
+    - Local registration (`components: { ... }`) is the same in both versions.
+
+**Try it — a complete component example** (props down, events up):
+
+``` { .html .runnable title="components.html" }
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
+  <style>
+    body { font-family: sans-serif; padding: 1rem; }
+    .course-card { border: 1px solid #ccc; border-radius: 8px; padding: .5rem 1rem; margin: .5rem 0; }
+    .enrolled { border-color: #42b883; background: #f1fbf6; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <p>Enrolled in {{ enrolledIds.length }} course(s)</p>
+    <!-- kebab-case + closing tag, because the browser parses this HTML first -->
+    <course-card
+      v-for="course in courses"
+      :key="course.id"
+      :course="course"
+      :enrolled="enrolledIds.includes(course.id)"
+      @enroll="handleEnroll">
+    </course-card>
+  </div>
+
+  <script>
+    Vue.component('course-card', {
+      props: {
+        course: { type: Object, required: true },
+        enrolled: { type: Boolean, default: false }
+      },
+      data() {
+        return { isWishlisted: false };   // private to EACH card
+      },
+      template: `
+        <div class="course-card" :class="{ enrolled: enrolled }">
+          <h3>{{ course.title }}</h3>
+          <p>{{ course.instructor }} · {{ course.duration }} weeks</p>
+          <button @click="isWishlisted = !isWishlisted">{{ isWishlisted ? '❤️' : '🤍' }}</button>
+          <button :disabled="enrolled" @click="$emit('enroll', course.id)">
+            {{ enrolled ? 'Enrolled' : 'Enroll' }}
+          </button>
+        </div>
+      `
+    });
+
+    new Vue({
+      el: '#app',
+      data: {
+        enrolledIds: [],
+        courses: [
+          { id: 1, title: 'Introduction to Python', instructor: 'Dr. Gupta', duration: 12 },
+          { id: 2, title: 'Machine Learning Foundations', instructor: 'Dr. Rajan', duration: 16 },
+          { id: 3, title: 'Database Management', instructor: 'Dr. Srinivasan', duration: 10 }
+        ]
+      },
+      methods: {
+        handleEnroll(id) { this.enrolledIds.push(id); }
+      }
+    });
+  </script>
+</body>
+</html>
+```
+
+Click the 🤍 on one card: only that card changes, because each instance gets its own `data()`.
 
 **When to use which**:
 - **Global**: Truly universal UI primitives (e.g., `<BaseButton>`, `<BaseInput>`).
@@ -535,19 +637,34 @@ Vue templates are syntactic sugar that compile down to **render functions**. In 
 ```
 
 ```javascript
-// Compiled render function (what Vue actually executes)
-import { createElementVNode as _c, openBlock as _ob, createBlock as _cb,
-         createCommentVNode as _cv, toDisplayString as _s } from 'vue'
-
+// Compiled render function (what Vue 2 actually executes — simplified)
+// _c = createElement, _v = text node, _s = toString, _e = empty (comment) node
 render() {
-  return _c('div', { class: 'card' }, [
-    _c('h3', null, _s(this.title)),
-    this.isVisible
-      ? _c('p', null, _s(this.description))
-      : _cv("v-if", true)
-  ])
+  with (this) {
+    return _c('div', { staticClass: 'card' }, [
+      _c('h3', [_v(_s(title))]),
+      isVisible
+        ? _c('p', [_v(_s(description))])
+        : _e()
+    ])
+  }
 }
 ```
+
+??? vue3 "Vue 3 equivalent"
+    Vue 3's compiler produces different helpers, imported from the `vue` package, and adds "patch flags" so updates can skip static parts.
+
+    ```javascript
+    import { createElementVNode as _c, createCommentVNode as _cv,
+             toDisplayString as _s } from 'vue'
+
+    render() {
+      return _c('div', { class: 'card' }, [
+        _c('h3', null, _s(this.title)),
+        this.isVisible ? _c('p', null, _s(this.description)) : _cv('v-if', true)
+      ])
+    }
+    ```
 
 **When to write render functions manually**:
 
@@ -556,17 +673,30 @@ You'd use render functions directly when the logic to determine *what* to render
 ```javascript
 // Example: A component that renders different heading levels (h1-h6)
 // based on a prop — this is clunky as a template but clean as a render fn
-import { h } from 'vue';
-
-export default {
+Vue.component('dynamic-heading', {
   props: ['level', 'text'],   // level: 1, 2, 3, 4, 5, or 6
 
-  render() {
+  // Vue 2 passes `h` (createElement) INTO render as its argument
+  render(h) {
     return h(`h${this.level}`, this.text);
     // Renders: <h1>text</h1> or <h2>text</h2>, etc.
   }
-}
+});
 ```
+
+??? vue3 "Vue 3 equivalent"
+    In Vue 3, `h` is no longer passed to `render`. You import it from `vue`, or use `Vue.h` with the CDN.
+
+    ```javascript
+    import { h } from 'vue';
+
+    export default {
+      props: ['level', 'text'],
+      render() {
+        return h(`h${this.level}`, this.text);
+      }
+    }
+    ```
 
 ---
 
@@ -575,29 +705,53 @@ export default {
 Vue also supports **JSX** (JavaScript XML) — a syntax extension that lets you write HTML-like markup directly inside JavaScript. JSX is the default syntax in React and an option in Vue.
 
 ```jsx
-// ─── JSX in Vue (similar to React) ───────────────────────────
+// ─── JSX in Vue 2 (similar to React) ─────────────────────────
+// Needs a build step (Vue CLI + Babel JSX plugin) — JSX does not work with the CDN.
 
-import { defineComponent } from 'vue';
-
-export default defineComponent({
+export default {
   props: ['course'],
 
-  setup(props) {
-    const handleEnroll = () => {
-      console.log('Enrolling in:', props.course.title);
-    };
+  methods: {
+    handleEnroll() {
+      console.log('Enrolling in:', this.course.title);
+    }
+  },
 
-    // JSX — return directly from render function
-    return () => (
+  // JSX goes inside render(); `h` is injected automatically by the Babel plugin
+  render() {
+    return (
       <div class="course-card">
-        <h3>{props.course.title}</h3>
-        <p>{props.course.instructor}</p>
-        <button onClick={handleEnroll}>Enroll</button>
+        <h3>{this.course.title}</h3>
+        <p>{this.course.instructor}</p>
+        <button onClick={this.handleEnroll}>Enroll</button>
       </div>
     );
   }
-});
+};
 ```
+
+??? vue3 "Vue 3 equivalent"
+    In Vue 3, JSX is usually written with `defineComponent` and the Composition API's `setup()`. `setup()` returns the render function.
+
+    ```jsx
+    import { defineComponent } from 'vue';
+
+    export default defineComponent({
+      props: ['course'],
+      setup(props) {
+        const handleEnroll = () => console.log('Enrolling in:', props.course.title);
+        return () => (
+          <div class="course-card">
+            <h3>{props.course.title}</h3>
+            <button onClick={handleEnroll}>Enroll</button>
+          </div>
+        );
+      }
+    });
+    ```
+
+    - `this.course` → `props.course` (there is no `this` in `setup`)
+    - Methods become plain functions declared inside `setup`
 
 **JSX vs Vue Template**:
 
@@ -774,8 +928,8 @@ Scoped slots are the most powerful slot variant. They allow the **child componen
 <!-- CourseList.vue — child exposes each course via scoped slot -->
 <template>
   <div class="course-list">
-    <div v-for="course in courses" :key="course.id">
-      <!-- Pass 'course' data up to whoever fills this slot -->
+    <div v-for="(course, index) in courses" :key="course.id">
+      <!-- Pass 'course' and 'index' up to whoever fills this slot -->
       <slot :course="course" :index="index"></slot>
     </div>
   </div>
@@ -858,9 +1012,33 @@ The same `CourseList` component works with **both** layouts without any changes 
 └──────────────────────────────────────────┘
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Props go **down**, events go **up**. A child never modifies its props directly.
+    - A component's `data` must be a **function**, so each instance gets its own copy.
+    - In HTML pages (CDN), write components in kebab-case with a closing tag: `<course-card></course-card>`.
+    - Register global components *before* `new Vue(...)`.
+    - Slots let the parent supply markup. Scoped slots let the child pass data back to that markup.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    A child component does `this.title = 'New'` where `title` is a prop. What happens, and what should it do instead?
+
+    ??? success "Show answer"
+        Vue warns that you are mutating a prop, and the change is overwritten the next time the parent re-renders. Either copy the prop into local `data`, or `$emit('update-title', 'New')` and let the parent change its own data.
+
+!!! quiz "Question 2"
+    Your page has `<CourseCard :course="c" />` inside `<div id="app">` in an HTML file, and nothing renders. Why?
+
+    ??? success "Show answer"
+        The browser parses the HTML first. It lowercases the tag to `<coursecard>` and doesn't support self-closing custom tags, so Vue never sees a `CourseCard`. Use `<course-card :course="c"></course-card>`.
+
+!!! quiz "Question 3"
+    Child: `this.$emit('enroll', course.id)`. Write the parent tag that calls `handleEnroll(id)`.
+
+    ??? success "Show answer"
+        `<course-card :course="course" @enroll="handleEnroll"></course-card>`. Vue passes the emitted id as the first argument.

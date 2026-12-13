@@ -1,14 +1,12 @@
 # Module 3: Single Page Applications (SPAs) & Modern Web Architecture
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Module 3: Single Page Applications (SPAs) & Modern Web Architecture**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Contrast the experience of multi-page apps (MPAs) and single-page apps (SPAs).
+    - Describe how SPAs evolved (plugins → Ajax → streaming).
+    - Compare thin and thick server architectures.
+    - List SPA trade-offs (SEO, history, analytics) and what PWAs and Web Workers add.
 
 ---
 
@@ -574,8 +572,33 @@ The gap between web and native is narrowing dramatically:
 9. **Web Workers**: Offload CPU-intensive tasks to a background thread to avoid freezing the UI event loop.
 10. **Web vs. Native**: Web = write once, zero install, instant deploy; Native = hardware API access, best performance. Gap rapidly closing via modern Web APIs.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - SPA: load once, then fetch JSON and swap views. It feels like an app, but the first load is heavier.
+    - With SPAs the server usually becomes a **thin JSON API**.
+    - SPA challenges: SEO (content rendered by JavaScript), the back button and deep links (solved by the router), and page-view analytics.
+    - PWA = SPA + manifest + service worker + HTTPS → installable, works offline, can receive push messages.
+    - Web Workers run CPU-heavy JavaScript in a background thread so the UI stays smooth.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Name the three things a web app needs to be a PWA.
+
+    ??? success "Show answer"
+        Served over **HTTPS**, a **web app manifest** (`manifest.json`), and a registered **service worker** (for offline caching and push).
+
+!!! quiz "Question 2"
+    Why can an SPA be bad for SEO, and what's one fix?
+
+    ??? success "Show answer"
+        A crawler may see only an empty `<div id="app">` until the JavaScript runs. Fixes: server-side rendering (Nuxt) or prerendering pages to static HTML.
+
+!!! quiz "Question 3"
+    An SPA must parse a 50 MB CSV in the browser without freezing. What would you use?
+
+    ??? success "Show answer"
+        A **Web Worker**. It parses in a background thread and sends results back with `postMessage`.

@@ -1,14 +1,14 @@
 # Topic 07: Client Update Strategies — Polling & Long Polling
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Implement fixed-interval polling on the client and server.
+    - Explain how long polling holds a request open until data arrives.
+    - Compare their latency, server load and complexity.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 07: Client Update Strategies — Polling & Long Polling**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Client-side updates](06_client_side_updates_and_push_to_client.md).
 
 ---
 
@@ -356,9 +356,34 @@ Browsers limit the number of concurrent HTTP connections **per domain** (typical
 
 > **Next up:** A cleaner, more efficient solution for one-way server push → Topic 8: Server-Sent Events (SSE).
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - **Polling**: ask every N seconds. Simple, but the delay is up to N seconds and most responses are empty.
+    - **Long polling**: the server holds the request until there's news (or a timeout), and the client re-asks immediately. Updates arrive almost at once.
+    - Long polling ties up a connection per client, so synchronous Flask workers run out quickly.
+    - In Vue, start the polling in `mounted` and **stop it in `beforeDestroy`**.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    A Vue component polls `/api/task/42` every 2 s. Write the start and stop code.
+
+    ??? success "Show answer"
+        ```javascript
+        mounted() {
+          this.timer = setInterval(this.checkStatus, 2000);
+        },
+        beforeDestroy() {
+          clearInterval(this.timer);
+        }
+        ```
+        Also stop polling once the status is `SUCCESS` or `FAILURE`.
+
+!!! quiz "Question 2"
+    1,000 users long-poll a Flask app served by 4 sync workers with 4 threads each. What happens?
+
+    ??? success "Show answer"
+        Only 16 requests can be open at once, so the held requests use up every worker and everyone else waits or times out. Long polling needs async servers (for example gevent or ASGI) or a separate push service.

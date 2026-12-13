@@ -1,14 +1,12 @@
 # Topic 7: Identifiers, Statements, Expressions & Grammar
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 7: Identifiers, Statements, Expressions & Grammar**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Apply JavaScript's rules and conventions for naming identifiers.
+    - Recognise reserved words.
+    - Tell a statement from an expression.
+    - Explain why the difference matters, for example inside `{{ }}` in Vue templates.
 
 > **MAD-II Week 1 | Detailed Notes**
 
@@ -468,8 +466,32 @@ IDENTIFIERS, STATEMENTS, EXPRESSIONS & GRAMMAR
         └── if/else is a STATEMENT → use ternary (?) for inline conditional values
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Identifiers may contain letters, digits, `_` and `$`, can't start with a digit, and are case-sensitive.
+    - Conventions: `camelCase` for variables and functions, `PascalCase` for classes and components, `UPPER_SNAKE` for constants.
+    - An **expression** produces a value (`a + b`, `x ? 1 : 2`). A **statement** performs an action (`if`, `for`, `let`).
+    - Where only expressions are allowed (Vue `{{ }}`, arrow function bodies without braces, template literals), you can't use `if` or `for`.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Which of these are valid identifiers? `$total`, `2ndPlace`, `_id`, `class`, `userName`
+
+    ??? success "Show answer"
+        Valid: `$total`, `_id`, `userName`. Invalid: `2ndPlace` (starts with a digit) and `class` (reserved word).
+
+!!! quiz "Question 2"
+    Why does `{{ if (score > 90) 'A' }}` fail in a Vue template, while `{{ score > 90 ? 'A' : 'B' }}` works?
+
+    ??? success "Show answer"
+        `{{ }}` accepts a single **expression**. `if` is a **statement**. The ternary operator is an expression, so it works.
+
+!!! quiz "Question 3"
+    Is `x = 5` a statement or an expression?
+
+    ??? success "Show answer"
+        Both. Assignment is an expression whose value is `5`, and adding `;` makes it an *expression statement*. That's why `a = b = 5` works.

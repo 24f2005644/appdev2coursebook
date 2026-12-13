@@ -1,14 +1,11 @@
 # Topic 3: Course Trajectory — Moving Forward
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 3: Course Trajectory — Moving Forward**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Outline the main themes of MAD2 and how they build on MAD1.
+    - Explain why the course moves from server-rendered pages to JavaScript frontends.
+    - Recognise the later topics: asynchronous tasks, SPAs/PWAs, performance, and alternatives to REST.
 
 > **MAD-II Week 1 | Detailed Notes**
 
@@ -167,7 +164,7 @@ export default {
 | **Reactive Data Binding** | UI automatically updates when underlying data changes |
 | **Component System** | Build complex UIs from small, reusable pieces |
 | **Progressive Adoption** | Can be added to existing projects incrementally |
-| **Ecosystem** | Vue Router (routing), Pinia (state management), Vite (build tool) |
+| **Ecosystem** | Vue Router (routing), Vuex (state management), Vue CLI (build tool) — in Vue 3 these are Vue Router 4, Pinia, and Vite |
 
 #### Reactivity: The Core Concept
 ```
@@ -441,8 +438,25 @@ MAD-II TRAJECTORY
             └── WebSockets: Real-time bi-directional persistent connections
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - MAD2 = JavaScript in depth → Vue (Vue 2 in this course) → connecting Vue to Flask APIs → background jobs, messaging, performance and security.
+    - The JAMstack idea (JavaScript + APIs + Markup) underpins the move from Jinja2 pages to API-driven frontends.
+    - Background tasks (Celery + Redis) keep slow work such as emails and reports out of the request–response cycle.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Why does a modern web app need a task queue such as Celery? Give one concrete example.
+
+    ??? success "Show answer"
+        Some work is too slow to do while the user waits for an HTTP response, for example generating a monthly PDF report or emailing 1,000 users. The request puts a job on the queue and returns immediately, and a worker does the job in the background.
+
+!!! quiz "Question 2"
+    What do SPA and PWA stand for, and what is the key idea of each?
+
+    ??? success "Show answer"
+        **SPA**, Single-Page Application: one HTML page whose views JavaScript swaps without full reloads. **PWA**, Progressive Web App: a web app that can be installed, work offline and send push notifications, like a native app.

@@ -1,14 +1,12 @@
 # Topic 12: Functions & Execution Patterns
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 12: Functions & Execution Patterns**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Distinguish parameters from arguments and use functions as values.
+    - Write function declarations, function expressions and arrow functions.
+    - Explain how arrow functions handle `this` differently.
+    - Explain what an IIFE is and why modules replaced it.
 
 > **MAD-II Week 1 | Detailed Notes**
 
@@ -486,9 +484,49 @@ In modern JavaScript (ES6+), **IIFEs are largely obsolete and considered an anti
 4. **Use Rest Parameters (`...args`) instead of `arguments`**: Rest parameters yield true arrays and work consistently across both standard and arrow functions.
 5. **Replace IIFEs with ES Modules**: Structure your projects as modules using `import`/`export` rather than wrapping code in self-invoking function wrappers.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Functions are first-class: store them, pass them, return them. This is the basis of callbacks and event handlers.
+    - Declarations are hoisted completely. Expressions and arrow functions are not usable before their line.
+    - Arrow functions have no `this` of their own: they use the `this` of the surrounding code.
+    - In Vue's Options API, write `methods`, `computed` and lifecycle hooks as normal functions (`name() {}`), not arrows, so `this` is the component.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Why does `this.count` give `undefined` here?
+
+    ```javascript
+    new Vue({
+      data: { count: 0 },
+      methods: {
+        inc: () => { this.count++ }
+      }
+    })
+    ```
+
+    ??? success "Show answer"
+        `inc` is an arrow function, so `this` is not the Vue instance. It's whatever `this` was outside (`window` or `undefined`). Write `inc() { this.count++ }` instead.
+
+!!! quiz "Question 2"
+    Which call works, and which throws?
+
+    ```javascript
+    sayHi();
+    function sayHi() {}
+
+    sayBye();
+    const sayBye = () => {};
+    ```
+
+    ??? success "Show answer"
+        `sayHi()` works, because function declarations are fully hoisted. `sayBye()` throws a `ReferenceError`, because `const` is in the temporal dead zone.
+
+!!! quiz "Question 3"
+    When *is* an arrow function the right choice inside a Vue method?
+
+    ??? success "Show answer"
+        For callbacks *inside* a method, such as `setTimeout(() => this.count++, 1000)` or `items.map(i => i * this.rate)`. The arrow keeps the method's `this`, which is the component.

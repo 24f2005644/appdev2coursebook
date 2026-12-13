@@ -1,1 +1,6 @@
-mkdocs-material
+# Pinned so the deploy keeps working. MkDocs 2.0 is not compatible with
+# Material for MkDocs or its plugins, so stay on the 1.x line.
+mkdocs==1.6.1
+mkdocs-material==9.7.7
+pymdown-extensions==11.0.2
+mkdocs-redirects==1.2.3

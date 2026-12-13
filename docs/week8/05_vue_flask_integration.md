@@ -1,14 +1,16 @@
 # Topic 5: How to Integrate Vue with Flask
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Choose between embedding Vue in Jinja2 pages and a separate Vue frontend for a Flask API.
+    - Solve the `{{ }}` delimiter clash between Vue and Jinja2.
+    - Build a Flask JSON API and call it from Vue (dev proxy, CORS).
+    - Load data in the lifecycle and cancel requests on teardown.
+    - Implement token-based login with Flask-JWT-Extended and Vue Router guards.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 5: How to Integrate Vue with Flask**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Fetch API and Axios](../week5/04_fetch_api_and_axios.md), [Vue Router](../week7/02_vue_router.md) and [Web API design with REST](01_web_api_design_rest.md).
 
 ---
 
@@ -80,36 +82,94 @@ def get_students():
     </ul>
   </div>
 
-  <!-- Vue 3 loaded from CDN — no build step needed -->
-  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <!-- Vue 2 loaded from CDN — no build step needed -->
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
   <script>
-    const { createApp, ref, onMounted } = Vue;
-
-    createApp({
+    new Vue({
+      el: '#app',
       // Change delimiters to avoid collision with Jinja2's {{ }}
-      compilerOptions: {
-        delimiters: ['${', '}']
+      delimiters: ['${', '}'],
+      data: {
+        students: []
       },
-      setup() {
-        const students = ref([]);
-
-        onMounted(async () => {
-          const response = await fetch('/api/students');
-          students.value = await response.json();
-        });
-
-        return { students };
+      async mounted() {
+        const response = await fetch('/api/students');
+        this.students = await response.json();
       }
-    }).mount('#app');
+    });
   </script>
 
 </body>
 </html>
 ```
 
+??? vue3 "Vue 3 equivalent"
+    In Vue 3 the delimiters move under `compilerOptions`. The Composition API (`setup`, `ref`, `onMounted`) is common in Vue 3, but the Options API above still works.
+
+    ```html
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script>
+      const { createApp, ref, onMounted } = Vue;
+
+      createApp({
+        compilerOptions: { delimiters: ['${', '}'] },   // was: delimiters: [...]
+        setup() {
+          const students = ref([]);                     // was: data: { students: [] }
+          onMounted(async () => {                       // was: mounted()
+            const response = await fetch('/api/students');
+            students.value = await response.json();     // .value instead of this.
+          });
+          return { students };
+        }
+      }).mount('#app');
+    </script>
+    ```
+
+**Try it without Flask** — the page below uses the same `${ }` delimiters and fetches JSON from a public test API in place of `/api/students`:
+
+``` { .html .runnable title="flask-style-vue.html" }
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
+  <style>body { font-family: sans-serif; padding: 1rem; } .error { color: #c62828; }</style>
+</head>
+<body>
+  <div id="app">
+    <h1>Students</h1>
+    <p v-if="loading">Loading...</p>
+    <p v-else-if="error" class="error">${ error }</p>
+    <ul v-else>
+      <li v-for="student in students" :key="student.id">${ student.name } — ${ student.email }</li>
+    </ul>
+  </div>
+  <script>
+    new Vue({
+      el: '#app',
+      delimiters: ['${', '}'],        // Jinja2 keeps {{ }}, Vue uses ${ }
+      data: { students: [], loading: true, error: null },
+      async mounted() {
+        try {
+          // In your Flask app this would be: fetch('/api/students')
+          const res = await fetch('https://jsonplaceholder.typicode.com/users');
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          this.students = await res.json();
+        } catch (e) {
+          this.error = 'Failed to load students: ' + e.message;
+        } finally {
+          this.loading = false;
+        }
+      }
+    });
+  </script>
+</body>
+</html>
+```
+
 > **The Delimiter Collision Problem**: Both Jinja2 and Vue use `{{ }}` as their template syntax. When Flask renders the Jinja2 template, it processes `{{ }}` first — Vue never sees its own template syntax.
 >
-> **Fix 1 — Change Vue's delimiters** (shown above): `compilerOptions: { delimiters: ['${', '}'] }`
+> **Fix 1 — Change Vue's delimiters** (shown above): `delimiters: ['${', '}']` (Vue 3: `compilerOptions: { delimiters: [...] }`)
 >
 > **Fix 2 — Jinja2 raw blocks**: Wrap Vue markup in `{% raw %}...{% endraw %}` so Jinja2 ignores it:
 > ```html
@@ -138,17 +198,17 @@ def get_students():
 
 ### Pattern B: Decoupled SPA (Single Page Application) Approach
 
-In this pattern, Vue is a **completely independent project** — built with **Vite** (modern) or **Vue CLI** (older). Flask becomes a **pure JSON REST API backend**. The two projects are entirely separate codebases that communicate only via HTTP requests.
+In this pattern, Vue is a **completely independent project** — built with **Vue CLI** (Vue 2, used in this course) or **Vite** (Vue 3). Flask becomes a **pure JSON REST API backend**. The two projects are entirely separate codebases that communicate only via HTTP requests.
 
 **Architecture:**
 
 ```
                   Development:
 ┌──────────────────────────────────────────────────────────┐
-│  Vue Dev Server (Vite)         Flask API Server           │
-│  localhost:5173                localhost:5000              │
+│  Vue Dev Server (Vue CLI)      Flask API Server           │
+│  localhost:8080                localhost:5000              │
 │                                                           │
-│  Vite proxies /api/* ─────────────────────────────────▶   │
+│  Dev server proxies /api/* ───────────────────────────▶   │
 │  requests to Flask                                        │
 └──────────────────────────────────────────────────────────┘
 
@@ -163,39 +223,55 @@ In this pattern, Vue is a **completely independent project** — built with **Vi
 └──────────────────────────────────────────────────────────┘
 ```
 
-**Setting up the Vue project (Vite):**
+**Setting up the Vue project (Vue CLI):**
 
 ```bash
-# Create a new Vue 3 project with Vite
-npm create vite@latest student-frontend -- --template vue
+# Create a new Vue 2 project with Vue CLI
+npm install -g @vue/cli
+vue create student-frontend      # pick "Default ([Vue 2] babel, eslint)"
 cd student-frontend
-npm install
-npm run dev   # Starts dev server on localhost:5173
+npm run serve                    # Starts dev server on localhost:8080
 ```
 
-**Configuring Vite to Proxy API Requests to Flask:**
+**Configuring the dev server to proxy API requests to Flask:**
 
 ```javascript
-// vite.config.js
-import { defineConfig } from 'vite'
-import vue from '@vitejs/plugin-vue'
-
-export default defineConfig({
-  plugins: [vue()],
-  server: {
+// vue.config.js
+module.exports = {
+  devServer: {
     proxy: {
       // Any request to /api/* during development gets forwarded to Flask
       '/api': {
         target: 'http://localhost:5000',
-        changeOrigin: true,
+        changeOrigin: true
       }
     }
   }
-})
+}
 ```
 
+??? vue3 "Vue 3 equivalent: Vite"
+    ```bash
+    npm create vue@latest student-frontend
+    cd student-frontend && npm install
+    npm run dev          # localhost:5173
+    ```
+
+    ```javascript
+    // vite.config.js
+    import { defineConfig } from 'vite'
+    import vue from '@vitejs/plugin-vue'
+
+    export default defineConfig({
+      plugins: [vue()],
+      server: {
+        proxy: { '/api': { target: 'http://localhost:5000', changeOrigin: true } }
+      }
+    })
+    ```
+
 This means during development:
-- `fetch('/api/students')` in Vue → Vite intercepts → forwards to `http://localhost:5000/api/students`
+- `fetch('/api/students')` in Vue → the dev server intercepts → forwards to `http://localhost:5000/api/students`
 - No CORS issues during development (proxy handles it)
 - Vue components can use clean `/api/...` paths without hardcoding `localhost:5000`
 
@@ -219,26 +295,55 @@ This means during development:
   </div>
 </template>
 
-<script setup>
-import { ref, onMounted } from 'vue'
-
-const students = ref([])
-const loading = ref(true)
-const error = ref(null)
-
-onMounted(async () => {
-  try {
-    const response = await fetch('/api/students')
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    students.value = await response.json()
-  } catch (e) {
-    error.value = `Failed to load students: ${e.message}`
-  } finally {
-    loading.value = false
+<script>
+export default {
+  name: 'StudentList',
+  data() {
+    return {
+      students: [],
+      loading: true,
+      error: null
+    }
+  },
+  async mounted() {
+    try {
+      const response = await fetch('/api/students')
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      this.students = await response.json()
+    } catch (e) {
+      this.error = `Failed to load students: ${e.message}`
+    } finally {
+      this.loading = false
+    }
   }
-})
+}
 </script>
 ```
+
+??? vue3 "Vue 3 equivalent: `<script setup>`"
+    ```vue
+    <script setup>
+    import { ref, onMounted } from 'vue'
+
+    const students = ref([])        // data() properties become refs
+    const loading = ref(true)
+    const error = ref(null)
+
+    onMounted(async () => {          // mounted() becomes onMounted()
+      try {
+        const response = await fetch('/api/students')
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        students.value = await response.json()   // .value instead of this.
+      } catch (e) {
+        error.value = `Failed to load students: ${e.message}`
+      } finally {
+        loading.value = false
+      }
+    })
+    </script>
+    ```
+
+    The `<template>` stays the same: refs are unwrapped automatically there.
 
 **When to use the Decoupled SPA Approach:**
 
@@ -247,14 +352,14 @@ onMounted(async () => {
 | Building a rich, highly interactive app | Full access to Vue's component ecosystem |
 | Multiple frontends (web + mobile) consuming the same API | Flask API is completely reusable |
 | Large team with frontend/backend specialists | Teams work independently, merge via API contract |
-| TypeScript + modern tooling required | Full Vite/Webpack ecosystem available |
+| TypeScript + modern tooling required | Full Webpack (Vue CLI) / Vite ecosystem available |
 | Complex client-side routing (Vue Router) | SPA routing with dynamic pages |
 
 ---
 
 ### Pattern A vs. Pattern B: Quick Comparison
 
-| Feature | Embedded (CDN) | Decoupled SPA (Vite) |
+| Feature | Embedded (CDN) | Decoupled SPA (Vue CLI / Vite) |
 |---|---|---|
 | **Setup complexity** | Low (just add `<script>` tag) | Medium (separate project, build tooling) |
 | **Vue SFCs (`.vue` files)** | No | Yes |
@@ -447,86 +552,147 @@ const { data } = await apiClient.get('/students/42')  // → GET /api/students/4
 
 ### Lifecycle Hooks for Data Loading
 
-In Vue 3 (Composition API), data is typically fetched when the component **mounts** (appears in the DOM).
+Data is typically fetched in `created()` or `mounted()`, and fetched again with a `watch` when the input changes.
 
 ```vue
-<script setup>
-import { ref, onMounted, watch } from 'vue'
+<script>
 import apiClient from '@/api/client'
 
-const props = defineProps(['studentId'])
+export default {
+  props: ['studentId'],
 
-const student = ref(null)
-const loading = ref(false)
-const error = ref(null)
+  data() {
+    return { student: null, loading: false, error: null }
+  },
 
-// Fetch on initial mount
-async function loadStudent(id) {
-  loading.value = true
-  error.value = null
-  try {
-    const { data } = await apiClient.get(`/students/${id}`)
-    student.value = data
-  } catch (e) {
-    error.value = e.response?.data?.message || 'Failed to load student'
-  } finally {
-    loading.value = false
+  // Fetch on first load
+  created() {
+    this.loadStudent(this.studentId)
+  },
+
+  // Re-fetch if the studentId prop changes (e.g., navigating between students)
+  watch: {
+    studentId(newId) {
+      this.loadStudent(newId)
+    }
+  },
+
+  methods: {
+    async loadStudent(id) {
+      this.loading = true
+      this.error = null
+      try {
+        const { data } = await apiClient.get(`/students/${id}`)
+        this.student = data
+      } catch (e) {
+        this.error = (e.response && e.response.data && e.response.data.message) || 'Failed to load student'
+      } finally {
+        this.loading = false
+      }
+    }
   }
 }
-
-onMounted(() => loadStudent(props.studentId))
-
-// Re-fetch if the studentId prop changes (e.g., navigating between students)
-watch(() => props.studentId, (newId) => loadStudent(newId))
 </script>
 ```
+
+??? vue3 "Vue 3 equivalent: Composition API"
+    ```vue
+    <script setup>
+    import { ref, onMounted, watch } from 'vue'
+    import apiClient from '@/api/client'
+
+    const props = defineProps(['studentId'])      // was: props: ['studentId']
+    const student = ref(null)
+    const loading = ref(false)
+    const error = ref(null)
+
+    async function loadStudent(id) {
+      loading.value = true
+      error.value = null
+      try {
+        const { data } = await apiClient.get(`/students/${id}`)
+        student.value = data
+      } catch (e) {
+        error.value = e.response?.data?.message || 'Failed to load student'
+      } finally {
+        loading.value = false
+      }
+    }
+
+    onMounted(() => loadStudent(props.studentId))                // was: created()
+    watch(() => props.studentId, (newId) => loadStudent(newId))  // was: watch: { studentId }
+    </script>
+    ```
 
 **Lifecycle hook timing:**
 
 ```
-Component created
+created()       ← Data is reactive; a good place to START fetching
       │
       ▼
 beforeMount()   ← DOM not yet available; avoid DOM manipulation here
       │
       ▼
-onMounted()     ← DOM is ready; this is where you fetch data
+mounted()       ← DOM is ready; fetch here if you also need the DOM
       │
       ▼  (on prop/data change)
-onUpdated()     ← Re-renders complete
+updated()       ← Re-renders complete
       │
       ▼  (component removed)
-onUnmounted()   ← Clean up: cancel pending requests, remove event listeners
+beforeDestroy() ← Clean up: cancel pending requests, remove event listeners
+                  (Vue 3: onMounted / onUpdated / onBeforeUnmount)
 ```
 
 **Cancelling in-flight requests on unmount (best practice):**
 
 ```vue
-<script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+<script>
+export default {
+  data() {
+    return { students: [] }
+  },
 
-const students = ref([])
-let abortController = null
+  async created() {
+    this.abortController = new AbortController()   // not in data(): it needn't be reactive
+    try {
+      const response = await fetch('/api/students', {
+        signal: this.abortController.signal   // Attach cancellation signal
+      })
+      this.students = await response.json()
+    } catch (e) {
+      if (e.name !== 'AbortError') console.error(e)  // Ignore cancellation errors
+    }
+  },
 
-onMounted(async () => {
-  abortController = new AbortController()
-  try {
-    const response = await fetch('/api/students', {
-      signal: abortController.signal   // Attach cancellation signal
-    })
-    students.value = await response.json()
-  } catch (e) {
-    if (e.name !== 'AbortError') console.error(e)  // Ignore cancellation errors
+  beforeDestroy() {
+    // Cancel the request if the component is removed before it completes
+    if (this.abortController) this.abortController.abort()
   }
-})
-
-onUnmounted(() => {
-  // Cancel the request if component unmounts before it completes
-  // Prevents "setting state on unmounted component" warnings
-  abortController?.abort()
-})
+}
 </script>
 ```
+
+??? vue3 "Vue 3 equivalent"
+    ```vue
+    <script setup>
+    import { ref, onMounted, onUnmounted } from 'vue'
+
+    const students = ref([])
+    let abortController = null
+
+    onMounted(async () => {
+      abortController = new AbortController()
+      try {
+        const response = await fetch('/api/students', { signal: abortController.signal })
+        students.value = await response.json()
+      } catch (e) {
+        if (e.name !== 'AbortError') console.error(e)
+      }
+    })
+
+    onUnmounted(() => abortController?.abort())   // was: beforeDestroy()
+    </script>
+    ```
 
 ---
 
@@ -733,8 +899,11 @@ Protect client-side routes using **Vue Router navigation guards** — redirect u
 
 ```javascript
 // src/router/index.js
-import { createRouter, createWebHistory } from 'vue-router'
+import Vue from 'vue'
+import VueRouter from 'vue-router'
 import { getToken } from '@/api/auth'
+
+Vue.use(VueRouter)
 
 const routes = [
   { path: '/login', component: () => import('@/views/LoginView.vue') },
@@ -755,9 +924,9 @@ const routes = [
   },
 ]
 
-const router = createRouter({
-  history: createWebHistory(),
-  routes,
+const router = new VueRouter({
+  mode: 'history',
+  routes
 })
 
 // ─── Global Navigation Guard ────────────────────────────────────────────
@@ -785,6 +954,24 @@ router.beforeEach((to, from, next) => {
 
 export default router
 ```
+
+??? vue3 "Vue 3 equivalent: Vue Router 4"
+    The routes array and the `beforeEach` guard are the same. Only router creation changes. Vue Router 4 also lets a guard `return` a location instead of calling `next()`.
+
+    ```javascript
+    import { createRouter, createWebHistory } from 'vue-router'
+
+    const router = createRouter({
+      history: createWebHistory(),     // was: mode: 'history'
+      routes
+    })
+
+    router.beforeEach((to) => {
+      if (to.meta.requiresAuth && !getToken()) {
+        return { path: '/login', query: { redirect: to.fullPath } }   // no next() needed
+      }
+    })
+    ```
 
 > **Important**: Client-side route guards are a **UX convenience** — they prevent the user from loading the wrong page in the browser. They are **not a security measure**. All actual authorization must be enforced on the **Flask API side** using `@jwt_required()` and role checks.
 
@@ -835,9 +1022,33 @@ export default router
    │   unless you maintain a blocklist)
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - **Embedded** (Vue CDN inside Jinja2): simple, same origin, no build. **Decoupled** (Vue CLI app + Flask API): SFCs and routing, but needs CORS and two servers.
+    - Fix the clash with `delimiters: ['${', '}']` in Vue 2, or wrap Vue markup in `{% raw %}` in Jinja2.
+    - In development, proxy `/api` to Flask (`vue.config.js` → `devServer.proxy`) to avoid CORS problems.
+    - Login flow: POST credentials → Flask returns a JWT → Vue stores it → an Axios interceptor sends `Authorization: Bearer ...`.
+    - Route guards hide pages. Only `@jwt_required()` and role checks on Flask actually protect data.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Your Vue (CDN) page inside a Jinja2 template shows nothing where `{{ student.name }}` should be. What happened?
+
+    ??? success "Show answer"
+        Jinja2 rendered `{{ student.name }}` on the server first. `student` isn't defined in Flask's context, so it became an empty string before Vue ever saw it. Use `delimiters: ['${', '}']` in Vue, or `{% raw %}...{% endraw %}`.
+
+!!! quiz "Question 2"
+    Your Vue dev server (`localhost:8080`) calls `http://localhost:5000/api/students` and the browser reports a CORS error. Give two fixes.
+
+    ??? success "Show answer"
+        (1) Call the relative path `/api/students` and proxy it to Flask in `vue.config.js`. (2) Enable CORS on Flask for that origin, for example with `flask-cors`: `CORS(app, origins=['http://localhost:8080'])`.
+
+!!! quiz "Question 3"
+    A route guard blocks non-admins from `/admin` in Vue. Is the admin API now safe?
+
+    ??? success "Show answer"
+        No. Anyone can call `/api/admin/...` directly with curl or Postman. The Flask endpoint must check the JWT and the role itself.

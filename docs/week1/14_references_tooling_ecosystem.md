@@ -1,14 +1,11 @@
 # Topic 14: References, Tooling & Ecosystem Utilities
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 14: References, Tooling & Ecosystem Utilities**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Know where to look things up: MDN, the ECMAScript spec, recommended books.
+    - Use browser DevTools and the Node.js REPL to experiment.
+    - Explain what a build pipeline (transpile, bundle, minify) does and why MAD2 meets one in Weeks 6–7.
 
 > **MAD-II Week 1 | Detailed Notes**
 
@@ -283,8 +280,26 @@ As you progress through MAD-II (moving from raw JavaScript into Vue.js, componen
 | **Replit / CodeSandbox** | Sandbox | Zero-setup interactive cloud coding environments | [replit.com](https://replit.com/) |
 | **Vite** | Build Tool | Modern dev server and bundling engine for Vue.js apps | [vitejs.dev](https://vitejs.dev/) |
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - MDN is the first place to look for any web API or JavaScript feature.
+    - The DevTools Console, Elements, Network and Sources tabs are your main debugging tools. The Network tab will matter a lot once you call APIs.
+    - Node.js runs JavaScript outside the browser and powers tools such as npm, Babel, Webpack and Vue CLI.
+    - A build pipeline turns modern source code (modules, `.vue` files) into files any browser can load.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Your Vue page shows no data, and the console shows no errors. Which DevTools tab do you check next, and what do you look for?
+
+    ??? success "Show answer"
+        The **Network** tab. Check whether the API request was sent, its status code (404, 500, CORS failure), and what the response body actually contains.
+
+!!! quiz "Question 2"
+    Name the job of each: Babel, Webpack, npm.
+
+    ??? success "Show answer"
+        **Babel**: transpiles new JavaScript syntax into older syntax. **Webpack**: bundles many modules and assets into a few files. **npm**: installs and manages packages and runs project scripts.

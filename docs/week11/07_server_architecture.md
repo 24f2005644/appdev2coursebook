@@ -1,14 +1,15 @@
 # Server Architecture Details — Detailed Notes
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Explain load-balancing algorithms and sticky sessions.
+    - Describe caching proxies and CDNs.
+    - Choose a database and explain why writes are harder to scale than reads.
+    - Weigh server-language factors: interpreted vs compiled, threading, async.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Server Architecture Details — Detailed Notes**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Components of an application](06_components_of_an_app.md).
 
 > **Parent Topic:** Scaling
 > **Scope:** Deep dive into the server-side architectural choices that determine how well an application scales — load balancing, proxies, databases, and language/runtime decisions.
@@ -832,9 +833,26 @@ Most modern applications **mix paradigms** pragmatically:
 - **Async/event-loop** models (Node.js, asyncio, Go goroutines) are the most scalable for I/O-heavy workloads — thousands of concurrent connections on a single thread.
 - **Functional programming principles** (pure functions, immutability) make concurrent code dramatically safer and easier to reason about.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Round robin, least connections and IP hash: sticky sessions are a workaround for servers that keep state.
+    - Reads scale with replicas and caches. Writes need sharding or a different data model, which is much harder.
+    - SQLite is great for development and small apps, but it allows only one writer at a time, so production apps with many users use PostgreSQL or MySQL.
+    - Language speed rarely limits a web app. I/O and database design usually do.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Why does IP-hash load balancing help a Flask app that stores sessions in memory, and what's the better fix?
+
+    ??? success "Show answer"
+        IP hash sends each client to the same server, so its in-memory session is found. Better: store sessions in Redis or the database (or use signed tokens), so any server can handle any request and a server can fail without logging users out.
+
+!!! quiz "Question 2"
+    Your app has 95% reads and 5% writes and the database is overloaded. What's the first scaling step?
+
+    ??? success "Show answer"
+        Cache frequent reads (Redis or Flask-Caching) and/or add **read replicas**. Writes are few, so they can stay on the primary.

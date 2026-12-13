@@ -1,14 +1,15 @@
 # 4. Client-Side Data Fetching: Fetch API & Axios
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Make GET, POST, PUT and DELETE requests with `fetch`.
+    - Parse responses and handle HTTP errors correctly.
+    - Use Axios (instances, automatic JSON, interceptors) and compare it with `fetch`.
+    - Consume a third-party API from a Vue component using the loading, error and data states.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **4. Client-Side Data Fetching: Fetch API & Axios**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Promises and `async`/`await`](03_async_patterns_callbacks_events_promises.md) and [JSON](../week2/04_json.md).
 
 ---
 
@@ -504,7 +505,64 @@ export default {
 </script>
 ```
 
+**Try it — the same component on a plain HTML page** (Vue 2 + Axios from CDNs). Type another GitHub username and press Enter:
+
+``` { .html .runnable title="github-card.html" }
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios@1.7.9/dist/axios.min.js"></script>
+  <style>body { font-family: sans-serif; padding: 1rem; } .error { color: #c62828; }</style>
+</head>
+<body>
+  <div id="app">
+    <input v-model.trim="username" @keyup.enter="load" placeholder="GitHub username">
+    <button @click="load">Load</button>
+
+    <div v-if="isLoading">Loading GitHub profile...</div>
+    <div v-else-if="error" class="error">{{ error }}</div>
+    <div v-else-if="user">
+      <img :src="user.avatar_url" :alt="user.login" width="80">
+      <h2>{{ user.name || user.login }}</h2>
+      <p>{{ user.bio }}</p>
+      <p>📦 {{ user.public_repos }} public repos &nbsp; ⭐ {{ user.followers }} followers</p>
+    </div>
+  </div>
+  <script>
+    new Vue({
+      el: '#app',
+      data: { username: 'vuejs', user: null, isLoading: false, error: null },
+      created() { this.load(); },
+      methods: {
+        async load() {
+          this.isLoading = true;
+          this.error = null;
+          try {
+            const response = await axios.get('https://api.github.com/users/' + this.username);
+            this.user = response.data;            // axios parses JSON for you
+          } catch (err) {
+            // axios rejects on 4xx/5xx; fetch would NOT
+            this.error = err.response && err.response.status === 404
+              ? 'No such user: ' + this.username
+              : 'Failed to load GitHub profile: ' + err.message;
+            this.user = null;
+          } finally {
+            this.isLoading = false;
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
+```
+
 The three-state pattern (`isLoading`, `error`, `data`) ensures the UI always has something sensible to show, regardless of the outcome.
+
+!!! mistake "Common mistake: assuming `fetch` rejects on HTTP errors"
+    `fetch` rejects only on *network* failures. A `404` or `500` still **resolves**, so you must check `response.ok` yourself. Axios rejects on any status outside 2xx. If you forget `if (!response.ok) throw ...` with `fetch`, your code will try to show an error page as if it were data.
 
 ---
 
@@ -538,8 +596,40 @@ Topic 4: Client-Side Data Fetching — Fetch API & Axios
       └── Vue Pattern  ──► isLoading / error / data 3-state pattern in created() hook
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - `fetch` resolves even on 404 and 500. Check `response.ok` and throw yourself.
+    - With `fetch` you `JSON.stringify` the body and set `Content-Type` yourself. Axios does both for you.
+    - Axios interceptors are the clean place to attach an `Authorization` token to every request.
+    - Every data-loading component needs three states: `isLoading`, `error`, and the data itself.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Write a `fetch` call that POSTs `{ title: 'MAD2' }` as JSON to `/api/courses`, and throws if the status is not 2xx.
+
+    ??? success "Show answer"
+        ```javascript
+        const res = await fetch('/api/courses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: 'MAD2' })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const created = await res.json();
+        ```
+
+!!! quiz "Question 2"
+    Every request to your Flask API needs `Authorization: Bearer <token>`. What's the Axios way to avoid repeating it?
+
+    ??? success "Show answer"
+        Create an instance with `axios.create({ baseURL: '/api' })` and add a request interceptor: `api.interceptors.request.use(cfg => { cfg.headers.Authorization = 'Bearer ' + localStorage.getItem('token'); return cfg; })`.
+
+!!! quiz "Question 3"
+    Why is `finally` a good place for `this.isLoading = false`?
+
+    ??? success "Show answer"
+        It runs whether the request succeeded or failed, so the spinner can never get stuck.

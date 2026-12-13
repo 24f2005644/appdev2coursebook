@@ -1,14 +1,12 @@
 # Components of an App — Detailed Notes
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Components of an App — Detailed Notes**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Identify the server-side components: frontend server, database, load balancer, proxy.
+    - Explain how network type (mobile vs broadband) affects design.
+    - Match the application type (data-heavy vs media-heavy) to the architecture.
+    - Trace a full request through every component.
 
 > **Parent Topic:** Scaling
 > **Scope:** The distinct infrastructure components that make up a production web application, how they interact, and their role in scaling.
@@ -558,9 +556,20 @@ User types URL in browser
 - **Image/script-intensive apps** bottleneck at asset delivery → optimize with CDN, compression, and modern formats.
 - Understanding which component is the bottleneck guides every scaling decision.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - A request may pass through DNS → CDN → load balancer → reverse proxy → app server → cache or database, and back.
+    - A reverse proxy (Nginx) handles TLS, compression, static files and caching in front of Flask.
+    - Mobile networks: higher latency and more variation, so reduce round trips and payload size.
+    - Data-heavy apps scale the database and caches. Media-heavy apps scale the CDN and storage.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    What's the difference between a forward proxy and a reverse proxy?
+
+    ??? success "Show answer"
+        A **forward** proxy acts for *clients* (for example a corporate proxy filtering employees' browsing). A **reverse** proxy acts for *servers*: it sits in front of your app (for example Nginx) to balance load, cache and terminate TLS.

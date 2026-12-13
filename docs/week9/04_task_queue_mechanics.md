@@ -1,14 +1,15 @@
 # Topic 4: Task Queue Mechanics & Asynchronous Execution
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Trace a task from producer through broker to worker and result.
+    - Explain FIFO vs priority queues and the lack of real-time guarantees.
+    - Explain delivery guarantees (at-most-once vs at-least-once) and why tasks should be idempotent.
+    - Identify capacity problems (workers that can't keep up, overflowing queues) and push vs pull delivery.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 4: Task Queue Mechanics & Asynchronous Execution**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Distributed messaging](03_distributed_messaging.md).
 
 ---
 
@@ -493,9 +494,27 @@ Worker: long-poll ────────── (server holds 20s) ────
 
 **Celery** is the de facto standard for Python async tasks and is covered in detail in **Topic 5**.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Enqueuing must be far faster than executing, or there's no point in queuing.
+    - If tasks arrive faster than workers finish them, the queue grows without limit. Add workers or reduce the work.
+    - At-least-once delivery means a task may run **twice**, so make tasks idempotent (safe to repeat).
+    - Pull queues: workers fetch when ready (natural backpressure). Push queues: the broker sends to workers.
+    - Task queues promise *eventually*, not *within 100 ms*.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    A `send_invoice_email` task might run twice under at-least-once delivery. How do you make it safe?
+
+    ??? success "Show answer"
+        Make it idempotent: record `invoice.emailed_at` in the database and skip if it's already set, or use a unique idempotency key per invoice.
+
+!!! quiz "Question 2"
+    Tasks arrive at 100/min and each worker handles 20/min. How many workers keep the queue stable?
+
+    ??? success "Show answer"
+        At least **5** (5 × 20 = 100/min), plus spare capacity for spikes and retries.

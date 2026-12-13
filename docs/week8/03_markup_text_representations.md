@@ -1,14 +1,12 @@
 # Topic 3: Markup Alternatives & Text-Based Representations
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 3: Markup Alternatives & Text-Based Representations**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Describe HTML's role and its "living standard".
+    - Explain HTML's limits for data exchange and authoring.
+    - Compare lightweight markup languages: Markdown, reStructuredText, AsciiDoc.
+    - Explain text-to-output pipelines (Pandoc, static site generators) and literate programming.
 
 ---
 
@@ -652,9 +650,26 @@ Other examples:
 - **MDX**: Write React components inside Markdown files
 - **Jinja2 / Django Templates**: Python + HTML templating
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - HTML is for *displaying* documents. JSON and XML are for *exchanging data*.
+    - Markdown: readable as plain text, compiles to HTML. It's what this course book is written in, built with MkDocs.
+    - Plain text works well with Git diffs, search and long-term storage, but layout control is limited.
+    - Vue templates also mix code and markup, in the same spirit as literate programming and doc generators.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Why is Markdown a better format than HTML for course notes kept in Git?
+
+    ??? success "Show answer"
+        It's readable without rendering, and diffs show real content changes rather than tag noise. Tools can compile it to HTML, PDF or slides.
+
+!!! quiz "Question 2"
+    Name the tool that converts between many document formats (for example Markdown → DOCX).
+
+    ??? success "Show answer"
+        **Pandoc**.

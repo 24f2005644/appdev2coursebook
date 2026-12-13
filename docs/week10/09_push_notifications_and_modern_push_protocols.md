@@ -1,14 +1,15 @@
 # Topic 09: Push Notifications & Modern Push Protocols
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Explain how notifications reach a user whose tab is closed.
+    - Describe the three parties: your server, the push service, and the browser's service worker.
+    - Outline Web Push (VAPID, subscription), FCM and APNs.
+    - Compare push on the web with push in native apps.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 09: Push Notifications & Modern Push Protocols**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Server-Sent Events](08_server_sent_events_sse.md) and the PWA section of [SPA architecture](../week7/03_spa_modern_web_architecture.md).
 
 ---
 
@@ -440,9 +441,26 @@ Modern best practices:
 
 > This completes the full Week 10 topic on Messaging — from internal service message queues, through webhooks, to client-side push in all its forms.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - When the tab is closed, no connection is open, so a **push service** run by the browser vendor delivers the message.
+    - Flow: ask permission → `pushManager.subscribe()` → send the subscription to your server → server sends with VAPID keys → the service worker shows the notification.
+    - Push payloads are encrypted, and only the user's browser can read them.
+    - Ask for permission at a meaningful moment, not on page load.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Which component actually displays a web push notification when the site isn't open?
+
+    ??? success "Show answer"
+        The site's **service worker**. The browser wakes it to handle the `push` event, and it calls `self.registration.showNotification(...)`.
+
+!!! quiz "Question 2"
+    Put these in order: server sends push · user grants permission · browser subscribes · server stores the subscription.
+
+    ??? success "Show answer"
+        User grants permission → browser subscribes → server stores the subscription → server sends the push.

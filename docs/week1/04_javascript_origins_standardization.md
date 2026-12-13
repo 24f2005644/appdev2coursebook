@@ -1,14 +1,12 @@
 # Topic 4: JavaScript — Evolution, Origins & Standardization
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 4: JavaScript — Evolution, Origins & Standardization**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Explain why JavaScript was created and why it was designed as a "glue language".
+    - Describe how Ajax turned the web from documents into applications.
+    - Explain the relationship between ECMAScript, TC39 and JavaScript.
+    - Choose between polyfills and transpilation to support older environments.
 
 > **MAD-II Week 1 | Detailed Notes**
 
@@ -462,8 +460,32 @@ JAVASCRIPT: EVOLUTION, ORIGINS & STANDARDIZATION
     Deno (2018): Node.js successor, native TS, secure by default
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - JavaScript was built in 1995 in about 10 days, to add small bits of interactivity to pages. Many of its quirks come from that.
+    - Ajax (about 2005) let pages fetch data in the background, which made apps like Gmail and Google Maps possible.
+    - ECMAScript is the standard and JavaScript is an implementation of it. TC39 evolves it, with yearly releases since ES2015 (ES6).
+    - **Polyfill**: adds a missing *API* (for example `Promise`). **Transpiler** (Babel): rewrites new *syntax* (for example `=>`) into older syntax.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    You use `Array.prototype.includes` and arrow functions, and must support an old browser. Which needs a polyfill and which needs transpiling?
+
+    ??? success "Show answer"
+        `includes` is a missing **API**, so it needs a polyfill. Arrow functions are new **syntax**, so Babel must transpile them, because a polyfill can't add syntax.
+
+!!! quiz "Question 2"
+    Why is the language standard called ECMAScript and not JavaScript?
+
+    ??? success "Show answer"
+        "JavaScript" was a trademark (now held by Oracle), so the standard published by Ecma International needed a neutral name.
+
+!!! quiz "Question 3"
+    What did Ajax change about how web pages behave?
+
+    ??? success "Show answer"
+        Pages could request data in the background (originally with `XMLHttpRequest`) and update part of the page without a full reload.

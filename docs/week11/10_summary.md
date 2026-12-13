@@ -1,14 +1,10 @@
 # Summary — Short Notes (Quick Revision)
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Summary — Short Notes (Quick Revision)**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Review the week: performance, scaling and caching as one connected story.
+    - Recall the key metrics, components and caching tools quickly.
 
 > Complete revision cheat-sheet covering all topics: Performance, Scaling, and Caching.
 
@@ -412,8 +408,20 @@ MONITORING WINS:
   ✅ Track cache hit rate — low hit rate = cache is ineffective
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - **Measure → find the bottleneck → fix → measure again.**
+    - Frontend: smaller bundles, fewer requests, compression, no layout shift.
+    - Backend: stateless servers that scale out, a database tuned for reads, Redis caching, background jobs.
+    - Operations: logs, metrics and alerts, so you know before users complain.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Users report the course list page takes 4 s. Describe your first three steps.
+
+    ??? success "Show answer"
+        (1) Reproduce and measure it: browser Network tab and Lighthouse, plus server timing for `/api/courses`. (2) Find where the time goes: network and payload size, slow SQL (N+1 queries?), or rendering. (3) Fix the biggest contributor first (an index, eager loading, caching, pagination) and measure again.

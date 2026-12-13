@@ -1,14 +1,11 @@
 # 2. Programming Paradigms in Frontend Development
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **2. Programming Paradigms in Frontend Development**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Contrast imperative and declarative programming with frontend examples.
+    - Explain the formula `UI = f(state)` and why it simplifies UIs.
+    - Recognise why frameworks such as Vue and React are declarative.
 
 ---
 
@@ -182,8 +179,26 @@ Declarative →  "This is what the UI should look like. Now figure it out."
 - The **declarative** approach is the foundation of all modern frontend frameworks.
 - `UI = f(state)` is the elegant mathematical expression of the declarative paradigm: the UI is always a **deterministic function** of the current state.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Imperative: *how* (step-by-step DOM edits). Declarative: *what* (describe the result and let the framework do the steps).
+    - In imperative UI code, every new feature multiplies the DOM updates you have to keep in sync, which causes bugs.
+    - `UI = f(state)`: the screen is a pure function of the data. Change the state, and the UI follows.
+    - SQL, HTML and Vue templates are all declarative.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Is `document.querySelector('#count').textContent = count` imperative or declarative? What would the declarative version look like in Vue?
+
+    ??? success "Show answer"
+        Imperative: you tell the DOM exactly what to change. Declarative Vue: `<span>{{ count }}</span>`, where you only change `this.count`.
+
+!!! quiz "Question 2"
+    In `UI = f(state)`, what does it mean that `f` should be *pure*?
+
+    ??? success "Show answer"
+        Given the same state, it always produces the same UI, with no hidden side effects. That makes the UI predictable and easy to test.

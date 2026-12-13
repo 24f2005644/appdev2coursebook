@@ -1,14 +1,15 @@
 # 1. Declarative Rendering
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Explain declarative rendering and how Vue keeps the DOM in sync with data.
+    - Use `{{ }}`, `v-bind` (`:`), `v-on` (`@`) and `v-model`.
+    - Bind classes and styles with object and array syntax.
+    - Choose between `v-if` and `v-show`, and render lists with `v-for` and `:key`.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **1. Declarative Rendering**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Programming paradigms](../week3/02_programming_paradigms.md) (`UI = f(state)`) and [The DOM and interactivity](../week1/13_dom_and_interactivity.md).
 
 > **Module**: MAD II — Week 4 | **Topic**: Vue.js Fundamentals
 > **Subtopics**: 1.1 → 1.8
@@ -139,23 +140,55 @@ $.ajax('/api/login', { success: function(user) {
 - **Where state lives**: A centralized reactive `data` object on the Vue instance.
 - **How rendering works**: Template bindings are declared once. Vue's reactivity system tracks which template regions depend on which data. When data changes, only those regions re-render.
 
-```html
-<template>
-  <div>
+``` { .html .runnable title="declarative.html" }
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <!-- Vue 2 from a CDN: no install, no build step -->
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
+</head>
+<body>
+  <!-- The template: WHAT the UI should look like for any state -->
+  <div id="app">
     <span v-if="isLoggedIn">Welcome, {{ user.name }}</span>
     <button v-if="!isLoggedIn" @click="login">Login</button>
     <button v-if="isLoggedIn" @click="logout">Logout</button>
   </div>
-</template>
 
-<script>
-export default {
-  data() {
-    return { isLoggedIn: false, user: null }
-  }
-}
-</script>
+  <script>
+    new Vue({
+      el: '#app',                       // Vue controls everything inside #app
+      data: {
+        isLoggedIn: false,
+        user: null
+      },
+      methods: {
+        // We only change STATE. We never touch the DOM ourselves.
+        login()  { this.user = { name: 'Asha' }; this.isLoggedIn = true; },
+        logout() { this.user = null;             this.isLoggedIn = false; }
+      }
+    });
+  </script>
+</body>
+</html>
 ```
+
+??? vue3 "Vue 3 equivalent"
+    The template is identical. Only the way the app is created changes:
+
+    ```html
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script>
+      Vue.createApp({
+        data() { return { isLoggedIn: false, user: null } },
+        methods: {
+          login()  { this.user = { name: 'Asha' }; this.isLoggedIn = true; },
+          logout() { this.user = null; this.isLoggedIn = false; }
+        }
+      }).mount('#app');
+    </script>
+    ```
 
 When `isLoggedIn` flips to `true`, Vue automatically updates every binding that depends on it.
 
@@ -658,9 +691,33 @@ data() {
 | List rendering | `v-for="item in list"` | Renders element per item |
 | Identity tracking | `:key="unique-id"` | Efficient Virtual DOM diffing |
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - You change **data**, and Vue updates the **DOM**. You never call `querySelector` to update the page.
+    - `:attr="expr"` binds an attribute to data. `@event="handler"` listens. `v-model` does both for form inputs.
+    - `v-if` adds and removes elements (lifecycle hooks run). `v-show` toggles `display: none` (cheap to flip often).
+    - Always give `v-for` items a **stable, unique** `:key` (an id, not the index).
+    - Vue renders through a virtual DOM and patches only what changed.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    A tab panel is toggled many times per second, and another panel is shown only once per session. Which gets `v-if` and which gets `v-show`?
+
+    ??? success "Show answer"
+        The frequently toggled panel gets `v-show` (cheap CSS toggle). The rarely shown one gets `v-if`, which avoids rendering it at all until needed.
+
+!!! quiz "Question 2"
+    What's wrong with `<li v-for="(todo, i) in todos" :key="i">` when todos can be reordered or deleted?
+
+    ??? success "Show answer"
+        When items move, their index changes, so Vue reuses DOM elements and component state for the wrong item: an input or checkbox ends up next to the wrong todo. Use a stable id: `:key="todo.id"`.
+
+!!! quiz "Question 3"
+    Write the binding that gives a `<div>` the class `active` only when `isActive` is true, while always keeping the class `card`.
+
+    ??? success "Show answer"
+        `<div class="card" :class="{ active: isActive }">`

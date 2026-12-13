@@ -1,14 +1,15 @@
 # Topic 08: Server-Sent Events (SSE)
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Explain SSE: one long-lived HTTP response streaming events.
+    - Read and write the `text/event-stream` format.
+    - Use `EventSource` in the browser and stream from Flask.
+    - Choose between SSE, long polling and WebSockets.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 08: Server-Sent Events (SSE)**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Polling and long polling](07_client_update_strategies_polling_and_long_polling.md).
 
 ---
 
@@ -391,9 +392,42 @@ A **Service Worker** is a more powerful script that runs as a **proxy between th
 
 > **Next up (and final topic):** What about pushing to browsers/devices when the tab is closed? → Topic 9: Push Notifications & Modern Push Protocols.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - SSE = server → client only, over plain HTTP, with **automatic reconnection** built into `EventSource`.
+    - Wire format: lines like `data: ...` and `event: ...`, with a blank line ending each message.
+    - Flask: return a generator with `mimetype='text/event-stream'`. Each open stream holds a worker.
+    - Need client → server too? Use normal `fetch` POSTs alongside SSE, or switch to WebSockets for heavy two-way traffic.
+    - Close the `EventSource` in `beforeDestroy`.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Write the browser code to listen to `/api/stream` and log each message.
+
+    ??? success "Show answer"
+        ```javascript
+        const es = new EventSource('/api/stream');
+        es.onmessage = (e) => console.log(e.data);
+        // later: es.close();
+        ```
+
+!!! quiz "Question 2"
+    A live cricket score page only needs updates from the server. SSE or WebSocket?
+
+    ??? success "Show answer"
+        **SSE**. It's one-way and simpler, works over normal HTTP and proxies, and reconnects automatically.
+
+!!! quiz "Question 3"
+    What does an SSE message carrying the JSON `{"score": 42}` look like on the wire?
+
+    ??? success "Show answer"
+        ```text
+        data: {"score": 42}
+
+
+        ```
+        The blank line ends the message.

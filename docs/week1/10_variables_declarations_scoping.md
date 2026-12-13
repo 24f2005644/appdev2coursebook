@@ -1,14 +1,12 @@
 # Topic 10: Variables, Declarations & Scoping Rules
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 10: Variables, Declarations & Scoping Rules**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Compare `var`, `let` and `const` (scope, hoisting, redeclaration).
+    - Trace a variable lookup through the lexical scope chain.
+    - Explain the temporal dead zone.
+    - Explain why ES modules replaced IIFEs for isolation.
 
 > **MAD-II Week 1 | Detailed Notes**
 
@@ -523,9 +521,44 @@ Today, **ES Modules have made IIFEs obsolete for namespace isolation**:
 4. **Remember the TDZ**: Variables declared with `let` and `const` exist throughout their block scope, but cannot be read or written until execution passes their declaration.
 5. **Remember `const` mutability**: `const` freezes the **binding**, not the **value**. Arrays and objects declared with `const` can still be mutated unless locked with `Object.freeze()`.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Default to `const`. Use `let` when you must reassign. Avoid `var`.
+    - `var` is function-scoped and hoisted as `undefined`. `let`/`const` are block-scoped and in the TDZ until their line runs.
+    - `const` stops *reassignment*, not mutation: `const arr = []; arr.push(1)` is fine.
+    - Scope is **lexical**: a function sees variables from where it was *written*, not where it is called.
+    - Each ES module has its own scope, which stops accidental globals.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    What does this print, and how does changing `var` to `let` change it?
+
+    ```javascript
+    for (var i = 0; i < 3; i++) {
+      setTimeout(() => console.log(i), 0);
+    }
+    ```
+
+    ??? success "Show answer"
+        With `var` it prints `3 3 3`: there is one function-scoped `i`, and the loop has finished before the callbacks run. With `let` it prints `0 1 2`, because each iteration gets its own block-scoped `i`.
+
+!!! quiz "Question 2"
+    Does this throw an error? `const user = { name: 'A' }; user.name = 'B';`
+
+    ??? success "Show answer"
+        No. `const` makes the *binding* constant, not the object. `user = {}` would throw a `TypeError`.
+
+!!! quiz "Question 3"
+    What happens here, and what is the name for it?
+
+    ```javascript
+    console.log(x);
+    let x = 1;
+    ```
+
+    ??? success "Show answer"
+        A `ReferenceError`. `x` is hoisted but sits in the **temporal dead zone** until its declaration runs. With `var x` it would print `undefined` instead.

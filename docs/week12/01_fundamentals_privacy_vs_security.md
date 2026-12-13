@@ -1,14 +1,12 @@
 # Week 12 — Section 1: Fundamentals: Privacy vs Security
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Week 12 — Section 1: Fundamentals: Privacy vs Security**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Distinguish privacy from security, and explain how each depends on the other.
+    - Identify PII, indirect data and metadata.
+    - Summarise what GDPR, HIPAA and similar laws require of developers.
+    - Apply data minimisation and split responsibility between frontend and backend.
 
 ---
 
@@ -315,9 +313,27 @@ Data **about** communications or actions — not the content itself:
 
 *Next → Section 2: Frontend Security*
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - **Security** = protecting data from unauthorised access. **Privacy** = using personal data only in ways the person expects and agreed to.
+    - You can be secure but not private (well-protected data that is misused), and you can't be private without being secure.
+    - PII includes names, emails, phone numbers and IDs. Combinations of "harmless" data (location + time + device) can identify people too.
+    - Data minimisation: don't collect what you don't need. Data you never stored can't leak.
+    - GDPR gives users rights such as access, correction, deletion and portability, and requires a lawful basis for processing.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Your app stores users' full date of birth only to check they're over 18. What does data minimisation suggest?
+
+    ??? success "Show answer"
+        Store only an `is_adult` flag, or the birth year if it's really needed, and not the full date of birth.
+
+!!! quiz "Question 2"
+    Give an example of an app that is secure but violates privacy.
+
+    ??? success "Show answer"
+        An app with strong encryption and access control that sells users' location history to advertisers without clear consent.

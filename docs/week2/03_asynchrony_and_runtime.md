@@ -1,14 +1,12 @@
 # 3. Asynchrony & The JavaScript Runtime
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **3. Asynchrony & The JavaScript Runtime**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Explain why JavaScript needs asynchrony on a single thread.
+    - Trace code through the call stack, the task queue and the event loop.
+    - Recognise blocking code and callback hell.
+    - Follow the evolution from callbacks to promises to `async`/`await`.
 
 ---
 
@@ -505,8 +503,50 @@ All three are still in use today. `async`/`await` is the modern default, but und
 | **Promises** | Object representing a future value; chainable | `.then()`, `.catch()` |
 | **`async`/`await`** | Synchronous-looking syntax over Promises | `await`, `async function` |
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - One thread, one call stack: only one piece of JavaScript runs at a time (run-to-completion).
+    - Slow work (timers, network, file I/O) is handed to the host. Its callback waits in a queue until the stack is empty.
+    - `setTimeout(fn, 0)` means "run after the current code finishes", not "run now".
+    - Promise callbacks (microtasks) run before timer callbacks (macrotasks).
+    - `async`/`await` is promise code that reads top-to-bottom. Errors are handled with `try/catch`.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    In what order are the letters printed?
+
+    ```javascript
+    console.log('A');
+    setTimeout(() => console.log('B'), 0);
+    Promise.resolve().then(() => console.log('C'));
+    console.log('D');
+    ```
+
+    ??? success "Show answer"
+        `A D C B`. The synchronous code runs first (A, D). Then microtasks (the promise, C), then the timer task (B).
+
+!!! quiz "Question 2"
+    A button handler runs a loop that takes 3 seconds. What does the user experience, and why?
+
+    ??? success "Show answer"
+        The page freezes: no clicks, scrolling or repaints for 3 seconds. Rendering and event handling share the single thread, and the loop holds it the whole time.
+
+!!! quiz "Question 3"
+    Rewrite with `async`/`await`: `fetch(url).then(r => r.json()).then(data => show(data)).catch(err => log(err))`
+
+    ??? success "Show answer"
+        ```javascript
+        async function load() {
+          try {
+            const r = await fetch(url);
+            const data = await r.json();
+            show(data);
+          } catch (err) {
+            log(err);
+          }
+        }
+        ```

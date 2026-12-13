@@ -1,14 +1,12 @@
 # Topic 5: Architectural Implications of JavaScript's Origins
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 5: Architectural Implications of JavaScript's Origins**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Relate JavaScript's quirks to its original design goals.
+    - Use strict mode and explain what it changes.
+    - Recognise the pitfalls of automatic semicolon insertion and `{}` ambiguity.
+    - Explain why JavaScript does I/O through host APIs and the event loop.
 
 > **MAD-II Week 1 | Detailed Notes**
 
@@ -574,8 +572,41 @@ ARCHITECTURAL IMPLICATIONS OF JAVASCRIPT'S ORIGINS
         └── Result: Non-blocking concurrency WITHOUT threads
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - JavaScript chose ease of use and error tolerance, so many mistakes fail *silently* instead of crashing.
+    - `"use strict"` turns some silent failures into errors. ES modules and classes are strict automatically.
+    - Automatic semicolon insertion: `return` followed by a newline returns `undefined`.
+    - JavaScript itself has no I/O. The browser (DOM, `fetch`) or Node.js provides it, and results come back through the event loop.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    What does this function return, and why?
+
+    ```javascript
+    function getUser() {
+      return
+      {
+        name: 'Asha'
+      };
+    }
+    ```
+
+    ??? success "Show answer"
+        It returns `undefined`. Automatic semicolon insertion puts a `;` right after `return`, so the object literal below is never reached. Keep the `{` on the same line as `return`.
+
+!!! quiz "Question 2"
+    Give one thing strict mode turns from a silent failure into an error.
+
+    ??? success "Show answer"
+        Assigning to an undeclared variable (`x = 5` without `let`) throws a `ReferenceError` instead of quietly creating a global. Other examples: assigning to a read-only property, or duplicate parameter names.
+
+!!! quiz "Question 3"
+    If JavaScript is single-threaded, how can a page stay responsive while a `fetch` is in progress?
+
+    ??? success "Show answer"
+        The browser does the network request outside the JavaScript thread. When it finishes, the callback or promise continuation is queued, and the event loop runs it once the current code is done.

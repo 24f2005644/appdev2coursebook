@@ -1,14 +1,12 @@
 # Topic 2: Review of the Web Application Development Model
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 2: Review of the Web Application Development Model**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Separate an application into presentation and logic layers.
+    - Explain the roles of Model, View and Controller in MVC.
+    - Describe how a REST API decouples data from presentation.
+    - Distinguish authentication from authorization and explain role-based access control.
 
 > **MAD-II Week 1 | Detailed Notes**
 
@@ -379,8 +377,33 @@ WEB APP DEVELOPMENT MODEL
       └── Frontend Stack Selection (Vanilla JS → Vue.js → JAMStack)
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - MVC: the **Model** holds data and rules, the **View** displays it, and the **Controller** handles input and coordinates the two.
+    - An API returns data (JSON) instead of pages, so many frontends (web, mobile) can share one backend.
+    - Real-world APIs are usually *pragmatically* RESTful rather than strictly REST.
+    - Authentication = *who are you?* Authorization = *what are you allowed to do?*
+    - Always validate input on the server. Client-side checks only improve the user experience.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    In a Flask app, which part acts as the Controller: the SQLAlchemy models, the Jinja2 templates, or the route functions?
+
+    ??? success "Show answer"
+        The **route functions** (`@app.route`). They receive the request, talk to the models, and choose the template or JSON to return.
+
+!!! quiz "Question 2"
+    A logged-in student opens `/admin/delete-course/5` and gets a 403 error. Did authentication or authorization fail?
+
+    ??? success "Show answer"
+        **Authorization**. The server knows who they are (authenticated), but their role doesn't allow the action. 401 means "not authenticated" and 403 means "authenticated but not allowed".
+
+!!! quiz "Question 3"
+    Why is checking `if (form.email.includes('@'))` in JavaScript not enough to protect your backend?
+
+    ??? success "Show answer"
+        Anyone can skip the browser and send a request directly (for example with `curl` or Postman). The server must validate every input itself.

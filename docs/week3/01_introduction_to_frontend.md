@@ -1,14 +1,12 @@
 # 1. Introduction to Frontend
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **1. Introduction to Frontend**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Define the frontend's role in a web application.
+    - Explain why a frontend shouldn't hold complex business logic or be the source of truth for data.
+    - Describe how the frontend copes with stateless HTTP.
+    - List the qualities of a good frontend: pleasing, responsive, adaptive.
 
 ---
 
@@ -92,8 +90,26 @@ Beyond the hard requirements, a good frontend strives for these qualities:
 
 The frontend is not just "making things look pretty" — it's a carefully constrained engineering layer that must be **fast**, **secure** (by deferring logic), **flexible** (across devices), and **pleasant** (for the user).
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - The frontend presents data and captures user intent. The backend decides and stores.
+    - Anything in the browser can be read and modified by the user, so never rely on it for security or persistence.
+    - Responsive = fast feedback (low latency). Adaptive = works on any screen size or device.
+    - Good frontends hide network delays with loading states and optimistic updates.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Why should discount calculation for a checkout happen on the server even if the frontend also shows it?
+
+    ??? success "Show answer"
+        The user controls the browser and could change the JavaScript or the request to pay any price. The server must compute and check the final amount, while the frontend only *displays* it.
+
+!!! quiz "Question 2"
+    What is the difference between a *responsive* and an *adaptive* frontend as used on this page?
+
+    ??? success "Show answer"
+        **Responsive**: reacts quickly to input, with minimal lag. **Adaptive**: adjusts its layout and behaviour to different screen sizes and devices.

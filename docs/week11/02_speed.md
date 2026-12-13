@@ -1,14 +1,11 @@
 # Speed — Detailed Notes
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Speed — Detailed Notes**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Explain why speed matters, and perceived vs actual speed.
+    - Analyse how latency, request count and response size affect load time.
+    - Explain how HTTP/2 and compression help.
 
 > **Parent Topic:** Performance
 > **Scope:** Single-user experience — how fast does *one* user get a usable response?
@@ -422,9 +419,27 @@ Total Load Time ≈
 - **Images** are often the largest contributors to page weight — use modern formats (WebP/AVIF), resize correctly, and lazy-load.
 - Always **measure with Lighthouse and DevTools Network tab** before and after optimization.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Under 100 ms feels instant, about 1 s keeps the user's flow, and over 10 s loses their attention.
+    - **Latency** × **number of round trips** often matters more than bandwidth.
+    - Fewer and smaller requests: bundle, minify, compress (gzip/brotli), and resize images.
+    - HTTP/2 multiplexes many requests over one connection, which reduces the cost of many small files.
+    - Perceived speed can be improved with skeleton screens, optimistic UI and progressive loading.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    A page makes 60 requests over HTTP/1.1 to one host with 100 ms latency. Why is it slow even on fast broadband?
+
+    ??? success "Show answer"
+        Browsers open only about 6 connections per host on HTTP/1.1, so the requests queue in roughly 10 waves, each costing at least one round trip (about 1 s or more). HTTP/2 multiplexing, or fewer requests, fixes this.
+
+!!! quiz "Question 2"
+    Name two ways to make a slow Vue page *feel* faster without changing server speed.
+
+    ??? success "Show answer"
+        Show a skeleton or placeholder right away, render cached data first and refresh it in the background, update optimistically on clicks, or lazy-load content below the fold.

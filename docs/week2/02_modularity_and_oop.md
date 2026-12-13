@@ -1,14 +1,12 @@
 # 2. Modularity & Object-Oriented JavaScript
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **2. Modularity & Object-Oriented JavaScript**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Explain the problems modules solve and how JavaScript modules evolved (script tags → CommonJS → ES modules).
+    - Use `import`/`export` and explain what npm and bundlers do.
+    - Predict the value of `this` and control it with `call`, `apply` and `bind`.
+    - Describe prototype-based inheritance and write ES6 classes with `extends` and `super`.
 
 ---
 
@@ -596,8 +594,42 @@ u.validate();   // true
 | **ES6 Classes** | Syntactic sugar over prototypes | `class`, `extends`, `super()` |
 | **Mixins** | Simulate multiple inheritance | HOF returning a class |
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - ES modules (`import`/`export`) are the standard. CommonJS (`require`) is what older Node.js code uses.
+    - `this` depends on *how* a function is called, not where it is written. The exception is arrow functions, which inherit `this`.
+    - `bind` returns a new function with a fixed `this`. `call`/`apply` call the function immediately.
+    - Classes are syntactic sugar over prototypes. A property lookup walks up the prototype chain.
+    - Vue components and Vuex stores are configured with plain objects, while ES modules organise them into files.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    What is printed, and why?
+
+    ```javascript
+    const user = {
+      name: 'Asha',
+      greet() { return 'Hi ' + this.name; }
+    };
+    const fn = user.greet;
+    console.log(fn());
+    ```
+
+    ??? success "Show answer"
+        `'Hi undefined'`, or a `TypeError` in strict mode. `fn()` is called without an object, so `this` is not `user`. Fix it with `user.greet.bind(user)`.
+
+!!! quiz "Question 2"
+    What is the difference between `export default` and a named export when importing?
+
+    ??? success "Show answer"
+        A default export is imported with any name and no braces: `import Card from './Card.js'`. A named export must use its exact name in braces: `import { formatDate } from './utils.js'`. A file has at most one default export.
+
+!!! quiz "Question 3"
+    In `class Admin extends User`, why must the constructor call `super(...)` before using `this`?
+
+    ??? success "Show answer"
+        The parent constructor creates and initialises the object. Until `super()` runs, `this` doesn't exist in a derived class, and using it throws a `ReferenceError`.

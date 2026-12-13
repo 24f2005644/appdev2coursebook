@@ -19,7 +19,7 @@ Each week should contain an `index.md` overview and its topic Markdown files. St
 
 ## Run locally
 
-Prerequisites: Python 3.9 or newer.
+Prerequisites: Python 3.9 or newer. Dependencies are pinned in `requirements.txt` because MkDocs 2.0 is incompatible with Material for MkDocs; don't unpin them.
 
 ```bash
 python -m venv .venv
@@ -46,6 +46,36 @@ mkdocs build --strict
 ```
 
 The generated site is written to `site/` and is not committed.
+
+## Writing conventions
+
+The course teaches **Vue 2**, so every example uses Vue 2 (CDN: `vue@2.7.16`, `vue-router@3.6.5`, `vuex@3.6.2`). Show Vue 3 only in a collapsed dropdown right below the Vue 2 code:
+
+````markdown
+```javascript
+new Vue({ el: '#app', data: { count: 0 } });
+```
+
+??? vue3 "Vue 3 equivalent"
+    ```javascript
+    Vue.createApp({ data() { return { count: 0 } } }).mount('#app');
+    ```
+
+    - `new Vue({ el })` → `createApp(...).mount()`
+````
+
+Other building blocks (styled in `docs/stylesheets/learning.css`):
+
+| Syntax | Use for |
+|---|---|
+| ``` ``` { .html .runnable title="demo.html" } ``` | A complete HTML page; adds **▶ Run** and **Open in new tab** buttons (`docs/javascripts/playground.js`) |
+| `!!! objectives "What you'll learn"` | Top of each topic page |
+| `!!! prereq "Before you start"` | Links to pages to read first |
+| `!!! mistake "Common mistake: ..."` | A frequent student error and its fix |
+| `!!! takeaways "Remember"` | Key points at the end of a page (also collected into the week's revision sheet) |
+| `!!! quiz "Question 1"` + nested `??? success "Show answer"` | Self-check questions |
+
+Name topic files `NN_topic_name.md` (two-digit number). If you rename a published page, add a redirect under `plugins → redirects` in `mkdocs.yml`.
 
 ## Adding course content
 

@@ -1,14 +1,12 @@
 # 2. Form Validation
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **2. Form Validation**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Explain why validation is needed on both client and server.
+    - Bind form fields with `v-model` and its modifiers.
+    - Show errors with `computed` properties and `v-if`.
+    - Handle submission with `@submit.prevent` and `novalidate`.
 
 ---
 
@@ -316,6 +314,69 @@ export default {
 </style>
 ```
 
+**Try it — the same form with the CDN.** This version also waits until a field has been *touched* before showing its error, so users aren't scolded before they start typing:
+
+``` { .html .runnable title="register-form.html" }
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
+  <style>
+    body { font-family: sans-serif; padding: 1rem; }
+    label { display: block; margin-top: .5rem; }
+    .error { color: #c62828; font-size: .85rem; margin: 2px 0; }
+    .ok { color: #2e7d32; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <form @submit.prevent="handleSubmit" novalidate>
+      <label>Email</label>
+      <input v-model.trim="email" @blur="touched.email = true" type="text" placeholder="you@example.com">
+      <p v-if="(touched.email || submitted) && emailError" class="error">{{ emailError }}</p>
+
+      <label>Password</label>
+      <input v-model="password" @blur="touched.password = true" type="password">
+      <p v-if="(touched.password || submitted) && passwordError" class="error">{{ passwordError }}</p>
+
+      <p><button type="submit">Register</button></p>
+      <p v-if="done" class="ok">✅ Valid! In a real app you'd now POST this to your Flask API.</p>
+    </form>
+  </div>
+  <script>
+    new Vue({
+      el: '#app',
+      data: { email: '', password: '', submitted: false, done: false,
+              touched: { email: false, password: false } },
+      computed: {
+        emailError() {
+          if (!this.email) return 'Email is required.';
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email)) return 'Invalid email format.';
+          return null;
+        },
+        passwordError() {
+          if (!this.password) return 'Password is required.';
+          if (this.password.length < 8) return 'Password must be at least 8 characters.';
+          return null;
+        },
+        isFormValid() { return !this.emailError && !this.passwordError; }
+      },
+      methods: {
+        handleSubmit() {
+          this.submitted = true;
+          this.done = this.isFormValid;
+        }
+      }
+    });
+  </script>
+</body>
+</html>
+```
+
+!!! mistake "Common mistake: validating only in the browser"
+    Client-side validation is for **user experience**. Anyone can skip it by sending the request with `curl` or Postman, so your Flask route must check every field again before saving it.
+
 ---
 
 ## Summary
@@ -331,8 +392,33 @@ Form Validation in Vue
 └── Custom rules          → Regex, domain checks, cross-field (computed properties)
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Client-side validation = fast feedback. Server-side validation = actual protection. You need both.
+    - `v-model.trim`, `.number` and `.lazy` clean input as it's bound.
+    - Derive errors in `computed`, so they update automatically as the user types.
+    - Show an error only after the field is touched or the form is submitted, so users aren't scolded before they start.
+    - `novalidate` turns off the browser's own popups so your Vue messages are the only ones shown.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    An age input bound with `v-model="age"` gives `"20"`, not `20`. Fix it without writing a conversion function.
+
+    ??? success "Show answer"
+        Use the modifier: `v-model.number="age"`.
+
+!!! quiz "Question 2"
+    Why is `@submit.prevent` needed on a Vue form?
+
+    ??? success "Show answer"
+        Without it, the browser does a real form submission and reloads the page, wiping your Vue state before your handler's `fetch` can finish.
+
+!!! quiz "Question 3"
+    Your Vue form validates email format. Does the Flask endpoint still need to validate it? Why?
+
+    ??? success "Show answer"
+        Yes. The browser checks can be skipped completely by sending the request directly (curl, Postman, a modified script). The server is the last line of defence.

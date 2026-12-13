@@ -1,14 +1,15 @@
 # Topic 2: Problems with REST & The Rise of GraphQL
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Identify REST pain points: chatty round trips, over-fetching and under-fetching.
+    - Explain GraphQL's single endpoint, typed schema and resolvers.
+    - Write basic queries and mutations.
+    - Weigh GraphQL's server-side costs (N+1 queries, caching, query complexity).
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 2: Problems with REST & The Rise of GraphQL**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Web API design with REST](01_web_api_design_rest.md).
 
 ---
 
@@ -662,9 +663,40 @@ GraphQL servers should implement:
 | **Introspection/Docs** | OpenAPI/Swagger (external) | Built-in, self-documenting |
 | **Mobile performance** | Can be poor (chatty, over-fetch) | Excellent (precise queries, minimal data) |
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - **Over-fetching**: getting fields you don't need. **Under-fetching**: needing several requests to build one screen.
+    - GraphQL: the client asks for exactly the shape it needs through one endpoint (`POST /graphql`).
+    - The schema is strongly typed, so bad queries are rejected before they run.
+    - Reads are `query`, writes are `mutation`. The API grows by adding fields, so versions are rarely needed.
+    - Costs: resolvers can trigger N+1 database queries (fix with batching/DataLoader), and HTTP caching is harder because everything is a POST to one URL.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    A mobile screen shows a course title and its 3 latest reviews' ratings. With REST that took 2 requests and 40 unused fields. Write the GraphQL query.
+
+    ??? success "Show answer"
+        ```graphql
+        query {
+          course(id: 5) {
+            title
+            reviews(last: 3) { rating }
+          }
+        }
+        ```
+
+!!! quiz "Question 2"
+    What is the N+1 problem in a GraphQL server?
+
+    ??? success "Show answer"
+        Resolving a list of N items, then a field on each item, can make 1 query for the list plus N queries for the field. Batch them, for example with DataLoader or one `WHERE id IN (...)` query.
+
+!!! quiz "Question 3"
+    Give one situation where plain REST is the better choice.
+
+    ??? success "Show answer"
+        A simple CRUD API with a few clients, or a public API where HTTP caching and CDNs matter a lot. GraphQL's extra machinery isn't worth it there.

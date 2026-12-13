@@ -1,14 +1,14 @@
 # Topic 4: The JAMstack Architecture & Modern Web Paradigms
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Define JAMstack (JavaScript, APIs, Markup) and how it differs from server-rendered sites.
+    - Explain pre-rendering, CDN delivery and API-driven dynamic features.
+    - Compare static, server-rendered and hybrid rendering, and the frameworks for each (Nuxt, Next.js).
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 4: The JAMstack Architecture & Modern Web Paradigms**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [SPA architecture](../week7/03_spa_modern_web_architecture.md).
 
 ---
 
@@ -344,14 +344,24 @@ export default function StudentPage({ student }) {
 The Vue equivalent of Next.js — same rendering mode flexibility but in the Vue ecosystem.
 
 ```javascript
-// pages/students/[id].vue
-export default defineComponent({
-  async asyncData({ params, $fetch }) {
-    const student = await $fetch(`/api/students/${params.id}`);
+// Nuxt 2 (Vue 2) — pages/students/_id.vue   (the _ prefix marks a dynamic segment)
+export default {
+  async asyncData({ params, $axios }) {
+    // Runs on the server before the page renders; the result is merged into data()
+    const student = await $axios.$get(`/api/students/${params.id}`);
     return { student };
   }
-});
+};
 ```
+
+??? vue3 "Vue 3 equivalent: Nuxt 3"
+    ```vue
+    <!-- pages/students/[id].vue   (square brackets mark a dynamic segment) -->
+    <script setup>
+    const route = useRoute()
+    const { data: student } = await useFetch(`/api/students/${route.params.id}`)
+    </script>
+    ```
 
 #### Gatsby (React)
 
@@ -747,9 +757,26 @@ The boundary between "static" and "dynamic" continues to blur — the future is 
 | High-frequency trading / finance | No — latency and real-time requirements exceed JAMstack |
 | Social media feed (real-time updates) | Partially — hybrid approach needed |
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Pre-build HTML at deploy time and serve it from a CDN: fast, cheap and secure, with no server to attack.
+    - Dynamic parts (search, comments, payments) come from APIs called by JavaScript.
+    - Rebuilding is the cost: content changes need a new build (or incremental regeneration).
+    - This course book is itself a JAMstack site: Markdown → MkDocs → static HTML on GitHub Pages.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    A news site publishes every few minutes, and a docs site changes weekly. Which is the better fit for a fully static JAMstack build?
+
+    ??? success "Show answer"
+        The **docs site**. The news site would need constant rebuilds, so server rendering or incremental regeneration suits it better.
+
+!!! quiz "Question 2"
+    Why is a JAMstack site often considered more secure than a traditional server-rendered app?
+
+    ??? success "Show answer"
+        No application server or database answers page requests, only static files on a CDN, so there's much less to attack. The dynamic APIs still need to be secured.

@@ -1,14 +1,13 @@
 # 1. JavaScript Collections
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **1. JavaScript Collections**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Create, index and resize arrays, and recognise sparse arrays.
+    - Explain iterables and iterate with `for...of`, `Object.keys/values/entries`.
+    - Transform data with `map`, `filter`, `reduce` and method chaining.
+    - Choose between Object, `Map`, `Set` and `WeakMap`.
+    - Use destructuring, rest/spread, and basic generators.
 
 ---
 
@@ -554,8 +553,33 @@ for (let i = 0; i < 7; i++) {
 | **Destructuring** | Unpack arrays/objects into variables | `const [a, b] = arr`, `const {x} = obj` |
 | **Generators** | Lazily produce values on demand | `function*`, `yield`, `.next()` |
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - `map` → same length, transformed. `filter` → subset. `reduce` → one value. None of them change the original array.
+    - `for...of` loops over *values* of an iterable. `for...in` loops over *keys* of an object, so avoid it for arrays.
+    - Use `Map` for real dictionaries (any key type, preserves order, has `.size`) and `Set` for unique values (`[...new Set(arr)]` removes duplicates).
+    - Destructuring: `const { name, ...rest } = user` and `const [first, second] = list`.
+    - These methods are exactly what you'll use in Vue `computed` properties to filter and sort lists.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Given `const marks = [45, 82, 67, 91, 30]`, write one chain that returns the passing marks (≥ 50), each increased by 5.
+
+    ??? success "Show answer"
+        `marks.filter(m => m >= 50).map(m => m + 5)` → `[87, 72, 96]`
+
+!!! quiz "Question 2"
+    Use `reduce` to compute the average of `marks`.
+
+    ??? success "Show answer"
+        `marks.reduce((sum, m) => sum + m, 0) / marks.length` → `63`. Always pass the initial value `0`, or `reduce` on an empty array throws.
+
+!!! quiz "Question 3"
+    What do `a` and `rest` contain after `const [a, , ...rest] = [1, 2, 3, 4];`?
+
+    ??? success "Show answer"
+        `a = 1`. The empty slot skips `2`, so `rest = [3, 4]`.

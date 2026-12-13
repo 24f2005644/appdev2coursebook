@@ -1,14 +1,15 @@
 # 2. Architectural Pattern: ViewModel & Vue
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Distinguish model data, UI state and derived state.
+    - Explain the MVVM pattern and how Vue's instance acts as the ViewModel.
+    - Use `data`, `computed`, `methods` and `watch` for the right jobs.
+    - Create a Vue 2 app with `new Vue({ el, data, computed, methods })`.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **2. Architectural Pattern: ViewModel & Vue**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Declarative rendering](01_declarative_rendering.md) and [MVC](../week1/02_web_app_development_model.md#the-mvc-pattern-model-view-controller).
 
 > **Module**: MAD II — Week 4 | **Topic**: Vue.js Fundamentals
 > **Subtopics**: 2.1 → 2.7
@@ -207,7 +208,8 @@ The key inspiration is the **data-binding mechanism** — the `data` object of a
 ### Anatomy of a Vue Instance as a ViewModel
 
 ```javascript
-const app = Vue.createApp({
+const app = new Vue({
+  el: '#app',            // the DOM element this ViewModel controls
 
   // ─── VIEWMODEL STATE ───────────────────────────────────────────────
   data() {
@@ -254,6 +256,24 @@ const app = Vue.createApp({
 });
 ```
 
+??? vue3 "Vue 3 equivalent"
+    Vue 3 replaces `new Vue({ el })` with `createApp(...)` followed by `.mount()`. The `data`, `computed` and `methods` options are unchanged.
+
+    ```javascript
+    const { createApp } = Vue;
+
+    createApp({
+      data() {
+        return { username: '', password: '', isPasswordVisible: false, isLoading: false, errorMessage: '' }
+      },
+      computed: { /* same as Vue 2 */ },
+      methods:  { /* same as Vue 2 */ }
+    }).mount('#app');
+    ```
+
+    - `new Vue({ el: '#app' })` → `createApp({...}).mount('#app')`
+    - In Vue 3, `data` must always be a function, even on the root app.
+
 **Corresponding View (template)**:
 ```html
 <form @submit.prevent="handleLogin">
@@ -280,6 +300,79 @@ const app = Vue.createApp({
   </button>
 
 </form>
+```
+
+**Try it — the complete page** (Vue 2 from a CDN, with a fake `api.login` so it runs anywhere):
+
+``` { .html .runnable title="login.html" }
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>ViewModel demo</title>
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
+  <style>
+    body { font-family: sans-serif; padding: 1rem; }
+    input, button { margin: 0.25rem 0; padding: 0.35rem; }
+    .strength-weak { color: #c62828; }
+    .strength-medium { color: #ef6c00; }
+    .strength-strong { color: #2e7d32; }
+    .error { color: #c62828; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <form @submit.prevent="handleLogin">
+      <input v-model="username" placeholder="Username (min 3)"><br>
+      <input v-model="password" :type="isPasswordVisible ? 'text' : 'password'" placeholder="Password (min 8)">
+      <button type="button" @click="togglePasswordVisibility">{{ isPasswordVisible ? 'Hide' : 'Show' }}</button><br>
+      <span :class="'strength-' + passwordStrengthLabel.toLowerCase()">Password strength: {{ passwordStrengthLabel }}</span>
+      <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
+      <button type="submit" :disabled="!isFormValid || isLoading">{{ isLoading ? 'Logging in...' : 'Login' }}</button>
+    </form>
+  </div>
+
+  <script>
+    // Fake API: succeeds only for the user "student"
+    const api = {
+      login(u, p) {
+        return new Promise((resolve, reject) =>
+          setTimeout(() => u === 'student' ? resolve() : reject(new Error('Unknown user: ' + u)), 800));
+      }
+    };
+
+    new Vue({
+      el: '#app',
+      data() {
+        return { username: '', password: '', isPasswordVisible: false, isLoading: false, errorMessage: '' };
+      },
+      computed: {
+        isFormValid() { return this.username.length >= 3 && this.password.length >= 8; },
+        passwordStrengthLabel() {
+          if (this.password.length < 6) return 'Weak';
+          if (this.password.length < 10) return 'Medium';
+          return 'Strong';
+        }
+      },
+      methods: {
+        async handleLogin() {
+          this.isLoading = true;
+          this.errorMessage = '';
+          try {
+            await api.login(this.username, this.password);
+            alert('Logged in as ' + this.username);
+          } catch (e) {
+            this.errorMessage = e.message;
+          } finally {
+            this.isLoading = false;
+          }
+        },
+        togglePasswordVisibility() { this.isPasswordVisible = !this.isPasswordVisible; }
+      }
+    });
+  </script>
+</body>
+</html>
 ```
 
 The **template never contains logic** — it's a pure reflection of the ViewModel state. All logic lives in `data`, `computed`, and `methods`.
@@ -758,9 +851,40 @@ Vue template (View)
 User Interaction
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - **Model** = server data. **View** = template. **ViewModel** = the Vue instance that holds UI state and connects the two.
+    - `computed` = derived values, cached, no side effects. `methods` = actions. `watch` = side effects when something changes (API calls, saving).
+    - Keep the template free of logic: move expressions longer than a few words into `computed`.
+    - Vue 2: `new Vue({ el: '#app', ... })`. Vue 3: `createApp({...}).mount('#app')`.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    You need the number of unread messages, shown in three places. Should it be a `data` property, a `method`, or a `computed` property?
+
+    ??? success "Show answer"
+        A **computed** property, for example `unreadCount() { return this.messages.filter(m => !m.read).length }`. It's derived from existing data, cached, and updates automatically. A `data` copy could go out of sync, and a method would recalculate on every render.
+
+!!! quiz "Question 2"
+    When should you use `watch` instead of `computed`?
+
+    ??? success "Show answer"
+        When a change must cause a **side effect** rather than a new value, for example calling an API when `searchQuery` changes, or saving to `localStorage`. `computed` should only return a value.
+
+!!! quiz "Question 3"
+    Why does this throw an error?
+
+    ```javascript
+    new Vue({
+      el: '#app',
+      data: { price: 100 },
+      computed: { total: () => this.price * 1.18 }
+    })
+    ```
+
+    ??? success "Show answer"
+        `total` is an arrow function, so `this` is not the Vue instance and `this.price` fails. Write `total() { return this.price * 1.18 }`.

@@ -1,14 +1,15 @@
 # Tools & Measurement — Detailed Notes
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Compare lab and field measurement.
+    - Run Lighthouse and read its performance score.
+    - Define FCP, Speed Index, LCP, TTI, TBT and CLS.
+    - Recognise what automated audits miss.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Tools & Measurement — Detailed Notes**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Performance fundamentals](01_performance.md).
 
 > **Parent Topic:** Performance
 > **Scope:** How to objectively measure web performance, what tools exist, what each metric means, and where automated tools fall short.
@@ -589,9 +590,26 @@ Lighthouse cannot tell you:
 - Lighthouse also audits **Accessibility, Best Practices, and SEO** — treat all four categories seriously.
 - **Automated checks have real limits** — a high score doesn't guarantee a good experience. Use them as starting points, not final verdicts.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Lighthouse is in Chrome DevTools: use an Incognito window (no extensions) and mobile throttling for realistic results.
+    - FCP = first pixel of content. LCP = main content shown (aim for under 2.5 s). TBT = time the main thread is blocked (under 200 ms). CLS = layout jumps (under 0.1).
+    - Big JavaScript bundles hurt TBT and TTI the most, which is a common problem in SPAs.
+    - The score is a weighted mix of metrics. Look at each metric and the listed opportunities, not just the number.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Your Vue SPA has a good FCP but a terrible TBT. What is the likely cause?
+
+    ??? success "Show answer"
+        A large JavaScript bundle being parsed and run on the main thread after the first paint. Fixes: code-split routes, lazy-load heavy components, remove unused libraries.
+
+!!! quiz "Question 2"
+    What causes CLS, and how do you prevent it for images?
+
+    ??? success "Show answer"
+        Elements shifting after they first render, often images or ads loading without reserved space. Set `width` and `height` (or `aspect-ratio`) on images so the browser reserves the space.

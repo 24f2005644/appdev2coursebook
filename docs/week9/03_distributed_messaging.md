@@ -1,14 +1,15 @@
 # Topic 3: Distributed Messaging & Message Queues
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Explain why point-to-point connections between services don't scale.
+    - Describe how a message broker decouples producers from consumers.
+    - Compare queue (point-to-point), pub/sub and message bus patterns.
+    - Recognise AMQP, RabbitMQ and Redis as broker options.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 3: Distributed Messaging & Message Queues**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Asynchronous task architecture](02_async_task_architecture.md).
 
 ---
 
@@ -494,9 +495,27 @@ Celery App: task.delay()
 | Monitoring | ⭐ Redis-CLI / RedisInsight | ⭐⭐⭐ Built-in Management UI |
 | Production recommendation | Medium-scale | Large-scale / critical |
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - N services talking directly need about N² connections, and every service must know every other one. A broker turns that into a hub.
+    - Brokers absorb traffic spikes, balance load across consumers, and let producers move on without waiting.
+    - **Queue**: each message goes to *one* consumer (work distribution). **Pub/sub**: each message goes to *every* subscriber (broadcast).
+    - Don't use your SQL database as a queue. Polling it under load causes lock contention and wasted queries.
+    - In MAD2 projects, **Redis** is the usual Celery broker because it's simple to run.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    An order is placed, and email, inventory and analytics services must all react. Queue or pub/sub?
+
+    ??? success "Show answer"
+        **Pub/sub**. All three need their own copy of the event. A queue would give the message to only one of them.
+
+!!! quiz "Question 2"
+    How does a queue help when traffic suddenly triples?
+
+    ??? success "Show answer"
+        Producers keep enqueuing quickly, and the queue grows while workers process at their steady rate. Nothing crashes, you can add workers to drain it faster, and the work finishes later instead of failing.

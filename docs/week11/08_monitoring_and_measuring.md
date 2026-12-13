@@ -1,14 +1,12 @@
 # Monitoring and Measuring — Detailed Notes
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Monitoring and Measuring — Detailed Notes**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Explain why monitoring matters, and the three types of observability data: logs, metrics, traces.
+    - Read and analyse server logs with command-line tools.
+    - Describe the ELK stack and Prometheus + Grafana.
+    - Choose which metrics to watch and when to alert.
 
 > **Parent Topic:** Scaling
 > **Scope:** How to observe, measure, and understand what a production web application is doing in real time — server logs, metrics, and live monitoring stacks.
@@ -753,9 +751,27 @@ node_filesystem_avail_bytes  — disk space remaining
 - **Alertmanager** routes alerts to Slack/PagerDuty/email when thresholds are breached — essential for on-call response.
 - Monitor at **every layer**: web server, app server, database, and system resources — the bottleneck can be anywhere.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - **Logs**: what happened (events). **Metrics**: how much and how often (numbers over time). **Traces**: where the time went in one request.
+    - Log in a structured way (JSON), with levels, and never log passwords or tokens.
+    - ELK = Elasticsearch (store and search) + Logstash (collect and process) + Kibana (dashboards).
+    - Prometheus pulls metrics and evaluates alert rules. Grafana visualises them.
+    - Watch latency (p95/p99, not only the average), error rate, traffic and saturation.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Why is the 99th percentile latency (p99) more useful than the average?
+
+    ??? success "Show answer"
+        Averages hide the slow tail. If 1% of requests take 10 s, the average can still look fine, yet many users see the slow ones, and heavy users see them often.
+
+!!! quiz "Question 2"
+    Write a shell pipeline that counts HTTP 500 responses in a standard access log `access.log`.
+
+    ??? success "Show answer"
+        `grep '" 500 ' access.log | wc -l`. The status code follows the quoted request line in the common log format.

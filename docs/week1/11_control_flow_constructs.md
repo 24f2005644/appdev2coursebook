@@ -1,14 +1,12 @@
 # Topic 11: Control Flow Constructs
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 11: Control Flow Constructs**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Write clear conditionals using guard clauses and the ternary operator.
+    - Use `switch` correctly, including `break` and strict matching.
+    - Pick the right loop and use `break`/`continue`.
+    - Explain why long synchronous loops freeze the browser.
 
 > **MAD-II Week 1 | Detailed Notes**
 
@@ -544,8 +542,57 @@ If a loop never terminates, or takes seconds to process a massive dataset:
 | `do ... while` | Scenarios where body must execute at least once | Remember body runs before condition check. |
 | **Object Lookup** | Replacing large `switch` blocks with dictionary mapping | Highly scalable, clean, and declarative alternative to `switch`. |
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Guard clauses (return early) flatten nested `if`s.
+    - `switch` compares with `===`, and cases fall through unless you `break`.
+    - An object lookup table (`const map = { a: fn1, b: fn2 }`) is often cleaner than a long `switch`.
+    - JavaScript runs on the UI thread. A heavy loop blocks rendering and clicks until it finishes.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    What does this print when `role = 'admin'`?
+
+    ```javascript
+    switch (role) {
+      case 'admin': console.log('A');
+      case 'staff': console.log('S'); break;
+      default: console.log('U');
+    }
+    ```
+
+    ??? success "Show answer"
+        It prints `A` and then `S`. Without a `break`, execution falls through from `'admin'` into `'staff'`.
+
+!!! quiz "Question 2"
+    `switch (input)` has `case 1:`, but `input` comes from a text box. Why does the case never match?
+
+    ??? success "Show answer"
+        Text inputs give strings (`'1'`), and `switch` uses strict equality, so `'1' === 1` is false. Convert first, for example with `Number(input)`.
+
+!!! quiz "Question 3"
+    Rewrite with guard clauses:
+
+    ```javascript
+    function pay(user) {
+      if (user) {
+        if (user.active) {
+          return charge(user);
+        }
+      }
+      return null;
+    }
+    ```
+
+    ??? success "Show answer"
+        ```javascript
+        function pay(user) {
+          if (!user) return null;
+          if (!user.active) return null;
+          return charge(user);
+        }
+        ```

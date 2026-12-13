@@ -1,14 +1,14 @@
 # Topic 01: Inter-Service Messaging & Message Queues Recap
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Recap why services communicate through messages.
+    - Compare a point-to-point mesh with a central broker.
+    - Explain why internal message brokers don't work across organisations on the public internet.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 01: Inter-Service Messaging & Message Queues Recap**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Distributed messaging](../week9/03_distributed_messaging.md).
 
 ---
 
@@ -118,9 +118,19 @@ graph TD
 - **Internal / Microservice Messaging** $\rightarrow$ Solved efficiently with **Message Queues / Brokers** (RabbitMQ, Redis, Celery).
 - **Cross-Organization / Internet-Distributed Messaging** $\rightarrow$ Requires **Lightweight API Calls & Webhooks** using standard HTTP infrastructure.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Inside one system, a broker (RabbitMQ, Redis) is ideal: it's trusted, low-latency and on a private network.
+    - Across companies you can't share a broker. Firewalls, trust, protocols and ownership all get in the way.
+    - So messaging over the internet falls back to plain HTTP, which leads to lightweight API calls and webhooks.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Why can't Stripe just put payment events onto *your* RabbitMQ queue?
+
+    ??? success "Show answer"
+        It would need network access into your private infrastructure and broker credentials, and it would depend on your broker's protocol and uptime. That raises security, trust and coupling problems. Plain HTTPS POSTs (webhooks) avoid all of them.

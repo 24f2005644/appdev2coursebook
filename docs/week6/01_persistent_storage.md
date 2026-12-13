@@ -1,14 +1,11 @@
 # 1. Persistent Storage
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **1. Persistent Storage**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Explain why Vue's in-memory state is lost on refresh.
+    - Compare cookies, `localStorage`, `sessionStorage` and IndexedDB.
+    - Sync Vue state with `localStorage` using watchers and JSON.
 
 ---
 
@@ -16,7 +13,7 @@ By the end of this topic, you should be able to:
 
 ### The Problem
 By default, Vue (like any JavaScript framework) stores application data **in memory** (RAM). This means:
-- Every time a user **refreshes the page** or **closes the tab**, all Vue reactive data (`data()`, `ref()`, `reactive()`) is **destroyed and reset** to its initial state.
+- Every time a user **refreshes the page** or **closes the tab**, all Vue reactive data (everything in `data()` and in a Vuex store) is **destroyed and reset** to its initial state.
 - There is **no memory** of what the user was doing — their inputs, preferences, or session-level changes are all lost.
 
 ### The Solution
@@ -204,7 +201,66 @@ export default {
 </script>
 ```
 
-> 📖 **See also**: [Vue.js Client-Side Storage Cookbook](https://vuejs.org/guide/best-practices/performance) — official patterns for working with browser storage in Vue apps.
+**Try it** — type a name, tick some settings, then click **Run** again (or reload the new tab). The values survive:
+
+``` { .html .runnable title="storage.html" }
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
+  <style>body { font-family: sans-serif; padding: 1rem; } .dark { background: #222; color: #eee; }</style>
+</head>
+<body>
+  <div id="app" :class="settings.theme">
+    <p v-if="!storageOk" style="color:#c62828">
+      Storage is blocked in this inline preview. Click "Open in new tab" to try it.
+    </p>
+    <label>Name: <input v-model="username"></label>
+    <p>Hello, {{ username || 'stranger' }}!</p>
+    <label><input type="checkbox" v-model="settings.theme" true-value="dark" false-value="light"> Dark theme</label><br>
+    <label><input type="checkbox" v-model="settings.notifications"> Notifications</label>
+    <p><button @click="reset">Clear saved data</button></p>
+  </div>
+  <script>
+    // localStorage can throw (private mode, sandboxed frames), so guard it.
+    function load(key, fallback) {
+      try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); }
+      catch (e) { return fallback; }
+    }
+    function save(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+      catch (e) { return false; }
+    }
+
+    new Vue({
+      el: '#app',
+      data: {
+        username: load('username', ''),
+        settings: load('settings', { theme: 'light', notifications: false }),
+        storageOk: save('__test', 1)
+      },
+      watch: {
+        username(v) { save('username', v); },
+        settings: { deep: true, handler(v) { save('settings', v); } }
+      },
+      methods: {
+        reset() {
+          try { localStorage.clear(); } catch (e) {}
+          this.username = '';
+          this.settings = { theme: 'light', notifications: false };
+        }
+      }
+    });
+  </script>
+</body>
+</html>
+```
+
+!!! mistake "Common mistake: storing objects without `JSON.stringify`"
+    `localStorage` stores **strings only**. `localStorage.setItem('settings', {theme: 'dark'})` saves the useless string `"[object Object]"`. Always `JSON.stringify` when saving and `JSON.parse` when loading. Also wrap the `JSON.parse` in `try/catch`, because a corrupted value would otherwise crash your app on startup.
+
+> 📖 **See also**: [Vue 2 Cookbook — Client-Side Storage](https://v2.vuejs.org/v2/cookbook/client-side-storage.html) — official patterns for working with browser storage in Vue 2 apps.
 
 ---
 
@@ -217,8 +273,33 @@ export default {
 | **sessionStorage** | ~5MB | Tab session | Very Low | Temporary tab-scoped state |
 | **IndexedDB** | Hundreds of MB | Permanent | High | Large data, offline apps |
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Reload the page and every `data()` value starts again from scratch.
+    - **Cookies**: small, sent to the server with every request. **localStorage**: about 5 MB, kept until cleared. **sessionStorage**: lasts for one tab. **IndexedDB**: large, structured, asynchronous.
+    - Web Storage stores **strings** only, so use `JSON.stringify` and `JSON.parse`.
+    - Load in `data()` (or `created`), save in a `watch` (`deep: true` for objects).
+    - Never store secrets you can't afford to leak. Any script on the page can read `localStorage`.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    A shopping cart should survive a browser restart, but a multi-step form draft should disappear when the tab closes. Which storage for each?
+
+    ??? success "Show answer"
+        Cart → `localStorage`. Form draft → `sessionStorage`.
+
+!!! quiz "Question 2"
+    Your watcher on `settings` (an object) never fires when you change `settings.theme`. Why?
+
+    ??? success "Show answer"
+        A normal watcher fires only when `settings` itself is replaced. Use `settings: { deep: true, handler(v) { ... } }`, or watch `'settings.theme'` directly.
+
+!!! quiz "Question 3"
+    Why can storing a JWT in `localStorage` be risky?
+
+    ??? success "Show answer"
+        If an XSS bug lets an attacker run script on your page, it can read `localStorage` and steal the token. HttpOnly cookies can't be read by JavaScript, but they bring CSRF concerns instead, which [Week 12](../week12/02_frontend_security.md) covers.

@@ -1,14 +1,15 @@
 # Topic 5: Asynchronous Tasks with Celery
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Describe Celery's three parts: client (Flask), broker (Redis) and workers, plus the result backend.
+    - Define tasks with `@celery.task` and call them with `.delay()`.
+    - Run a worker and check task status.
+    - Schedule periodic jobs with Celery Beat, and know the operational costs.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 5: Asynchronous Tasks with Celery**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Task queue mechanics](04_task_queue_mechanics.md). You'll need Redis running locally (on Windows, use WSL or Docker).
 
 ---
 
@@ -555,9 +556,33 @@ User polls /status/<task_id>
 
 **Key takeaway:** Celery lets you write background tasks as ordinary Python functions, handles all the complexity of message serialization, broker communication, worker coordination, failure handling, and result storage — so your application code stays clean and focused on business logic.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - `task.delay(args)` puts a message on the broker and returns an `AsyncResult` immediately.
+    - Run at least three processes: the Flask app, `celery -A app.celery worker`, and Redis. Add `celery beat` for scheduled jobs.
+    - Pass **ids**, not ORM objects, to tasks. Arguments must be serialisable, and the worker should load fresh data.
+    - A task needs Flask's app context to use the database or the mail extension.
+    - More moving parts means more to deploy and monitor. Tools such as Flower help.
 
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Why is `generate_report.delay(user)` (passing a SQLAlchemy object) a bad idea, and what do you pass instead?
+
+    ??? success "Show answer"
+        The object must be serialised to JSON or pickle and may be stale or detached by the time the worker runs. Pass `user.id` and query the user inside the task.
+
+!!! quiz "Question 2"
+    You call `add.delay(2, 3)` and nothing happens, with no errors. What's the most likely missing piece?
+
+    ??? success "Show answer"
+        No **worker** is running (or Redis isn't). `.delay()` only puts the task on the queue. Start `celery -A <module>.celery worker --loglevel=info`.
+
+!!! quiz "Question 3"
+    How would you send a daily reminder email at 6 PM?
+
+    ??? success "Show answer"
+        Celery Beat with a `crontab(hour=18, minute=0)` schedule entry pointing to the reminder task. Beat enqueues the task, and a worker runs it.

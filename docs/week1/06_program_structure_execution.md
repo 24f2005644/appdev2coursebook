@@ -1,14 +1,11 @@
 # Topic 6: JavaScript Program Structure & Execution
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **Topic 6: JavaScript Program Structure & Execution**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Run JavaScript in the browser (`<script>`) and on the command line (Node.js).
+    - Explain that JavaScript runs top-to-bottom with no mandatory `main` entry point.
+    - Explain where to place `<script>` tags and what `defer` changes.
 
 > **MAD-II Week 1 | Detailed Notes**
 
@@ -461,8 +458,25 @@ JAVASCRIPT PROGRAM STRUCTURE & EXECUTION
               └── IDE tooltip documentation for functions
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - The same language runs in two hosts: the browser (with `window` and `document`) and Node.js (with `process` and the file system).
+    - A script runs from top to bottom when it loads. There is no `main()` function.
+    - A script in `<head>` runs before the body exists. Use `defer` or put scripts at the end of `<body>` when they touch the DOM.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Your script in `<head>` does `document.querySelector('#app').textContent = 'Hi'` and crashes with "Cannot set properties of null". Why, and what are two fixes?
+
+    ??? success "Show answer"
+        The script runs before the browser has parsed `<div id="app">`, so `querySelector` returns `null`. Fixes: add `defer` to the `<script>` tag, move the script to the end of `<body>`, or wait for `DOMContentLoaded`.
+
+!!! quiz "Question 2"
+    Which of these exist in Node.js but not in the browser: `document`, `process`, `console`, `window`?
+
+    ??? success "Show answer"
+        `process` exists only in Node. `document` and `window` exist only in the browser. `console` exists in both.

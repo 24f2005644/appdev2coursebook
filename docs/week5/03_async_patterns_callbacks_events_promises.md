@@ -1,14 +1,15 @@
 # 3. Asynchronous Patterns: Callbacks, Events & Promises
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
+    - Write callback-style asynchronous code and recognise callback hell.
+    - Explain event-driven programming with DOM events.
+    - Create, chain and handle errors in promises, and use `async`/`await`.
+    - Choose between `Promise.all`, `race` and `allSettled`.
 
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **3. Asynchronous Patterns: Callbacks, Events & Promises**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+!!! prereq "Before you start"
+    [Asynchronous JavaScript fundamentals](02_asynchronous_javascript_fundamentals.md).
 
 ---
 
@@ -583,8 +584,39 @@ Topic 3: Asynchronous Patterns — Callbacks, Events & Promises
       └── Promise.any()        ──► First to FULFILL wins; ignores rejections unless all fail
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Callbacks work, but nesting them (the "pyramid of doom") makes error handling and ordering hard.
+    - A promise settles once (fulfilled or rejected) and its callbacks always run asynchronously.
+    - `.then` returns a new promise, which is what makes flat chains possible. Return values inside `.then` to pass them along.
+    - Independent requests: `await Promise.all([a(), b()])` runs them in parallel. Sequential `await`s are slower.
+    - `Promise.all` fails fast on the first rejection. `allSettled` waits for everything and reports each result.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Two independent API calls take 1 s each. How long do these take: (a) `const a = await getA(); const b = await getB();` (b) `const [a, b] = await Promise.all([getA(), getB()]);`
+
+    ??? success "Show answer"
+        (a) About 2 s, because the calls run one after the other. (b) About 1 s, because they run concurrently.
+
+!!! quiz "Question 2"
+    A dashboard loads 5 widgets. If one API fails, the other 4 should still show. Which combinator do you use?
+
+    ??? success "Show answer"
+        `Promise.allSettled`. It never rejects and gives each result as `{status: 'fulfilled', value}` or `{status: 'rejected', reason}`. `Promise.all` would reject as soon as one widget failed.
+
+!!! quiz "Question 3"
+    What's the bug?
+
+    ```javascript
+    fetchUser()
+      .then(user => { fetchPosts(user.id) })
+      .then(posts => render(posts));
+    ```
+
+    ??? success "Show answer"
+        The first `.then` uses braces and doesn't `return` anything, so `posts` is `undefined` and `render` runs before the posts arrive. Write `.then(user => fetchPosts(user.id))`.

@@ -1,14 +1,11 @@
 # 3. Understanding State
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **3. Understanding State**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Define *state* and its key properties.
+    - Classify state into system, application and UI (ephemeral) levels.
+    - Decide where a given piece of state should live.
 
 ---
 
@@ -194,8 +191,27 @@ Key takeaway:
 
 Managing state effectively means recognizing which level a piece of data belongs to — and choosing the right tool and location to store it.
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - State = the data that determines what the app shows and how it behaves *right now*.
+    - **System state**: permanent, shared, server-owned (the database).
+    - **Application state**: shared across the frontend during a session (logged-in user, cart).
+    - **UI state**: local and short-lived (dropdown open, current input text).
+    - This maps directly to Vue later: UI state lives in a component's `data`, application state in Vuex, and system state in Flask + the database.
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    Classify each item: (a) whether a modal is open, (b) the list of courses in the database, (c) the logged-in user's name shown in the navbar.
+
+    ??? success "Show answer"
+        (a) UI state, (b) system state, (c) application state.
+
+!!! quiz "Question 2"
+    Why shouldn't UI state such as "dropdown open" be stored on the server?
+
+    ??? success "Show answer"
+        It's temporary and only matters to one view. Sending it to the server adds latency and load for no benefit, and it should reset when the page reloads anyway.

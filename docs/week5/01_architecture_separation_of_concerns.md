@@ -1,14 +1,11 @@
 # 1. Architecture & Separation of Concerns
-
 
+!!! objectives "What you'll learn"
+    By the end of this page, you should be able to:
 
-## Learning objectives
-
-By the end of this topic, you should be able to:
-
-- Explain the main ideas covered in **1. Architecture & Separation of Concerns**.
-- Connect these ideas to modern web application development.
-- Recognize the patterns, terminology, and trade-offs used in practice.
+    - Explain separation of concerns between frontend and backend.
+    - State the rules a UI-agnostic backend follows (neutral JSON output, clear input mechanisms).
+    - Compare server-side rendering (SSR) with client-side rendering (CSR).
 
 ---
 
@@ -239,8 +236,27 @@ Topic 1: Architecture & Separation of Concerns
       └── CSR (Pull)  ──► Browser boots JS app, pulls JSON via API, updates DOM dynamically
 ```
 
-## Further practice
+## Key takeaways
 
-- Revisit the examples in this topic and explain each step in your own words.
-- Identify one place where the concept could be used in a web application.
-- Test a small variation and note how the behavior changes.
+!!! takeaways "Remember"
+    - Backend = data and rules, exposed through an API. Frontend = presentation. They meet only at the API contract.
+    - A UI-agnostic backend returns JSON, not HTML, so web, mobile and other services can all use it.
+    - **SSR**: the server sends finished HTML. Fast first paint and good for SEO, but every interaction is a round trip.
+    - **CSR**: the server sends JavaScript, and the browser fetches JSON and renders. Rich interaction, but a slower first load and harder SEO.
+    - MAD1 was mostly SSR (Jinja2). MAD2 moves toward CSR (Vue + a Flask API).
+
+## Check yourself
+
+Try to answer before opening each answer.
+
+!!! quiz "Question 1"
+    A Flask route returns `render_template('students.html', students=s)`. To serve a Vue frontend *and* a mobile app, what should it return instead?
+
+    ??? success "Show answer"
+        JSON, for example `return jsonify([s.to_dict() for s in students])`. Then any client can render the data its own way.
+
+!!! quiz "Question 2"
+    Give one reason a public blog might prefer SSR over CSR.
+
+    ??? success "Show answer"
+        Search engines and link previews get complete HTML immediately, and the first paint is faster on slow devices, with no wait for the JavaScript to download and run.
