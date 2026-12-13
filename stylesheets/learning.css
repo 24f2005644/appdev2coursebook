@@ -1,0 +1,139 @@
+/* ------------------------------------------------------------------
+   Learning aids: custom admonitions and the code playground.
+
+   Admonition types used in the Markdown:
+     ??? vue3 "Vue 3 equivalent"      collapsible Vue 3 version of a Vue 2 example
+     !!! objectives "What you'll learn"
+     !!! prereq "Before you start"
+     !!! takeaways "Key takeaways"
+     !!! mistake "Common mistake"
+     ??? quiz "Check yourself"        self-check question with a hidden answer
+   ------------------------------------------------------------------ */
+
+:root {
+  --md-admonition-icon--vue3: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 3h3.5L12 15l6.5-12H22L12 21 2 3m4.5 0h3L12 7.58 14.5 3h3L12 13.08 6.5 3Z"/></svg>');
+  --md-admonition-icon--objectives: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8m0-14a6 6 0 1 0 6 6 6 6 0 0 0-6-6m0 10a4 4 0 1 1 4-4 4 4 0 0 1-4 4m0-6a2 2 0 1 0 2 2 2 2 0 0 0-2-2Z"/></svg>');
+  --md-admonition-icon--prereq: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5Zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14Z"/></svg>');
+  --md-admonition-icon--takeaways: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.62L12 2 9.19 8.62 2 9.24l5.45 4.73L5.82 21 12 17.27Z"/></svg>');
+  --md-admonition-icon--mistake: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 14h-2V9h2m0 9h-2v-2h2M1 21h22L12 2 1 21Z"/></svg>');
+  --md-admonition-icon--quiz: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 19h3v3h-3v-3m2-17c5.35.22 7.68 5.62 4.5 9.67-.83 1-2.17 1.66-2.83 2.5C13 15 13 16 13 17h-3c0-1.67 0-3.08.67-4.08.66-1 2-1.59 2.83-2.25C15.92 8.43 15.32 5.26 12 5a3 3 0 0 0-3 3H6a6 6 0 0 1 6-6Z"/></svg>');
+}
+
+/* One rule per type: border colour, title tint, icon. */
+.md-typeset .admonition.vue3,
+.md-typeset details.vue3 { border-color: #42b883; }
+.md-typeset .vue3 > .admonition-title,
+.md-typeset .vue3 > summary { background-color: rgba(66, 184, 131, 0.12); }
+.md-typeset .vue3 > .admonition-title::before,
+.md-typeset .vue3 > summary::before {
+  background-color: #42b883;
+  -webkit-mask-image: var(--md-admonition-icon--vue3);
+  mask-image: var(--md-admonition-icon--vue3);
+}
+
+.md-typeset .admonition.objectives,
+.md-typeset details.objectives { border-color: #3949ab; }
+.md-typeset .objectives > .admonition-title,
+.md-typeset .objectives > summary { background-color: rgba(57, 73, 171, 0.12); }
+.md-typeset .objectives > .admonition-title::before,
+.md-typeset .objectives > summary::before {
+  background-color: #5c6bc0;
+  -webkit-mask-image: var(--md-admonition-icon--objectives);
+  mask-image: var(--md-admonition-icon--objectives);
+}
+
+.md-typeset .admonition.prereq,
+.md-typeset details.prereq { border-color: #78909c; }
+.md-typeset .prereq > .admonition-title,
+.md-typeset .prereq > summary { background-color: rgba(120, 144, 156, 0.12); }
+.md-typeset .prereq > .admonition-title::before,
+.md-typeset .prereq > summary::before {
+  background-color: #78909c;
+  -webkit-mask-image: var(--md-admonition-icon--prereq);
+  mask-image: var(--md-admonition-icon--prereq);
+}
+
+.md-typeset .admonition.takeaways,
+.md-typeset details.takeaways { border-color: #26a69a; }
+.md-typeset .takeaways > .admonition-title,
+.md-typeset .takeaways > summary { background-color: rgba(38, 166, 154, 0.12); }
+.md-typeset .takeaways > .admonition-title::before,
+.md-typeset .takeaways > summary::before {
+  background-color: #26a69a;
+  -webkit-mask-image: var(--md-admonition-icon--takeaways);
+  mask-image: var(--md-admonition-icon--takeaways);
+}
+
+.md-typeset .admonition.mistake,
+.md-typeset details.mistake { border-color: #ef6c00; }
+.md-typeset .mistake > .admonition-title,
+.md-typeset .mistake > summary { background-color: rgba(239, 108, 0, 0.12); }
+.md-typeset .mistake > .admonition-title::before,
+.md-typeset .mistake > summary::before {
+  background-color: #ef6c00;
+  -webkit-mask-image: var(--md-admonition-icon--mistake);
+  mask-image: var(--md-admonition-icon--mistake);
+}
+
+.md-typeset .admonition.quiz,
+.md-typeset details.quiz { border-color: #8e24aa; }
+.md-typeset .quiz > .admonition-title,
+.md-typeset .quiz > summary { background-color: rgba(142, 36, 170, 0.12); }
+.md-typeset .quiz > .admonition-title::before,
+.md-typeset .quiz > summary::before {
+  background-color: #ab47bc;
+  -webkit-mask-image: var(--md-admonition-icon--quiz);
+  mask-image: var(--md-admonition-icon--quiz);
+}
+
+/* ------------------------------------------------------------------
+   Playground: blocks marked { .html .runnable } get a Run button.
+   ------------------------------------------------------------------ */
+
+.mad2-run-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: -0.6em 0 1em;
+}
+
+.mad2-run-bar button {
+  cursor: pointer;
+  padding: 0.3rem 0.9rem;
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border-radius: 0.4rem;
+  border: 1px solid #42b883;
+  background: #42b883;
+  color: #fff;
+}
+
+.mad2-run-bar button.secondary {
+  background: transparent;
+  color: var(--md-default-fg-color);
+  border-color: var(--md-default-fg-color--lightest);
+}
+
+.mad2-run-bar button:hover { filter: brightness(1.08); }
+
+.mad2-run-bar .mad2-run-hint {
+  font-size: 0.65rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.mad2-run-output {
+  width: 100%;
+  min-height: 160px;
+  height: 260px;
+  margin: 0 0 1.5em;
+  border: 1px solid #42b883;
+  border-radius: var(--mad2-radius, 0.65rem);
+  background: #fff;
+  resize: vertical;
+  display: block;
+}
+
+/* Small "what changed" lists inside Vue 3 dropdowns read better tighter. */
+.md-typeset details.vue3 ul { margin-top: 0.4em; }
