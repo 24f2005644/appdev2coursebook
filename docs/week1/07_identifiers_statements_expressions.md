@@ -350,22 +350,22 @@ function(x) { return x * 2; }        // evaluates to: a function object
 
 | Property | Statement | Expression |
 |---|---|---|
-| **Produces a value?** | ❌ No | ✅ Yes — always |
-| **Can be on the right side of `=`?** | ❌ No | ✅ Yes |
-| **Can be passed as an argument?** | ❌ No | ✅ Yes |
-| **Can stand alone?** | ✅ Yes | ✅ Yes (as expression statement) |
+| **Produces a value?** | No | Yes — always |
+| **Can be on the right side of `=`?** | No | Yes |
+| **Can be passed as an argument?** | No | Yes |
+| **Can stand alone?** | Yes | Yes (as expression statement) |
 | **Has side effects?** | Usually yes | Sometimes (function calls, assignment) |
 | **Examples** | `if`, `for`, `let x`, `return` | `1+1`, `fn()`, `x=5`, `true` |
 
 ```javascript
 // You can use an EXPRESSION anywhere a value is expected:
-const result = 10 > 5 ? "yes" : "no";  // Ternary expression as value ✅
-console.log(2 + 2);                     // Arithmetic expression as argument ✅
-const double = (x) => x * 2;           // Function expression as value ✅
+const result = 10 > 5 ? "yes" : "no";  // Ternary expression as value
+console.log(2 + 2);                     // Arithmetic expression as argument
+const double = (x) => x * 2;           // Function expression as value
 
 // You CANNOT use a STATEMENT where a value is expected:
-const result = if (true) { "yes" } else { "no" };  // SyntaxError ❌
-console.log(let x = 5);                             // SyntaxError ❌
+const result = if (true) { "yes" } else { "no" };  // SyntaxError
+console.log(let x = 5);                             // SyntaxError
 ```
 
 ### Expression Statements — The Bridge
@@ -389,10 +389,10 @@ x++;                   // increment expression → expression statement
 ```javascript
 // JSX / template expressions require EXPRESSIONS, not statements:
 
-// ✅ Correct — ternary is an expression:
+// Right: ternary is an expression:
 return <div>{isLoggedIn ? <UserPanel /> : <LoginButton />}</div>;
 
-// ❌ Wrong — if/else is a statement, cannot be inline:
+// Wrong: if/else is a statement, cannot be inline:
 return <div>{if (isLoggedIn) { <UserPanel /> } else { <LoginButton /> }}</div>;
 ```
 
@@ -410,13 +410,13 @@ const double = x => { x * 2; };          // BUG: returns undefined! Statement, n
 ```javascript
 const name = "Vinay";
 
-// ✅ Only expressions work inside ${}:
-console.log(`Hello, ${name.toUpperCase()}!`);   // function call expression ✅
-console.log(`2 + 2 = ${2 + 2}`);               // arithmetic expression ✅
+// Right: Only expressions work inside ${}:
+console.log(`Hello, ${name.toUpperCase()}!`);   // function call expression
+console.log(`2 + 2 = ${2 + 2}`);               // arithmetic expression
 
-// ❌ Statements don't work inside ${}:
-console.log(`Hello, ${let x = 5}`);            // SyntaxError ❌
-console.log(`${if (true) { "yes" }}`);         // SyntaxError ❌
+// Wrong: Statements don't work inside ${}:
+console.log(`Hello, ${let x = 5}`);            // SyntaxError
+console.log(`${if (true) { "yes" }}`);         // SyntaxError
 ```
 
 ---
@@ -430,56 +430,14 @@ console.log(`${if (true) { "yes" }}`);         // SyntaxError ❌
     - Where only expressions are allowed (Vue `{{ }}`, arrow function bodies without braces, template literals), you can't use `if` or `for`.
 
 ??? abstract "Recap card"
-    ```text
-    IDENTIFIERS, STATEMENTS, EXPRESSIONS & GRAMMAR
-
-    7.1 IDENTIFIERS & KEYWORDS
-      │
-      ├── IDENTIFIERS: Names for variables, functions, classes, params, props
-      │     ├── Rules: Start with letter/_/$, then letters/digits/_/$
-      │     ├── Case-sensitive: name ≠ Name ≠ NAME
-      │     └── Conventions: camelCase, PascalCase, SCREAMING_SNAKE, _private
-      │
-      ├── RESERVED KEYWORDS (cannot be used as identifiers)
-      │     ├── Declarations: var, let, const
-      │     ├── Functions/Classes: function, class, new, return, this, super
-      │     ├── Control flow: if, else, switch, for, while, break, continue
-      │     ├── Error handling: try, catch, finally, throw
-      │     ├── Modules: import, export
-      │     └── Other: delete, typeof, instanceof, in, void, async, await, yield
-      │
-      ├── LITERAL VALUES (special reserved literals)
-      │     └── true, false, null
-      │
-      └── DISALLOWED / SPECIAL WORDS
-            ├── Strict mode reserved: implements, interface, package, private,
-            │   protected, public, static, yield
-            ├── Future reserved: enum
-            ├── Global properties (don't shadow!): undefined, NaN, Infinity
-            └── Contextual/soft keywords: async, from, of, as
-                  (valid identifiers in non-keyword positions)
-
-    7.2 STATEMENTS vs. EXPRESSIONS
-      │
-      ├── STATEMENT: Instruction that performs an action / controls flow
-      │     ├── Does NOT produce a value
-      │     ├── Cannot be used where a value is expected
-      │     └── Examples: if, for, while, let x = 5, return, break
-      │
-      ├── EXPRESSION: Code unit that evaluates to a value
-      │     ├── ALWAYS produces a value
-      │     ├── Can be used anywhere a value is expected (right of =, arguments)
-      │     └── Examples: 1+1, "hello", fn(), x=5, true, x > 0 ? a : b
-      │
-      ├── EXPRESSION STATEMENT: Expression used as a statement (add ; or newline)
-      │     └── console.log("hi");  x = 10;  x++;
-      │
-      └── KEY PRACTICAL IMPACTS
-            ├── JSX / Templates: Only expressions work inline (${...}, ternary)
-            ├── Arrow functions: Expression body → implicit return
-            │                    Statement body {} → explicit return required
-            └── if/else is a STATEMENT → use ternary (?) for inline conditional values
-    ```
+    | Idea | Key points |
+    |---|---|
+    | **Identifiers** | Start with a letter, `_` or `$`; case-sensitive; camelCase for variables, PascalCase for classes, UPPER_SNAKE for constants |
+    | **Reserved words** | `var`, `let`, `const`, `function`, `class`, `return`, `if`, `for`, `try`, `import`, `typeof` and others can't be names |
+    | **Don't shadow** | `undefined`, `NaN` and `Infinity` are global properties; strict mode also reserves `implements`, `private`, `static` and others |
+    | **Statement** | Does something; produces no value (`if`, `for`, `let x = 5`, `return`) |
+    | **Expression** | Produces a value (`1 + 1`, `fn()`, `x > 0 ? a : b`) and can go anywhere a value is expected |
+    | **Why it matters** | Templates and `${}` accept only expressions; use a ternary, not `if`; an arrow function with an expression body returns it automatically |
 
 ## Check yourself
 

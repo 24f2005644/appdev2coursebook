@@ -17,327 +17,164 @@
 
 ---
 
-## Context: The Problem We're Solving
+## Two ways to fake push with ordinary HTTP
 
-From [Client-side updates and push to client](06_client_side_updates_and_push_to_client.md), we established that HTTP is **client-initiated and stateless** — the server cannot spontaneously push data to the browser after a page loads. The connection closes and there's no channel back.
+The browser can only ask, so both techniques here are about **when** it asks and **when** the server answers:
 
-So how do we simulate real-time updates using only standard HTTP?
+1. **Polling**: ask on a timer, and the server answers straight away.
+2. **Long polling**: ask, and the server **waits** to answer until it has news.
 
-The two simplest approaches — which work within HTTP's existing constraints without any special protocols — are:
-
-1. **Fixed-Interval Polling** — client keeps asking on a timer
-2. **Long Polling** — client asks, server delays its response until data is ready
-
-Both are **pull-based** strategies that *simulate* push by cleverly managing the timing of HTTP requests.
+Neither needs anything beyond normal HTTP, which is why they work everywhere.
 
 ---
 
-## Strategy 1: Fixed-Interval Polling
+## Polling
 
-### How It Works
+The page asks every few seconds whether anything has changed:
 
-The client uses `setInterval()` (JavaScript) or equivalent to fire an HTTP request to the server **on a repeating schedule**, regardless of whether new data is available:
-
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant S as Server
+    B->>S: GET /api/updates (t = 0 s)
+    S-->>B: {"items": []}
+    B->>S: GET /api/updates (t = 5 s)
+    S-->>B: {"items": []}
+    Note over S: new data arrives (t = 7 s)
+    B->>S: GET /api/updates (t = 10 s)
+    S-->>B: {"items": [ … ]}
 ```
-t=0s:   Client ──── GET /api/updates ──────────► Server ◄── "No new data" ── 200 { items: [] }
-t=5s:   Client ──── GET /api/updates ──────────► Server ◄── "No new data" ── 200 { items: [] }
-t=10s:  Client ──── GET /api/updates ──────────► Server ◄── "No new data" ── 200 { items: [] }
-t=15s:  Client ──── GET /api/updates ──────────► Server ◄── "No new data" ── 200 { items: [] }
-t=20s:  Client ──── GET /api/updates ──────────► Server ◄── NEW DATA ─────── 200 { items: [...] }
-```
 
-All those requests between t=0s and t=15s are **wasted** — the server had nothing new to say.
-
-### Client-Side Implementation (JavaScript)
+The client is a timer and a `fetch`; `since` asks only for items newer than the last one seen:
 
 ```javascript
-// Poll every 5 seconds for new messages
-const POLL_INTERVAL_MS = 5000;
+let lastSeen = 0;
 
-async function pollForUpdates() {
-    try {
-        const response = await fetch('/api/updates?since=' + lastSeenTimestamp);
-        const data = await response.json();
-
-        if (data.items.length > 0) {
-            displayNewItems(data.items);
-            lastSeenTimestamp = data.items.at(-1).timestamp;
-        }
-    } catch (err) {
-        console.error('Poll failed:', err);
+async function poll() {
+  try {
+    const res = await fetch(`/api/updates?since=${lastSeen}`);
+    const data = await res.json();
+    if (data.items.length) {
+      showItems(data.items);
+      lastSeen = data.items[data.items.length - 1].created_at;
     }
+  } catch (err) {
+    console.error("Poll failed", err);   // the next tick simply tries again
+  }
 }
 
-// Start polling loop
-setInterval(pollForUpdates, POLL_INTERVAL_MS);
+setInterval(poll, 5000);
 ```
 
-### Server-Side Implementation (Python/Flask)
+The Flask route just returns whatever exists **right now**, empty or not:
 
 ```python
-@app.route('/api/updates')
-def get_updates():
-    since = request.args.get('since', 0)
-    items = db.query("SELECT * FROM updates WHERE created_at > ?", since)
-    return jsonify({ "items": items })
-    # Returns immediately — empty or not
+@app.get("/api/updates")
+def updates():
+    since = request.args.get("since", 0, type=float)
+    rows = Update.query.filter(Update.created_at > since).all()
+    return jsonify(items=[r.to_dict() for r in rows])
 ```
 
-The server simply returns whatever it has **right now** and responds immediately.
+**What's good:** it's the simplest option; every request is short and independent, so the server keeps no state; it works through every proxy and firewall; and a failed request fixes itself at the next tick.
+
+**What's not:**
+
+- **Most answers are empty.** If something changes once an hour and you poll every 5 seconds, that's 720 requests for 1 useful answer.
+- **Updates are late**, by up to one interval. Polling more often cuts the delay but multiplies the load: every second instead of every 5 means 5 times the requests.
+- **Load grows with users, not events.** 50,000 viewers of a live score polling every 5 seconds make 10,000 requests a second, even while nothing happens in the match.
 
 ---
 
-### Pros of Fixed-Interval Polling
+## Long polling
 
-| Advantage | Detail |
-| :--- | :--- |
-| **Simplicity** | Easiest pattern to implement — one `setInterval` + one `fetch` |
-| **Stateless server** | Server just responds to each request independently; no connection state to manage |
-| **Universal compatibility** | Works over plain HTTP/1.0, no special server features required |
-| **Works behind firewalls/proxies** | Standard short-lived HTTP requests pass through all network middleboxes |
-| **Client controls retry** | If a poll fails, the client just waits for the next interval — self-healing |
+The server holds each request open until it has something to say, or until a time limit (say 30 seconds) passes and it answers "nothing yet". Either way, the client immediately asks again, so there's **always one request waiting** at the server:
 
----
-
-### Cons of Fixed-Interval Polling
-
-#### Wasted Bandwidth & CPU
-
-The vast majority of poll responses carry **no new data**. The ratio of empty to useful responses can be enormous:
-
-```
-Scenario: New message arrives once per hour, polled every 5 seconds.
-Requests per hour = 3600 / 5 = 720 requests
-Useful responses   = 1
-Wasted responses   = 719  (99.86% waste)
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant S as Server
+    B->>S: GET /api/updates?wait=30 (t = 0 s)
+    Note over S: holds the request…
+    Note over S: new data arrives (t = 22 s)
+    S-->>B: {"items": [ … ]} (t = 22 s)
+    B->>S: GET /api/updates?wait=30 (asks again at once)
+    Note over S: nothing for 30 s
+    S-->>B: {"items": []} (time limit)
+    B->>S: GET /api/updates?wait=30
 ```
 
-#### Latency is Bounded by Poll Interval
+With 5-second polling, that update would have arrived at 25 seconds; long polling delivers it at 22, the moment it happened.
 
-If you poll every 5 seconds, your worst-case latency for receiving new data is **5 seconds** — even if the event happened 1ms after the last poll. This feels stale for real-time applications.
-
-Reducing the interval to 1 second makes it feel more real-time but **multiplies server load by 5×**.
-
-#### The Thundering Herd / Server Overload
-
-Consider a live sports score dashboard with **50,000 concurrent users**, all polling every 5 seconds:
-
-```
-Requests per second = 50,000 users / 5 seconds = 10,000 req/s
-```
-
-During a routine play where the score doesn't change, all 10,000 req/s return empty responses. This is enormous, unnecessary server load — and it scales linearly with users.
-
-```
-100,000 users  polling every 5s → 20,000 req/s (all empty during no-score periods)
-1,000,000 users polling every 5s → 200,000 req/s (catastrophic)
-```
-
-#### Not Truly Real-Time
-
-Fixed-interval polling is an **approximation** of real-time — at best, updates arrive one poll-interval late.
-
----
-
-### Summary Diagram: Fixed Polling
-
-```
-CLIENT          │    SERVER
-────────────────┼────────────────────────────────────────────
-GET /updates    │──► Process: no data ──► 200 { items: [] }     ← wasted
-                │
-[5s wait]       │
-                │
-GET /updates    │──► Process: no data ──► 200 { items: [] }     ← wasted
-                │
-[5s wait]       │
-                │
-[event occurs]  │    [new data now available on server]
-                │
-GET /updates    │──► Process: data!   ──► 200 { items: [...] }  ← useful (finally)
-```
-
----
-
-## Strategy 2: Long Polling
-
-### The Core Insight
-
-Long polling is a clever refinement: instead of the server responding **immediately** (whether or not it has data), the server **holds the request open** and waits until:
-- New data is actually available → respond with the data, or
-- A **timeout** occurs (e.g., 30 seconds) → respond with empty/timeout signal → client immediately sends another request
-
-The client is always "waiting" at the server — the moment data becomes available, it's delivered with **no additional delay**.
-
----
-
-### How It Works — Step by Step
-
-```
-t=0s:    Client ──── GET /api/updates?wait=30 ──────────────► Server
-         [Server holds connection open — no response yet]
-         [Server checks DB / listens for events internally...]
-         [No data at t=5s, t=10s, t=15s, t=20s...]
-
-t=22s:   [New event arrives on server!]
-         Server ────────────────────────────────────────────► Client: 200 { items: [...] }
-         [Connection closes — data delivered immediately!]
-
-t=22s:   Client ──── GET /api/updates?wait=30 ──────────────► Server
-         [Client immediately re-subscribes for the next event]
-         ...
-```
-
-Compare: with 5-second polling, the same event would have been received at t=25s (the next poll). Long polling delivered it at t=22s — exactly when it happened.
-
----
-
-### Client-Side Implementation (JavaScript)
+The client loops instead of using a timer:
 
 ```javascript
-// Long polling — recursive pattern
 async function longPoll() {
-    try {
-        // Server will hold this request open for up to 30s
-        const response = await fetch('/api/updates?wait=30&since=' + lastSeenTimestamp);
-        const data = await response.json();
-
-        if (data.items && data.items.length > 0) {
-            displayNewItems(data.items);
-            lastSeenTimestamp = data.items.at(-1).timestamp;
-        }
-        // No data (timeout) or got data — immediately send next request
-    } catch (err) {
-        // Network error — wait briefly then retry
-        await new Promise(resolve => setTimeout(resolve, 1000));
-    } finally {
-        longPoll();  // Immediately queue next long poll (recursive)
+  try {
+    const res = await fetch(`/api/updates?wait=30&since=${lastSeen}`);
+    const data = await res.json();
+    if (data.items.length) {
+      showItems(data.items);
+      lastSeen = data.items[data.items.length - 1].created_at;
     }
+  } catch (err) {
+    await new Promise(r => setTimeout(r, 1000));   // back off after a network error
+  }
+  longPoll();                                      // ask again straight away
 }
 
-longPoll();  // Start the long polling loop
+longPoll();
 ```
 
-**Note the recursion**: the client is never idle. As soon as a response arrives (empty or not), it immediately fires the next long poll request. There is always one pending request at the server.
-
----
-
-### Server-Side Implementation (Python/Flask)
+A simple Flask version checks repeatedly until the deadline:
 
 ```python
 import time
-from flask import Flask, request, jsonify
 
-app = Flask(__name__)
-
-TIMEOUT_SECONDS = 30
-POLL_INTERVAL_SECONDS = 0.5
-
-@app.route('/api/updates')
+@app.get("/api/updates")
 def long_poll_updates():
-    since = float(request.args.get('since', 0))
-    deadline = time.time() + TIMEOUT_SECONDS
-
+    since = request.args.get("since", 0, type=float)
+    deadline = time.time() + 30
     while time.time() < deadline:
-        # Check if new data is available
-        items = db.query("SELECT * FROM updates WHERE created_at > ?", since)
-
-        if items:
-            return jsonify({ "items": items })  # Data ready — respond!
-
-        # No data yet — sleep briefly and check again
-        time.sleep(POLL_INTERVAL_SECONDS)
-
-    # Timeout — respond with empty to let client re-subscribe
-    return jsonify({ "items": [] })
+        rows = Update.query.filter(Update.created_at > since).all()
+        if rows:
+            return jsonify(items=[r.to_dict() for r in rows])
+        time.sleep(0.5)
+    return jsonify(items=[])        # time limit: the client will ask again
 ```
 
-**Important**: This is a simplified example. In production, you'd use **event-driven mechanisms** (e.g., database `LISTEN/NOTIFY` in Postgres, Redis pub/sub, asyncio event loops, or Celery signals) rather than a busy-wait sleep loop — which wastes CPU even while "waiting".
+This checks the database twice a second for every waiting client. A real implementation waits for a **signal** instead, for example a Redis pub/sub message published when new data is saved.
+
+**What's good:** updates arrive almost immediately, there are far fewer empty responses, and it's still plain HTTP that passes through proxies. Before Server-Sent Events and WebSockets were widely supported, this was how web chat worked.
+
+**What's not:**
+
+- **Each waiting client holds a connection, and in Flask a worker.** A synchronous Flask server with 16 worker threads can hold only 16 long polls; client 17 waits. Long polling needs an asynchronous server (gevent workers, or an async framework) that can keep thousands of idle requests open cheaply.
+- **The client needs care.** A time-limit reply isn't an error; a network error needs a pause before retrying, or thousands of clients will retry in a tight loop together.
+- **Browser connection limits.** Over HTTP/1.1 a browser opens at most about 6 connections per site, and a waiting long poll uses one. HTTP/2 sends everything over one connection and removes the problem.
+
+You can try a long-polling chat in the browser in the [javascript.info long-polling tutorial](https://javascript.info/long-polling).
 
 ---
 
-### Pros of Long Polling
+## Comparison
 
-| Advantage | Detail |
-| :--- | :--- |
-| **Near real-time response** | Data is pushed the **instant** it becomes available — no waiting for the next poll interval |
-| **Zero empty responses** | The server only responds when it has data (or on timeout) — no wasted bandwidth |
-| **Standard HTTP compatible** | No special protocols — works over HTTP/1.1 without WebSocket upgrades |
-| **Works through proxies/firewalls** | Unlike WebSockets, long polling uses standard HTTP — passes all middleboxes |
-| **Widely supported** | Works in any browser; was the gold standard before SSE and WebSockets |
+| | Polling | Long polling |
+|---|---|---|
+| Server answers | Immediately, empty or not | When there's news, or at the time limit |
+| Delay | Up to one interval | Almost none |
+| Empty responses | Most of them | Only at time limits |
+| Server holds connections | No | Yes, one per client |
+| Server type | Any | Needs an async server at scale |
+| Client code | A timer | A loop with error handling |
+| Good for | Status checks, rare changes, prototypes | Near-real-time updates with plain HTTP |
 
----
-
-### Cons of Long Polling
-
-#### Server Threads / Connections Are Held Open
-
-In traditional **thread-per-request** web servers (e.g., gunicorn with sync workers, older Tomcat configurations), each long-poll request holds a **worker thread** for up to 30 seconds:
-
-```
-50,000 concurrent users → 50,000 long-poll connections held open
-50,000 worker threads occupied for 30s each
-
-Typical server thread pool: 100–500 threads
-→ Severe thread exhaustion with large user counts
-```
-
-**Mitigation**: Use **async / non-blocking** server architectures (e.g., `asyncio` with `aiohttp`/FastAPI, Node.js's event loop, Tornado, Nginx + async workers) where one OS thread can handle thousands of sleeping long-poll connections via I/O multiplexing.
-
-#### Timeout Handling Adds Complexity
-
-The client must correctly handle:
-- **Timeout response** → immediately re-subscribe (not treat as an error)
-- **Network error** → wait and retry with backoff (avoid retry storm)
-- **Data response** → process and re-subscribe
-
-This state machine is more complex than a simple `setInterval` poll.
-
-#### Latency Under Load
-
-When the server is heavily loaded, the internal check loop may introduce slight delays even when data is available. Under very high concurrency, the `sleep` polling inside the server adds latency.
-
-#### HTTP/1.1 Connection Limits
-
-Browsers limit the number of concurrent HTTP connections **per domain** (typically 6 in HTTP/1.1). If a long-poll connection is always open, it consumes one of those 6 slots — potentially starving other resource requests.
-
-**HTTP/2 multiplexing** largely resolves this since all requests share a single connection.
-
----
-
-### References & Demos
-
-- **javascript.info — Long Polling**: [https://javascript.info/long-polling](https://javascript.info/long-polling) — Excellent interactive tutorial with a live chat demo using long polling
-- **Simplechat (Replit demo)**: A minimal chat app demonstrating long polling in practice
-
----
-
-## Direct Comparison: Fixed Polling vs. Long Polling
-
-| Dimension | Fixed Polling | Long Polling |
-| :--- | :--- | :--- |
-| **Response timing** | After each fixed interval (e.g., every 5s) | Immediately when data is available |
-| **Latency** | Up to 1 full poll interval | Near-zero (event-driven) |
-| **Empty responses** | Majority (bandwidth waste) | Zero (only respond with data or timeout) |
-| **Server connection hold** | No (short requests) | Yes (for up to timeout duration) |
-| **Server thread consumption** | Low per request; high in aggregate | High per connection (with sync workers) |
-| **Client complexity** | Simple `setInterval` | Recursive async function + state handling |
-| **Works through HTTP proxies** | ✅ Yes | ✅ Yes |
-| **Scales to 1M+ users** | ❌ Kills server | ⚠️ Needs async server |
-| **Best for** | Low-frequency updates, prototypes | Near-real-time on standard HTTP |
-
----
-
-## When to Use Each
-
-| Scenario | Best Strategy |
-| :--- | :--- |
-| Status check that updates rarely (e.g., once/hour) | ✅ Fixed Polling (simplicity wins) |
-| Simple prototype or internal tool | ✅ Fixed Polling |
-| Chat / notifications needing near-real-time feel, HTTP-only | ✅ Long Polling |
-| Can't use WebSockets (corporate firewall/proxy restrictions) | ✅ Long Polling |
-| High-frequency updates (live prices, collaborative editing) | ✅ SSE or WebSockets (Topics 8/4) |
-| Server push to mobile when app is closed | ✅ Push Notifications ([Push notifications and modern push protocols](09_push_notifications_and_modern_push_protocols.md)) |
+| Situation | Choose |
+|---|---|
+| A job status the user is watching, a dashboard refreshed each minute | Polling |
+| Chat or notifications that should feel instant, with plain HTTP | Long polling, or better, [SSE](08_server_sent_events_sse.md) |
+| Frequent updates in both directions (games, shared editing) | WebSockets |
+| Reaching users whose tab is closed | [Web Push](09_push_notifications_and_modern_push_protocols.md) |
 
 ---
 
@@ -392,23 +229,16 @@ The last lines use Flask's **test client** to call the route without starting a 
     - In Vue, start the polling in `mounted` and **stop it in `beforeDestroy`**.
 
 ??? abstract "Recap card"
-    ```text
-    ┌──────────────────────────────────────────────────────────────────────┐
-    │                  POLLING STRATEGIES AT A GLANCE                      │
-    ├───────────────────────────┬──────────────────────────────────────────┤
-    │   FIXED POLLING           │   LONG POLLING                           │
-    ├───────────────────────────┼──────────────────────────────────────────┤
-    │ Client asks every N secs  │ Client asks; server waits for data        │
-    │ Server responds instantly │ Server responds when data is ready        │
-    │ Many empty responses      │ Zero empty responses                      │
-    │ Simple setInterval        │ Recursive async + timeout handling        │
-    │ Latency = poll interval   │ Latency ≈ 0 (event-driven)               │
-    │ Stateless server          │ Holds connections (needs async server)    │
-    │ Works everywhere          │ Works everywhere (standard HTTP)          │
-    └───────────────────────────┴──────────────────────────────────────────┘
-    ```
+    | Polling | Long polling |
+    |---|---|
+    | The client asks every N seconds | The client asks; the server waits for news |
+    | The server answers at once | The server answers when there's data or at the time limit |
+    | Many empty answers | Few empty answers |
+    | Delay up to N seconds | Almost no delay |
+    | Any server will do | Needs an async server for many users |
+    | `setInterval` + `fetch` | A loop that re-asks immediately |
 
-> **Next up:** A cleaner, more efficient solution for one-way server push → [Server-Sent Events](08_server_sent_events_sse.md).
+Next: a cleaner way for the server to push, in [Server-Sent Events](08_server_sent_events_sse.md).
 
 ## Check yourself
 

@@ -63,17 +63,10 @@ The answer lies in **property interception**.
 
 For the reactivity system to work, Vue needs to intercept exactly **two primitive operations** on every piece of reactive state:
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                   TWO CRITICAL OPERATIONS                   │
-│                                                             │
-│  1. READ / GET   →  When is this data being accessed?       │
-│                     (used to build the dependency graph)    │
-│                                                             │
-│  2. WRITE / SET  →  When is this data being mutated?        │
-│                     (used to trigger re-renders)            │
-└─────────────────────────────────────────────────────────────┘
-```
+| Operation | Question it answers | Used for |
+|---|---|---|
+| Read (get) | Who is using this value? | Building the list of dependents |
+| Write (set) | When has this value changed? | Telling those dependents to update |
 
 **Why detect reads (GET)?**
 
@@ -83,19 +76,16 @@ When a component renders, it reads reactive data. Vue watches *which* data is re
 
 When data is mutated, Vue uses the dependency map built during reads to know *who* needs to be notified. It triggers all the watchers and component re-renders that were registered as dependents during the GET phase.
 
-```
-Component renders
-      │
-      ▼ (reads data.count, data.username during render)
-Vue tracks: "Component A depends on → count, username"
-      │
-      ▼
-Later: data.count = 5  (a SET)
-      │
-Vue consults dependency map → "Who depends on count? → Component A"
-      │
-      ▼
-Schedules Component A for re-render → DOM updates
+```mermaid
+sequenceDiagram
+    participant C as Component A
+    participant V as Vue
+    C->>V: render reads count and username (get)
+    Note over V: records: A depends on count, username
+    Note over C,V: later
+    C->>V: this.count = 5 (set)
+    Note over V: who depends on count? A
+    V->>C: re-render A, update the DOM
 ```
 
 This is the **Dependency Tracking System** — the heart of Vue's reactivity.
@@ -216,23 +206,7 @@ console.log(data.count);      // → 20  (the underlying storage was updated)
 
 **What just happened?**
 
-```
-Code writes: newData.count = 20
-                    │
-                    ▼  (intercepted by Object.defineProperty setter)
-             set(newValue = 20)
-                    │
-                    ▼
-             data.count = 20   (stored in the actual backing object)
-
-Code reads:  newData.count
-                    │
-                    ▼  (intercepted by Object.defineProperty getter)
-             get()
-                    │
-                    ▼
-             return data.count  → 20
-```
+Writing `newData.count = 20` runs the setter, which stores 20 in `data.count`; reading `newData.count` runs the getter, which returns `data.count`. Every read and write now passes through code we control.
 
 At this point, reads and writes are intercepted — but we haven't *done anything useful* with that interception yet. That's Step 2.
 
@@ -312,12 +286,12 @@ function trigger() {
 
 Object.defineProperty(newData, 'count', {
   get() {
-    track();              // 👈 Fire when READ
+    track();              // runs on every read
     return data.count;
   },
   set(newValue) {
     data.count = newValue;
-    trigger();            // 👈 Fire when WRITTEN
+    trigger();            // runs on every write
   },
 });
 
@@ -476,29 +450,23 @@ state.username = 'kumar';
 // → trigger() fires for 'username'
 // → BUT watchEffect only read 'count', not 'username'
 // → So watchEffect is NOT in username's dependency set
-// → Nothing re-renders!  ✅ Efficient
+// → Nothing re-renders: that is the efficiency
 ```
 
 **Complete execution trace**:
-```
-watchEffect(fn) called
-  → activeEffect = fn
-  → fn() executes
-      → reads state.count   → track('count') → deps['count'] = { fn }
-      → prints "[RENDER] Count is now: 0"
-  → activeEffect = null
-
-state.count = 1
-  → setter runs → value = 1 → trigger('count')
-  → trigger looks up deps['count'] = { fn }
-  → fn() executes again
-      → reads state.count   → track('count') → deps['count'] = { fn } (already there)
-      → prints "[RENDER] Count is now: 1"
-
-state.username = 'kumar'
-  → setter runs → trigger('username')
-  → deps['username'] = {} (empty Set — nobody read it)
-  → nothing happens ✅
+```mermaid
+sequenceDiagram
+    participant W as watchEffect(fn)
+    participant S as state
+    participant D as dependencyMap
+    W->>S: fn() reads state.count
+    S->>D: track("count"): count → {fn}
+    Note over W,D: state.count = 1
+    S->>D: trigger("count")
+    D->>W: run fn again, prints "Count is now: 1"
+    Note over W,D: state.username = "kumar"
+    S->>D: trigger("username")
+    Note over D: nobody read username, so nothing runs
 ```
 
 ---
@@ -509,19 +477,19 @@ Vue 3 (released 2020) switched from `Object.defineProperty()` to JavaScript `Pro
 
 | Issue | `Object.defineProperty()` (Vue 2) | `Proxy` (Vue 3) |
 |---|---|---|
-| **Adding new properties** | ❌ Cannot detect (must use `Vue.set()`) | ✅ Automatically detected |
-| **Deleting properties** | ❌ Cannot detect | ✅ Automatically detected |
-| **Array mutations** | ❌ Can't intercept index assignment (`arr[0] = 1`) — Vue 2 patches array methods (`push`, `pop`, etc.) | ✅ All mutations detected |
-| **Nested objects** | ❌ Must recursively walk entire object tree at init | ✅ Lazy — only reactifies on access |
-| **Performance (large objects)** | ⚠️ Slow init (must pre-walk all properties) | ✅ Faster init (lazy proxy) |
-| **Browser support** | IE9+ (very wide) | IE11+ only (modern browsers) |
+| **Adding new properties** | Cannot detect (must use `Vue.set()`) | Automatically detected |
+| **Deleting properties** | Cannot detect | Automatically detected |
+| **Array mutations** | Can't intercept index assignment (`arr[0] = 1`) — Vue 2 patches array methods (`push`, `pop`, etc.) | All mutations detected |
+| **Nested objects** | Must recursively walk entire object tree at init | Lazy — only reactifies on access |
+| **Performance (large objects)** | Slow start (walks every property first) | Faster start (lazy proxy) |
+| **Browser support** | IE9 and later | Modern browsers only (no Internet Explorer) |
 
 **Vue 2 workaround for new properties** (because `Object.defineProperty` can't detect new property additions):
 ```javascript
-// ❌ NOT reactive in Vue 2
+// Wrong: NOT reactive in Vue 2
 this.user.newProp = 'value';
 
-// ✅ Must use Vue.set() to make it reactive
+// Right: Must use Vue.set() to make it reactive
 this.$set(this.user, 'newProp', 'value');
 // or
 Vue.set(this.user, 'newProp', 'value');
@@ -530,11 +498,11 @@ Vue.set(this.user, 'newProp', 'value');
 The same limitation applies to arrays. Vue 2 cannot see an assignment by index or a change to `length`:
 
 ```javascript
-// ❌ NOT reactive in Vue 2
+// Wrong: NOT reactive in Vue 2
 this.items[0] = 'new';
 this.items.length = 0;
 
-// ✅ Reactive alternatives
+// Right: Reactive alternatives
 this.$set(this.items, 0, 'new');   // or: this.items.splice(0, 1, 'new')
 this.items.splice(0);              // empties the array
 ```
@@ -560,10 +528,10 @@ this.items.splice(0);              // empties the array
   <div id="app">
     <p>user: <code>{{ user }}</code></p>
     <p>items: <code>{{ items }}</code></p>
-    <button @click="addPropWrong">user.city = 'Chennai' ❌</button>
-    <button @click="addPropRight">$set(user, 'city', 'Chennai') ✅</button><br>
-    <button @click="setIndexWrong">items[0] = 'X' ❌</button>
-    <button @click="setIndexRight">$set(items, 0, 'X') ✅</button><br>
+    <button @click="addPropWrong">user.city = 'Chennai' (not reactive)</button>
+    <button @click="addPropRight">$set(user, 'city', 'Chennai') (reactive)</button><br>
+    <button @click="setIndexWrong">items[0] = 'X' (not reactive)</button>
+    <button @click="setIndexRight">$set(items, 0, 'X') (reactive)</button><br>
     <button @click="$forceUpdate()">Force re-render (reveals the hidden changes)</button>
   </div>
   <script>
@@ -582,13 +550,13 @@ this.items.splice(0);              // empties the array
 </html>
 ```
 
-The ❌ buttons do change the data, but Vue isn't told about it, so the page stays the same until something else triggers a re-render.
+The "not reactive" buttons do change the data, but Vue isn't told about it, so the page stays the same until something else triggers a re-render.
 
 ??? vue3 "Vue 3 equivalent: Proxy-based reactivity"
     In Vue 3 the caveats above disappear. New properties, deletions and index assignments are all detected, and `Vue.set` / `this.$set` were removed.
 
     ```javascript
-    // ✅ Reactive automatically in Vue 3
+    // reactive automatically in Vue 3
     const state = reactive({ user: {} });
     state.user.newProp = 'value';   // Proxy intercepts this — reactive!
     ```
@@ -661,10 +629,10 @@ flowchart TD
 
 ### Reactivity in Two Lines of Philosophy
 
-```
-GET  →  track()   →  "Who is reading this? Record them as a dependent."
-SET  →  trigger() →  "This changed. Notify all recorded dependents."
-```
+| | Calls | Meaning |
+|---|---|---|
+| Get | `track()` | "Who is reading this? Remember them." |
+| Set | `trigger()` | "This changed. Tell everyone who read it." |
 
 Everything else in Vue's reactivity system — computed properties, watchers, component re-renders — is built on top of these two primitive operations.
 

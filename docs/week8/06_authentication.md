@@ -86,12 +86,12 @@ Authentication in a decoupled Vue + Flask app requires careful design because th
 
 | Aspect | JWT in localStorage | HttpOnly Session Cookie |
 |---|---|---|
-| **XSS Vulnerability** | ⚠️ JS can read localStorage → token theft if XSS | ✅ HttpOnly = JS cannot read cookie |
-| **CSRF Vulnerability** | ✅ Not sent automatically → no CSRF risk | ⚠️ Auto-sent → needs CSRF token protection |
-| **Cross-origin (CORS)** | ✅ Works easily with Authorization header | ⚠️ Requires `credentials: 'include'` + CORS config |
-| **Stateless** | ✅ Flask doesn't need to store anything | ❌ Flask needs session storage (DB or Redis) |
-| **Token expiry / revocation** | ⚠️ Hard to revoke early (need a blocklist) | ✅ Easy (delete server-side session) |
-| **Mobile app support** | ✅ Easy | ⚠️ Cookie handling varies |
+| **XSS Vulnerability** | JS can read localStorage → token theft if XSS | HttpOnly = JS cannot read cookie |
+| **CSRF Vulnerability** | Not sent automatically → no CSRF risk | Auto-sent → needs CSRF token protection |
+| **Cross-origin (CORS)** | Works easily with Authorization header | Requires `credentials: 'include'` + CORS config |
+| **Stateless** | Flask doesn't need to store anything | Flask needs session storage (DB or Redis) |
+| **Token expiry / revocation** | Hard to revoke early (need a blocklist) | Easy (delete server-side session) |
+| **Mobile app support** | Easy | Cookie handling varies |
 
 > **Recommendation**: For a Vue + Flask SPA, **JWT with short expiry + refresh tokens** is the most common and practical approach. Use HttpOnly cookies to store the refresh token for extra security.
 

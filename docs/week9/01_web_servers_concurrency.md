@@ -81,10 +81,10 @@ app.run(threaded=True)   # Flask default
 
 | Mode | Behaviour | Blocked by slow request? |
 |---|---|---|
-| `threaded=False` | Sequential, one at a time | ✅ Yes — all clients wait |
-| `threaded=True` *(default)* | New thread per request | ❌ No — threads are isolated |
+| `threaded=False` | Sequential, one at a time | Yes — all clients wait |
+| `threaded=True` *(default)* | New thread per request | No — threads are isolated |
 
-> ⚠️ **Flask's built-in server is NOT production-ready.** In production, use a proper **WSGI server** like:
+> **Flask's built-in server is NOT production-ready.** In production, use a proper **WSGI server** like:
 > - **Gunicorn** — pre-fork worker model (multiple processes)
 > - **uWSGI** — highly configurable, supports multiple concurrency modes
 > - **Waitress** — pure Python, good for Windows
@@ -99,12 +99,11 @@ app.run(threaded=True)   # Flask default
 
 The most common simple concurrency approach: **spin up one OS thread per incoming request**.
 
-```
-Incoming Requests        Threads              Responses
-─────────────────        ───────              ─────────
-Client A ──────────────► Thread 1 ──────────► Response A
-Client B ──────────────► Thread 2 ──────────► Response B
-Client C ──────────────► Thread 3 ──────────► Response C
+```mermaid
+flowchart LR
+    A["Client A"] --> T1["Thread 1"] --> RA["Response A"]
+    B["Client B"] --> T2["Thread 2"] --> RB["Response B"]
+    C["Client C"] --> T3["Thread 3"] --> RC["Response C"]
 ```
 
 Each thread independently owns its entire request lifecycle — from parsing the HTTP bytes to sending the response. Threads share the process's memory space but have their own **call stack**.
@@ -178,13 +177,20 @@ When a client's request triggers a long synchronous operation on the server:
 
 ### Single-Threaded Blocking Server
 
-```
-Timeline:
-─────────────────────────────────────────────────────────────
-Client A: ══════════════ Long Task (30s) ═══════════════╗
-Client B:                                               ║  [queued for 30s] ──► Response B
-Client C:                                               ║                       [queued for 60s] ──► Response C
-─────────────────────────────────────────────────────────────
+```mermaid
+%%{init: {"themeVariables": {"titleColor": "#8a8a8a", "sectionBkgColor": "transparent", "altSectionBkgColor": "transparent", "sectionBkgColor2": "transparent", "gridColor": "#8a8a8a55"}}}%%
+gantt
+    title One thread, one 30-second task at a time
+    dateFormat HH:mm:ss
+    axisFormat %S s
+    section Client A
+    Long task                 :t1, 00:00:00, 30s
+    section Client B
+    Waiting                   :crit, t2, 00:00:00, 30s
+    Served                    :t3, 00:00:30, 1s
+    section Client C
+    Waiting                   :crit, t4, 00:00:00, 31s
+    Served                    :t5, 00:00:31, 1s
 ```
 
 - Client B and C **cannot even start** until Client A's task finishes.
@@ -193,13 +199,18 @@ Client C:                                               ║                     
 
 ### Threaded Server — Thread Isolation
 
-```
-Timeline:
-─────────────────────────────────────────────────────────────
-Client A → Thread 1: ══════════════ Long Task (30s) ═══════════════╗
-Client B → Thread 2: ══ Short Task ══╗                              ║  ← Response B (immediately)
-Client C → Thread 3: ══ Short Task ══╗                              ║  ← Response C (immediately)
-─────────────────────────────────────────────────────────────
+```mermaid
+%%{init: {"themeVariables": {"titleColor": "#8a8a8a", "sectionBkgColor": "transparent", "altSectionBkgColor": "transparent", "sectionBkgColor2": "transparent", "gridColor": "#8a8a8a55"}}}%%
+gantt
+    title One thread per request
+    dateFormat HH:mm:ss
+    axisFormat %S s
+    section Thread 1 (Client A)
+    Long task                 :t6, 00:00:00, 30s
+    section Thread 2 (Client B)
+    Short task                :t7, 00:00:00, 1s
+    section Thread 3 (Client C)
+    Short task                :t8, 00:00:00, 1s
 ```
 
 - Threading **isolates the block** — Client B and C are unaffected by Client A's long task.
@@ -217,9 +228,9 @@ A social photo-sharing platform. When a user uploads a photo, the server must:
 | Stage | Task | Speed |
 |---|---|---|
 | **Stage 1** | Detect faces in uploaded photo | ⚡ Fast (~ms) |
-| **Stage 2** | Run deep learning face recognition model | 🐢 Slow (~seconds to minutes) |
-| **Stage 3** | Search recognized faces against user database | 🐢 Slow (DB query, large dataset) |
-| **Stage 4** | Send push/email notifications to tagged users | 🐌 Variable (external service calls) |
+| **Stage 2** | Run deep learning face recognition model | Slow (~seconds to minutes) |
+| **Stage 3** | Search recognized faces against user database | Slow (DB query, large dataset) |
+| **Stage 4** | Send push/email notifications to tagged users | Variable (external service calls) |
 
 The full pipeline could take **minutes** per photo.
 
@@ -250,20 +261,12 @@ sequenceDiagram
 
 ### Failure Mode 2: Naive Threaded Server
 
-```
-100 users upload simultaneously
-       │
-       ▼
-100 threads spawned — each running full 4-stage pipeline
-       │
-100 × [Face Recognition Model] running concurrently
-       │
-       ▼
-Server RAM: [████████████████████████ EXHAUSTED]
-OS starts swapping to disk → severe slowdown
-       │
-       ▼
-Server crashes or becomes completely unresponsive
+```mermaid
+flowchart TD
+    A["100 users upload at once"] --> B["100 threads, each running the whole 4-stage pipeline"]
+    B --> C["100 copies of the face-recognition model in memory"]
+    C --> D["RAM runs out; the OS swaps to disk; everything slows"]
+    D --> E["The server crashes or stops responding"]
 ```
 
 **Problems:**
@@ -279,17 +282,27 @@ Server crashes or becomes completely unresponsive
 
 The core architectural mistake is that the **HTTP request-response cycle is used to control the lifetime of a background computation**.
 
-```
-❌ Wrong:  [HTTP Connection] ──drives──► [Heavy Computation]
-           ↑ if connection drops, computation is lost
-           ↑ user must wait for compute to finish
-           ↑ thread tied up for the full duration
+=== "Wrong: the request does the work"
 
-✅ Right:  [HTTP Connection] ──enqueues──► [Task Queue] ──executes──► [Worker Process]
-           ↑ connection closes immediately after enqueue (~ms)
-           ↑ user gets instant confirmation
-           ↑ worker runs independently, can retry on failure
-```
+    ```mermaid
+    flowchart LR
+        H["HTTP request"] -->|"runs"| W["Heavy computation"]
+    ```
+
+    - If the connection drops, the work is lost.
+    - The user waits until it finishes.
+    - A server thread is tied up the whole time.
+
+=== "Right: the request queues the work"
+
+    ```mermaid
+    flowchart LR
+        H["HTTP request"] -->|"enqueues"| Q[("Task queue")] -->|"runs on"| W["Worker process"]
+    ```
+
+    - The request returns within milliseconds.
+    - The user gets an immediate confirmation.
+    - The worker runs independently and can retry on failure.
 
 **The solution is architectural decoupling:**
 - The web server's job is to **enqueue the task** (fast, ~milliseconds) and immediately return `202 Accepted`.

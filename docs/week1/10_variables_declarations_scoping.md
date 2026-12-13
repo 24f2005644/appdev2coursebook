@@ -139,32 +139,20 @@ JavaScript features four distinct scoping levels:
 3. **Function Scope**
 4. **Block Scope**
 
+```mermaid
+flowchart TB
+    subgraph g ["Global scope: let appName = 'MyApp'"]
+        subgraph m ["Module scope (one file): const apiKey = 'secret_123'"]
+            subgraph f ["Function scope: function processUser(id) { var localCount = 1 }"]
+                subgraph b ["Block scope: if (id > 0) { let status; const token }"]
+                    gone["status and token disappear at the closing }"]
+                end
+            end
+        end
+    end
 ```
-┌──────────────────────────────────────────────────────────┐
-│ GLOBAL SCOPE (window / globalThis)                       │
-│  let appName = "MyApp";                                  │
-│                                                          │
-│  ┌────────────────────────────────────────────────────┐  │
-│  │ MODULE SCOPE (ES Module / File)                    │  │
-│  │  const apiKey = "secret_123";                      │  │
-│  │                                                    │  │
-│  │  ┌──────────────────────────────────────────────┐  │  │
-│  │  │ FUNCTION SCOPE                               │  │  │
-│  │  │  function processUser(id) {                  │  │  │
-│  │  │   var localCount = 1;                        │  │  │
-│  │  │                                              │  │  │
-│  │  │   ┌──────────────────────────────────────┐   │  │  │
-│  │  │   │ BLOCK SCOPE                          │   │  │  │
-│  │  │   │  if (id > 0) {                       │   │  │  │
-│  │  │   │    let status = "active";            │   │  │  │
-│  │  │   │    const token = 999;                │   │  │  │
-│  │  │   │  } // status & token destroyed here  │   │  │  │
-│  │  │   └──────────────────────────────────────┘   │  │  │
-│  │  │  }                                           │  │  │
-│  │  └──────────────────────────────────────────────┘  │  │
-│  └────────────────────────────────────────────────────┘  │
-└──────────────────────────────────────────────────────────┘
-```
+
+Each inner scope can see the variables of the scopes around it, but not the other way round.
 
 ---
 
@@ -513,25 +501,12 @@ Today, **ES Modules have made IIFEs obsolete for namespace isolation**:
 ### Best Practices Checklist
 
 ??? abstract "Recap card"
-    ```text
-                          ┌──────────────────────────────┐
-                          │    DECLARING A VARIABLE      │
-                          └──────────────┬───────────────┘
-                                         │
-                      ┌──────────────────┴──────────────────┐
-                      ▼                                     ▼
-            Will the variable's                    Do you think you
-            BINDING be reassigned?                 need `var`?
-                      │                                     │
-             ┌────────┴────────┐                            ▼
-             ▼                 ▼                       NO! NEVER!
-            YES                NO                  `var` is obsolete
-             │                 │                   and dangerous.
-             ▼                 ▼
-         Use `let`         Use `const`
-         (e.g., loop       (DEFAULT choice
-          counters,         for objects, arrays,
-          accumulators)     functions, primitives)
+    ```mermaid
+    flowchart TD
+        A["Declaring a variable"] --> B{"Will it be reassigned?"}
+        B -->|"yes: loop counters, running totals"| L["let"]
+        B -->|"no: the default for objects, arrays, functions, values"| C["const"]
+        A -.->|"never in new code"| V["var: function-scoped and hoisted"]
     ```
 
 ### Key Takeaways:

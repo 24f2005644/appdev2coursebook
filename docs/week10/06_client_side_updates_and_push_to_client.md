@@ -14,160 +14,83 @@
 
 ---
 
-## Shifting the Target: From Server-to-Server to Server-to-Client
+## From server-to-server to server-to-browser
 
-All previous topics dealt with **server-to-server** communication:
+Webhooks work because both ends are **servers**: always on, with public addresses, ready to accept requests. A browser is different:
 
-```
-[Your Server] ◄──── POST (webhook) ──── [GitHub / Twilio / Stripe]
-```
+- It sits behind home routers and firewalls, with **no public address** anyone can connect to.
+- It **doesn't accept incoming connections** at all; it only makes them.
+- It comes and goes: tabs close, laptops sleep, phones change networks.
 
-Both sides are servers — always online, with static public IPs, capable of exposing HTTPS endpoints.
+So "just send the browser a request" isn't possible. Yet many apps need exactly that:
 
-But now the question changes:
+| Situation | What the server has to tell the browser |
+|---|---|
+| A background job finishes | "Your report is ready", replacing the spinner |
+| Food delivery tracking | "Your order is out for delivery" |
+| Chat | A new message from someone else |
+| Live scores or prices | The number just changed |
+| CI dashboard | The build turned green |
+| Shared documents | A teammate's edit |
+| Reminders | "Quiz closes in 1 hour", even with the tab closed |
 
-> **How does your server push real-time updates to a browser or mobile app?**
+## Why HTTP makes this hard
 
-```
-[Your Server] ──── ??? ────► [User's Browser / Mobile App]
-```
+HTTP was designed for fetching documents, and **the client starts every exchange**. The server can only answer a request; it can never begin one.
 
-This is fundamentally harder. Browsers and mobile clients are:
-- Behind NATs and firewalls (no public IP)
-- Ephemeral (tabs open and close)
-- Constrained by what protocols they can speak (mostly HTTP)
-- Not servers — they **cannot** receive inbound connections the way a webhook receiver can
-
----
-
-## Real-World Scenarios That Require Server-to-Client Push
-
-Understanding *why* this matters concretely:
-
-| Scenario | What Needs Pushing |
-| :--- | :--- |
-| **Live order tracking** (e.g., Zomato, Swiggy) | "Your order is out for delivery" → update status bar in browser without page refresh |
-| **Collaborative documents** (e.g., Google Docs) | Teammate edits paragraph → your view updates in real-time |
-| **Live sports scores** | Score changes on the server → all viewers' dashboards update instantly |
-| **Chat applications** | A message arrives on the server → pushed to recipient's browser immediately |
-| **CI/CD build status** | GitHub Actions run completes → dashboard in browser turns green |
-| **Stock / crypto tickers** | Price changes on exchange → displayed in real-time on the trading UI |
-| **Push notifications** | App is in background / closed → user's device still gets notified |
-
-In all cases, the server has new information and the client needs it **immediately** — without the user refreshing the page.
-
----
-
-## The Fundamental Challenge: HTTP Is Pull-Based by Design
-
-### How HTTP Was Designed to Work
-
-HTTP (HyperText Transfer Protocol) was originally designed for **document retrieval**:
-
-```
-Client sends request ──────► Server processes ──────► Server sends response
-         ↑                                                      │
-         └──────────── Client initiates everything ─────────────┘
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant S as Flask server
+    participant W as Celery worker
+    B->>S: GET /reports/new
+    S-->>B: 202 Accepted (job 42 started)
+    Note over B: shows a spinner
+    W->>S: job 42 finished
+    Note over S: has news, but no request to answer
 ```
 
-The HTTP model is:
-1. **Stateless**: Each request-response cycle is independent. The server holds no memory of the client between requests.
-2. **Client-initiated**: The server has **no channel** to reach out to the client. It can only respond to requests the client makes.
-3. **Short-lived connections** (HTTP/1.0): Connection opens for one request, then closes immediately.
-4. **Request-Response only**: The server cannot send data unless the client first asks for it.
+Keeping the TCP connection open (`keep-alive`, standard since HTTP/1.1) doesn't change this: the browser still has to send each request. And `fetch()` in JavaScript avoids reloading the page but is still the browser asking, not the server telling. (HTTP/2 added a "server push" feature, but it could only send files such as CSS along with a page the browser had requested, and browsers have since removed it.)
 
-### Why This Is a Problem for Push
+So pushing to the browser means getting around HTTP's pull model in one of two ways.
 
-Consider this: a user opens your dashboard at `https://yourapp.com/dashboard`. Their browser:
-1. Makes an HTTP `GET` request.
-2. Receives the HTML/CSS/JS.
-3. **Closes the connection.**
+## Way 1: keep a connection open
 
-Now an event occurs on your server (e.g., new data arrives). The server wants to tell the browser.
+The browser opens a connection and leaves it open, and the server writes to it whenever it has news. That's how **long polling**, **Server-Sent Events** and **WebSockets** work. It only works while the page is open.
 
-**But it can't.** The connection is gone. The server has no open channel to the client, no IP to call, no way to initiate contact.
-
-```
-Server has new data ──── wants to push ──► Client Browser
-                    ✗ NO OPEN CHANNEL ✗
-                    Connection was closed after initial page load
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant S as Server
+    B->>S: open a connection
+    Note over B,S: the connection stays open
+    S-->>B: update
+    S-->>B: update
+    S-->>B: update
+    Note over B: tab closed, so the connection ends
 ```
 
-This is the core tension: **HTTP's stateless, client-pull architecture is fundamentally mismatched with server-push requirements**.
+## Way 2: use a push service
 
----
+The browser or phone's operating system already keeps **one** connection open to a push service run by Google, Apple or Mozilla. Your server sends a message to that service, and the service delivers it to the device, even when your page or app is **closed**. That's **Web Push** and mobile notifications.
 
-## The HTTP Specification Constraint Explained
-
-HTTP/1.1 introduced **persistent connections** (`Connection: keep-alive`) that keep the TCP socket open across multiple request-response pairs — but crucially, **the server still cannot initiate a new message** on that connection. It can only respond.
-
-```
-HTTP/1.1 Persistent Connection (keep-alive):
-                                                   ← Only server responses
-Client ──── GET /page ──────────────────────────► Server
-Client ◄─── 200 OK + HTML ────────────────────── Server
-Client ──── GET /style.css ─────────────────────► Server    ← Client must still initiate
-Client ◄─── 200 OK + CSS ─────────────────────── Server
-Client ──── GET /app.js ────────────────────────► Server
-Client ◄─── 200 OK + JS ──────────────────────── Server
-                    [connection stays open but server still cannot push]
+```mermaid
+flowchart LR
+    S["Your server"] -->|"send message"| P["Push service<br>(Google, Apple, Mozilla)"]
+    P -->|"connection the device keeps open"| D["Browser or phone"]
 ```
 
-AJAX (Asynchronous JavaScript and XML) made it possible to send HTTP requests from JavaScript **without a page refresh** — but it's still the **client pulling**:
+## The options this week
 
-```javascript
-// AJAX still requires the client to initiate the request
-fetch('/api/updates')
-    .then(res => res.json())
-    .then(data => updateUI(data));   // Client asks → Server responds
-```
+| Technique | How it works | Delay | Server cost | Works with the tab closed |
+|---|---|---|---|---|
+| [Polling](07_client_update_strategies_polling_and_long_polling.md) | Ask again every few seconds | Up to one interval | Many mostly-empty requests | No |
+| [Long polling](07_client_update_strategies_polling_and_long_polling.md) | Ask, and the server waits until there's news | Small | One waiting request per client | No |
+| [Server-Sent Events](08_server_sent_events_sse.md) | One open HTTP response the server keeps writing to | Small | One open connection per client | No |
+| WebSockets | One open two-way connection | Small | One open connection per client | No |
+| [Web Push](09_push_notifications_and_modern_push_protocols.md) | Through the platform's push service | Usually seconds | Low | **Yes** |
 
-AJAX is fundamentally **pull** — it just happens asynchronously in the background. The server still cannot spontaneously send data to the browser.
-
----
-
-## The Pull vs. Push Paradigm
-
-This leads to one of the most important architectural distinctions in web development:
-
-| Aspect | PULL (HTTP Default) | PUSH (What We Need) |
-| :--- | :--- | :--- |
-| **Who initiates** | Client asks the server | Server sends to client |
-| **When data arrives** | Only when client requests it | The moment it's ready |
-| **Latency** | Delayed by request frequency | Real-time |
-| **Wasted bandwidth** | High (many empty responses) | Zero (only sent when there's data) |
-| **Connection model** | Stateless, ephemeral | Persistent or managed |
-| **HTTP compliance** | Fully standard | Requires workarounds or extensions |
-
-The entire challenge of client-side push is about **bridging the gap** between HTTP's pull model and the real-time push model applications require.
-
----
-
-## The Persistent / Managed Connection Requirement
-
-For the server to push data to a client, one of the following must be true:
-
-### Option A: Keep a Persistent Connection Open
-The client opens a connection and keeps it alive indefinitely. The server can then write data to this connection at any time.
-
-```
-Client opens connection ──────────────────────────────────────────► Server
-                         [connection stays open — server writes whenever needed]
-Server pushes update ─────────────────────────────────────────────► Client
-Server pushes update ─────────────────────────────────────────────► Client
-Server pushes update ─────────────────────────────────────────────► Client
-...
-Client closes tab → connection closes
-```
-
-This is how **WebSockets** and **Server-Sent Events** work (covered in Topics 7 and 8).
-
-### Option B: Managed External Push Infrastructure
-A third-party push service (e.g., Firebase Cloud Messaging, Apple Push Notification service) maintains a **persistent background connection** to the client's device at the OS level — even when the app is closed. Your server sends to the push service; the push service delivers to the device.
-
-This is how **mobile push notifications** work (covered in [Push notifications and modern push protocols](09_push_notifications_and_modern_push_protocols.md)).
-
----
+For the opening problem, a report finishing while the student watches, polling every few seconds or an SSE stream both work well. To reach the student after they've closed the tab, you need Web Push. Each option trades simplicity against delay against how much work the server does.
 
 ## Summary
 
@@ -177,36 +100,7 @@ This is how **mobile push notifications** work (covered in [Push notifications a
     - Options: poll, long-poll, Server-Sent Events, WebSockets, and Web Push (even when the tab is closed). The next pages cover each.
     - Every option trades simplicity against delay against server cost.
 
-### Why This Is Non-Trivial
-
-??? abstract "Recap card"
-    ```text
-    ┌──────────────────────────────────────────────────────────────────────┐
-    │               THE CLIENT-SIDE PUSH CHALLENGE SUMMARY                 │
-    ├──────────────────────────────────────────────────────────────────────┤
-    │                                                                      │
-    │  HTTP Design:   Stateless · Client-initiated · Request-Response      │
-    │                                                                      │
-    │  The Gap:       Server has new data but no open channel to client    │
-    │                                                                      │
-    │  Options to bridge the gap:                                          │
-    │  ┌────────────────────────────────────────────────────────────────┐ │
-    │  │  1. Polling         — Client repeatedly asks on a schedule     │ │
-    │  │  2. Long Polling    — Client asks; server holds response open  │ │
-    │  │  3. Server-Sent Events — Persistent one-way HTTP stream        │ │
-    │  │  4. WebSockets      — Full-duplex persistent TCP connection    │ │
-    │  │  5. Push APIs / FCM — OS-level background push infrastructure  │ │
-    │  └────────────────────────────────────────────────────────────────┘ │
-    │                                                                      │
-    │  Each approach trades off:                                           │
-    │    • Latency  ↔  Server resource consumption                        │
-    │    • Simplicity  ↔  Real-time fidelity                              │
-    │    • Standard HTTP compliance  ↔  Persistent connection overhead     │
-    │                                                                      │
-    └──────────────────────────────────────────────────────────────────────┘
-    ```
-
-> **Next up:** The two simplest approaches to bridge this gap — **polling** and **long polling** → [Polling and long polling](07_client_update_strategies_polling_and_long_polling.md).
+Next: the two simplest options, in [Polling and long polling](07_client_update_strategies_polling_and_long_polling.md).
 
 ## Check yourself
 
@@ -217,3 +111,9 @@ Try to answer before opening each answer.
 
     ??? success "Show answer"
         Browsers don't run servers or accept incoming connections, and they sit behind NAT and firewalls with no public address. The browser has to open the connection, or a push service has to deliver the message.
+
+!!! quiz "Question 2"
+    A student starts an export, closes the laptop, and opens it an hour later. Which technique could have told them the export was ready while the laptop was closed? Which ones couldn't?
+
+    ??? success "Show answer"
+        None could reach a sleeping laptop at that moment, but Web Push is the only one that would deliver the notification later without the page being open: the push service holds it and delivers it when the device comes back online. Polling, long polling, SSE and WebSockets all need the page to be open; when the student reopens it, the page can simply fetch the current status.

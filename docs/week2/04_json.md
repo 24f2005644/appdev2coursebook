@@ -61,7 +61,7 @@ JSON supports exactly **6 value types** (no more, no less):
 | **Array** | `[1, "two", true]` | Ordered list of any JSON values |
 | **Object** | `{"key": "value"}` | Unordered key-value pairs |
 
-> ⚠️ **Not in JSON**: `undefined`, functions, `Date`, `Symbol`, `Infinity`, `NaN`, `BigInt` — these JavaScript types have no JSON representation.
+> **Not in JSON**: `undefined`, functions, `Date`, `Symbol`, `Infinity`, `NaN`, `BigInt` — these JavaScript types have no JSON representation.
 
 ---
 
@@ -71,31 +71,31 @@ These rules are strict — violating any of them makes the JSON **invalid** and 
 
 #### ① Keys Must Be Strings in Double Quotes
 ```json
-// ✅ Valid
+// Right: Valid
 { "name": "Alice" }
 
-// ❌ Invalid — unquoted key
+// Wrong: Invalid — unquoted key
 { name: "Alice" }
 
-// ❌ Invalid — single quotes
+// Wrong: Invalid — single quotes
 { 'name': 'Alice' }
 ```
 
 #### ② Strings Must Use Double Quotes
 ```json
-"hello"   // ✅ valid
-'hello'   // ❌ invalid
+"hello"   // Right: valid
+'hello'   // Wrong: invalid
 ```
 
 #### ③ No Trailing Commas
 ```json
-// ✅ Valid
+// Right: Valid
 {
   "a": 1,
   "b": 2
 }
 
-// ❌ Invalid — trailing comma after last item
+// Wrong: Invalid — trailing comma after last item
 {
   "a": 1,
   "b": 2,
@@ -104,7 +104,7 @@ These rules are strict — violating any of them makes the JSON **invalid** and 
 
 #### ④ No Comments
 ```json
-// ❌ Invalid — JSON has NO comment syntax whatsoever
+// Wrong: Invalid — JSON has NO comment syntax whatsoever
 {
   // This is the user's name
   "name": "Alice"
@@ -115,13 +115,13 @@ These rules are strict — violating any of them makes the JSON **invalid** and 
 
 #### ⑤ No `undefined`, No Functions, No Special Values
 ```json
-// ❌ Invalid — undefined is not a JSON type
+// Wrong: Invalid — undefined is not a JSON type
 { "value": undefined }
 
-// ❌ Invalid — functions are not data
+// Wrong: Invalid — functions are not data
 { "fn": function() {} }
 
-// ❌ Invalid — Infinity and NaN are not JSON numbers
+// Wrong: Invalid — Infinity and NaN are not JSON numbers
 { "x": Infinity, "y": NaN }
 ```
 
@@ -153,12 +153,12 @@ All keys are double-quoted strings. Values use only the 6 allowed types. No trai
 |---------|------|-------------------|
 | Key quotes | **Required** (double only) | Optional |
 | String quotes | Double quotes only | Single or double |
-| Trailing commas | ❌ Not allowed | ✅ Allowed |
-| Comments | ❌ Not allowed | ✅ Allowed |
-| Functions as values | ❌ Not allowed | ✅ Allowed |
-| `undefined` | ❌ Not allowed | ✅ Allowed |
-| `Date`, `RegExp` | ❌ Not allowed | ✅ Allowed |
-| Valid in JS? | ✅ (valid JS expression) | ✅ |
+| Trailing commas | Not allowed | Allowed |
+| Comments | Not allowed | Allowed |
+| Functions as values | Not allowed | Allowed |
+| `undefined` | Not allowed | Allowed |
+| `Date`, `RegExp` | Not allowed | Allowed |
+| Valid in JS? | (valid JS expression) | Yes |
 
 > A valid JSON string is always valid JavaScript, but a JavaScript object literal is often **not** valid JSON.
 
@@ -262,7 +262,7 @@ JSON.stringify(data);
 // Infinity and NaN become null
 ```
 
-> ⚠️ This "loss" is silent — no error is thrown. Always be aware of what types you're serializing.
+> This "loss" is silent — no error is thrown. Always be aware of what types you're serializing.
 
 ---
 
@@ -273,7 +273,7 @@ const a = {};
 const b = { ref: a };
 a.ref = b;  // a → b → a → b → ... (circular!)
 
-JSON.stringify(a);  // ❌ TypeError: Converting circular structure to JSON
+JSON.stringify(a);  // Wrong: TypeError: Converting circular structure to JSON
 ```
 
 If you need to stringify objects with circular references, use a library like `flatted` or write a custom replacer.
@@ -311,7 +311,7 @@ const user = JSON.parse(json, (key, value) => {
   return value;
 });
 
-console.log(user.birthdate instanceof Date);  // true ✅
+console.log(user.birthdate instanceof Date);  // true
 console.log(user.birthdate.getFullYear());    // 1995
 ```
 
@@ -333,8 +333,8 @@ function safeParse(str) {
   }
 }
 
-safeParse('{"name":"Alice"}');    // { name: "Alice" } ✅
-safeParse("not valid json");      // null, logs error ✅
+safeParse('{"name":"Alice"}');    // { name: "Alice" }
+safeParse("not valid json");      // null, logs error
 safeParse('{name: "Alice"}');     // null — unquoted key is invalid JSON
 safeParse("{'name': 'Alice'}");   // null — single quotes are invalid JSON
 ```
@@ -404,7 +404,7 @@ const original = { a: 1, b: { c: 2 } };
 const clone = JSON.parse(JSON.stringify(original));
 
 clone.b.c = 99;
-console.log(original.b.c);  // 2 — original unchanged ✅
+console.log(original.b.c);  // 2 — original unchanged
 ```
 
 > **Caveat**: This only works for JSON-serializable data. Functions, `Date` objects, `undefined`, and circular references are all lost or broken. For production, use `structuredClone()` (modern) or a library like Lodash's `_.cloneDeep()`.

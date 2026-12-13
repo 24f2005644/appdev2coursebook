@@ -25,7 +25,7 @@
 Consider the naive approach of treating an asynchronous operation as if it were synchronous:
 
 ```js
-// ❌ Naive synchronous assumption — DOES NOT WORK for async
+// Wrong: Naive synchronous assumption — DOES NOT WORK for async
 let result = doSomething();   // Assume doSomething() involves a network request
 console.log(result);          // result is undefined — the data hasn't arrived yet!
 ```
@@ -46,7 +46,7 @@ The solution is to **invert control** — instead of asking for a return value, 
 > We say: *"run this operation, and when you're done, call this function I'm giving you"*
 
 ```js
-// ✅ Callback pattern (CPS)
+// Right: Callback pattern (CPS)
 function doSomething(callback) {
     // Simulate async work (e.g., network request)
     setTimeout(function() {
@@ -95,11 +95,11 @@ fetchData(
     'https://api.example.com/data',
 
     function successCB(response) {
-        console.log('✅ Success:', response.data);
+        console.log('Success:', response.data);
     },
 
     function failureCB(error) {
-        console.error('❌ Error:', error.message);
+        console.error('Error:', error.message);
     }
 );
 ```
@@ -113,7 +113,7 @@ The function **conditionally dispatches** to either `successCB` or `failureCB` d
 When you need to chain multiple async operations sequentially — each depending on the result of the previous — callbacks lead to deeply nested, hard-to-read code:
 
 ```js
-// ❌ Callback Hell — deeply nested, hard to reason about
+// Wrong: Callback Hell — deeply nested, hard to reason about
 fetchUser(userId, function(user) {
     fetchOrders(user.id, function(orders) {
         fetchOrderDetails(orders[0].id, function(details) {
@@ -269,10 +269,10 @@ function doSomething() {
 doSomething()
     .then(
         function successCB(result) {
-            console.log('✅ Fulfilled:', result.data);
+            console.log('Fulfilled:', result.data);
         },
         function failureCB(error) {
-            console.error('❌ Rejected:', error.message);
+            console.error('Rejected:', error.message);
         }
     );
 ```
@@ -282,13 +282,13 @@ Or with the more common `.then().catch()` separation:
 ```js
 doSomething()
     .then(function(result) {
-        console.log('✅ Fulfilled:', result.data);
+        console.log('Fulfilled:', result.data);
     })
     .catch(function(error) {
-        console.error('❌ Rejected:', error.message);
+        console.error('Rejected:', error.message);
     })
     .finally(function() {
-        console.log('🏁 Done (always runs)');
+        console.log('Done (always runs)');
     });
 ```
 
@@ -313,7 +313,7 @@ Promises are not just nicer syntax for callbacks. They come with **formal behavi
 The most powerful aspect of Promises is **chaining** — each `.then()` returns a new Promise, allowing sequential async operations to be expressed as a flat, readable chain rather than nested callbacks:
 
 ```js
-// ✅ Promise chaining — flat, readable, sequential async steps
+// Right: Promise chaining — flat, readable, sequential async steps
 fetchUser(userId)
     .then(function(user) {
         console.log('Got user:', user.name);
@@ -412,14 +412,21 @@ p2 resolved                      ← t=5s  (p2 already resolved at t=3s — no e
 
 **The key insight — why total time is 5s, not 8s:**
 
+```mermaid
+%%{init: {"themeVariables": {"titleColor": "#8a8a8a", "sectionBkgColor": "transparent", "altSectionBkgColor": "transparent", "sectionBkgColor2": "transparent", "gridColor": "#8a8a8a55"}}}%%
+gantt
+    title Two promises started together, awaited one after the other
+    dateFormat HH:mm:ss
+    axisFormat %S s
+    section Timers
+    p1 (5 s)              :t1, 00:00:00, 5s
+    p2 (3 s)              :t2, 00:00:00, 3s
+    section fun()
+    await p1              :t3, 00:00:00, 5s
+    await p2 (already done) :milestone, t4, 00:00:05, 0s
 ```
-Timeline:
-  t=0s  ── [p1 timer starts] ─────────────────────────────────────► resolves at t=5s
-  t=0s  ── [p2 timer starts] ──────────────────► resolves at t=3s
 
-  fun() awaits p1 ──── waits until t=5s ────────────────────────────► unblocks
-  fun() awaits p2 ──── p2 already done ────────────────────────────► unblocks immediately
-```
+Both timers start at once. `await p1` waits 5 seconds; by then `p2` finished long ago, so `await p2` continues immediately. Total: 5 seconds, not 8.
 
 Both timers start at `t=0` because both Promises are constructed before `await` is hit. `await` does **not** start or restart a Promise — it only waits for an already-running Promise to settle. So by the time `p1` resolves at `t=5s`, `p2` has already been resolved for 2 seconds — `await p2` returns instantly.
 
@@ -521,17 +528,17 @@ Promise.allSettled([p1, p2, p3])
     .then(function(results) {
         results.forEach(result => {
             if (result.status === 'fulfilled') {
-                console.log('✅ Fulfilled:', result.value);
+                console.log('Fulfilled:', result.value);
             } else {
-                console.log('❌ Rejected:', result.reason.message);
+                console.log('Rejected:', result.reason.message);
             }
         });
     });
 
 // Output (after ~2 seconds):
-// ✅ Fulfilled: success A
-// ❌ Rejected: failed B
-// ✅ Fulfilled: success C
+// Right: Fulfilled: success A
+// Wrong: Rejected: failed B
+// Right: Fulfilled: success C
 ```
 
 Each result object has the shape:
@@ -568,34 +575,16 @@ Each result object has the shape:
     - `Promise.all` fails fast on the first rejection. `allSettled` waits for everything and reports each result.
 
 ??? abstract "Recap card"
-    ```text
-    Topic 3: Asynchronous Patterns — Callbacks, Events & Promises
-    │
-    ├── 3.1 Callbacks & Higher-Order Functions
-    │     ├── Problem    ──► `let result = doSomething()` returns undefined for async ops
-    │     ├── CPS        ──► Pass a callback function; let the async operation call it when done
-    │     ├── HOF        ──► Conditionally dispatch successCB or failureCB based on outcome
-    │     └── Pitfall    ──► Callback Hell — deeply nested, hard to read, no central error handling
-    │
-    ├── 3.2 Event-Driven Asynchrony
-    │     ├── Model      ──► Register a function; the browser/DOM calls it when an event fires
-    │     ├── Key trait  ──► Not called imperatively — called by the system at unpredictable times
-    │     └── Scope      ──► User events (click, keydown, submit, resize) + custom Vue events
-    │
-    ├── 3.3 Promises
-    │     ├── States     ──► Pending → Fulfilled (resolved value) or Rejected (error reason)
-    │     ├── Syntax     ──► .then(successCB, failureCB) / .catch() / .finally()
-    │     ├── Guarantees ──► Settled once, run-to-completion, controlled inversion, error propagation
-    │     ├── Chaining   ──► Flat sequential async steps, single .catch() for entire chain
-    │     ├── async/await ──► Syntactic sugar; await pauses function, not thread
-    │     └── Sequential await insight ──► Both Promises run concurrently; await only WAITS, doesn't START
-    │
-    └── 3.4 Promise Combinators
-          ├── Promise.all()        ──► All must fulfill; one rejection = immediate fail
-          ├── Promise.race()       ──► First to settle wins; useful for timeout patterns
-          ├── Promise.allSettled() ──► Always resolves; reports each outcome individually
-          └── Promise.any()        ──► First to FULFILL wins; ignores rejections unless all fail
-    ```
+    | Pattern | Key points |
+    |---|---|
+    | **Callbacks** | Pass a function that's called when the work finishes; nesting leads to "callback hell" with no central error handling |
+    | **Events** | Register a listener; the browser calls it whenever the event fires |
+    | **Promises** | Pending, then fulfilled or rejected, exactly once; `.then`, `.catch`, `.finally`; chains stay flat with one `.catch` |
+    | **async/await** | Nicer syntax for promises; `await` pauses the function, not the thread; a promise starts when created, not when awaited |
+    | **`Promise.all`** | All must succeed; the first rejection fails the whole thing |
+    | **`Promise.race`** | The first to settle wins; good for timeouts |
+    | **`Promise.allSettled`** | Always resolves with every outcome |
+    | **`Promise.any`** | The first to succeed wins; fails only if all fail |
 
 ## Check yourself
 

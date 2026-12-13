@@ -54,7 +54,7 @@ In an ecosystem that moves as rapidly as JavaScript, relying on unverified blog 
 ---
 
 ### MDN Web Docs (Mozilla Developer Network)
-🌐 [developer.mozilla.org](https://developer.mozilla.org/)
+[developer.mozilla.org](https://developer.mozilla.org/)
 
 MDN is the **de facto canonical documentation** for the entire open web platform, maintained by Mozilla with contributions from Google, Microsoft, W3C, and thousands of open-source engineers.
 
@@ -64,18 +64,14 @@ MDN is the **de facto canonical documentation** for the entire open web platform
 - **Interactive Playgrounds**: Code snippets can be run and edited directly in the browser.
 - **BCD (Browser Compatibility Data)**: MDN includes comprehensive tables showing exactly which browser versions support a given feature across desktop and mobile.
 
-```
-┌────────────────────────────────────────────────────────────┐
-│ HOW TO READ AN MDN ENTRY EFFICIENTLY:                      │
-│                                                            │
-│ 1. Syntax Block: Shows parameters, optional args, defaults │
-│ 2. Return Value: Identifies exact data type returned       │
-│ 3. Exceptions: Lists runtime errors (TypeError, etc.)      │
-│ 4. Examples: Real-world idiomatic usage patterns           │
-│ 5. Specifications: Links to formal standard                │
-│ 6. Browser Compatibility Table: Safe for production?      │
-└────────────────────────────────────────────────────────────┘
-```
+How to read an MDN entry quickly:
+
+1. **Syntax**: the parameters, which are optional, and their defaults.
+2. **Return value**: exactly what type you get back.
+3. **Exceptions**: the errors it can throw, such as `TypeError`.
+4. **Examples**: idiomatic use.
+5. **Specifications**: a link to the official standard.
+6. **Browser compatibility**: whether it's safe to use in production.
 
 !!! tip "Search Shortcut"
     When searching for any JavaScript or DOM topic, append `mdn` to your query (e.g., `array reduce mdn` or `addeventlistener mdn`) to go straight to authoritative documentation.
@@ -83,7 +79,7 @@ MDN is the **de facto canonical documentation** for the entire open web platform
 ---
 
 ### *JavaScript for Impatient Programmers*
-✍️ **Dr. Axel Rauschmayer** | 🌐 [exploringjs.com/impatient-js/](https://exploringjs.com/impatient-js/)
+**Dr. Axel Rauschmayer** | [exploringjs.com/impatient-js/](https://exploringjs.com/impatient-js/)
 
 This book is specifically engineered for programmers who **already know another programming language** (such as Python from MAD-I or C/Java):
 - **Skips Elementary Basics**: Doesn't waste time explaining what an `if` statement or integer is; focuses immediately on JavaScript's unique mechanics.
@@ -93,7 +89,7 @@ This book is specifically engineered for programmers who **already know another 
 ---
 
 ### Learn JavaScript Online
-🌐 [learnjavascript.online](https://learnjavascript.online/)
+[learnjavascript.online](https://learnjavascript.online/)
 
 An interactive, test-driven learning platform created by Jad Joubran:
 - Built around **micro-lessons** followed immediately by browser-evaluated automated coding challenges.
@@ -103,7 +99,7 @@ An interactive, test-driven learning platform created by Jad Joubran:
 ---
 
 ### The ECMAScript Specification (ECMA-262)
-🌐 [tc39.es/ecma262/](https://tc39.es/ecma262/)
+[tc39.es/ecma262/](https://tc39.es/ecma262/)
 
 The official, binding technical standard maintained by the **TC39 committee**. While dense and academic, referring to the spec is the ultimate way to resolve contentious language debates (such as the exact algorithms for `Abstract Equality Comparison` or `ToPrimitive`).
 
@@ -116,7 +112,7 @@ Modern web engineering relies on specific software tools to translate, execute, 
 ---
 
 ### Compilers & Transpilers: BabelJS
-🌐 [babeljs.io](https://babeljs.io/)
+[babeljs.io](https://babeljs.io/)
 
 JavaScript is unusual among major languages because developers **do not control the runtime environment** where their code executes. Your code might run on a brand-new iPhone running Safari 17, or a budget Android phone running Chrome 80, or a corporate desktop locked to an older browser version.
 
@@ -199,7 +195,7 @@ console.table(users); // Displays an interactive grid with columns: (index), id,
 ---
 
 ### Server-Side Execution: Node.js
-🌐 [nodejs.org](https://nodejs.org/)
+[nodejs.org](https://nodejs.org/)
 
 Created by Ryan Dahl in 2009, **Node.js** took Google's open-source **V8 JavaScript engine** out of the Chrome browser and embedded it into a standalone C++ application with native OS bindings.
 
@@ -238,30 +234,13 @@ For rapid experimentation, homework assignments, and bug reproductions without i
 
 As you progress through MAD-II (moving from raw JavaScript into Vue.js, component architectures, and multi-file SPAs), you will utilize the modern build pipeline:
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│               THE MODERN WEB BUILD PIPELINE                 │
-│                                                             │
-│   Source Code (.js, .vue, .css)                             │
-│         │                                                   │
-│         ▼                                                   │
-│   Linter (ESLint)           -> Enforces code quality        │
-│         │                                                   │
-│         ▼                                                   │
-│   Formatter (Prettier)      -> Enforces consistent styling  │
-│         │                                                   │
-│         ▼                                                   │
-│   Bundler / Dev Server      -> Hot Module Replacement (HMR) │
-│   (Vite / ESBuild)          -> Rapid local development      │
-│         │                                                   │
-│         ▼                                                   │
-│   Production Minification   -> Bundles, tree-shakes,        │
-│   & Optimization               and compresses assets        │
-│         │                                                   │
-│         ▼                                                   │
-│   Deployable Bundle (dist/) -> Served by Nginx / Flask /    │
-│                                Cloudflare / Netlify         │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    A["Source code: .js, .vue, .css"] --> B["Linter (ESLint)<br><small>catches mistakes, enforces rules</small>"]
+    B --> C["Formatter (Prettier)<br><small>consistent style</small>"]
+    C --> D["Dev server and bundler (Vite, webpack)<br><small>hot reload while you work</small>"]
+    D --> E["Production build<br><small>bundle, tree-shake, minify, compress</small>"]
+    E --> F["dist/ folder<br><small>served by Nginx, Flask, Netlify, Cloudflare…</small>"]
 ```
 
 - **ESLint**: Scans your code for potential errors, unused variables, and violations of best practices (like warning against `==` or `var`).

@@ -114,7 +114,7 @@ The call stack has a finite size. Infinitely recursive functions overflow it:
 function infinite() {
   return infinite();  // calls itself forever
 }
-infinite();  // ❌ RangeError: Maximum call stack size exceeded
+infinite();  // Wrong: RangeError: Maximum call stack size exceeded
 ```
 
 ---

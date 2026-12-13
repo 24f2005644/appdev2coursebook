@@ -18,49 +18,23 @@
 
 ---
 
-## The Final Push Problem: What Happens When the Tab Is Closed?
+## When the tab is closed
 
-All previous client-update strategies — polling, long polling, SSE, WebSockets — share one critical limitation:
+Polling, long polling, SSE and WebSockets all have one limit: **the page must be open**. When the user closes the tab, its JavaScript stops and its connections close, and your app can no longer reach them.
 
-> **They all require the web page to be open in the browser.**
+Yet people expect to hear about a new message, a shipped order or a passed build while doing something else. Getting there needs something that:
 
-The moment the user closes the tab or navigates away, the connection is gone, the JavaScript stops running, and your app loses all ability to reach that user.
+1. runs at the **browser or operating-system level**, not inside a page,
+2. keeps a **connection open in the background** to a server that can deliver messages, and
+3. can **wake up** your code to show a notification.
 
-But users expect to be notified even when they're not actively using the app:
-
-- 📬 "You have a new message" (WhatsApp Web, Gmail)
-- 🛒 "Your order has been shipped" (Amazon, Flipkart)
-- ⚽ "India scored! 150/3 after 20 overs" (live sports apps)
-- 💬 "Vinay mentioned you in a comment" (Slack, GitHub)
-- 🔔 "Your build passed" (GitHub Actions)
-
-These notifications arrive even when the browser is minimised, the tab is closed, or the device is locked. This is the domain of **Push Notifications**.
+On the web, that's **service workers** plus the **Web Push** protocol. In native mobile apps, it's Google's **FCM** and Apple's **APNs**.
 
 ---
 
-## The Core Challenge: Standard HTTP Can't Do This
+## Three parties
 
-Both SSE and WebSockets require:
-- The browser tab to be open
-- A JavaScript execution context to be active
-
-Once the tab is closed:
-- The `EventSource` connection is torn down
-- The `WebSocket` closes
-- JavaScript stops executing entirely
-
-To push notifications to a device when no page is open, you need a mechanism that:
-1. Operates **at the OS/browser level** — not at the webpage level
-2. Maintains a **persistent background connection** to a push server
-3. Can **wake up** the browser or app and display a notification
-
-This is exactly what **Service Workers** + the **Web Push Protocol** provide for the web, and what **FCM/APNs** provide for native mobile apps.
-
----
-
-## The Architecture: Three-Party Push System
-
-All modern push notification systems — web and native — use the same fundamental three-party architecture:
+Every push system, web or native, has the same three parties:
 
 ```mermaid
 sequenceDiagram
@@ -72,21 +46,15 @@ sequenceDiagram
     D->>D: 3. Show notification<br/>(even if the page is closed)
 ```
 
-The **Push Service** (the middle party) is the critical piece:
-- Maintained by Google (FCM), Apple (APNs), or the browser vendor (Mozilla, Chrome's push service)
-- It maintains **persistent background TCP connections** to every registered client device
-- These connections are maintained at the **OS/browser level**, not at the webpage level
-- Your server sends a single HTTP request to the push service → it delivers to the device
+The **push service** in the middle is run by the browser or phone maker: Google for Chrome and Android, Apple for Safari and iOS, Mozilla for Firefox. The browser or operating system keeps **one** background connection open to it, shared by every site and app on the device. Your server sends an HTTP request to the push service, and the service delivers it over that connection.
 
 ---
 
 ## Web Push — Browser-Based Push Notifications
 
-### The Components
+Four pieces work together:
 
-Web push for browsers involves three technologies working together:
-
-| Component | Role |
+| Piece | Role |
 | :--- | :--- |
 | **Service Worker** | Background script that receives push events even when page is closed |
 | **Push API** (`PushManager`) | Browser API to subscribe to push notifications |
@@ -97,7 +65,7 @@ Web push for browsers involves three technologies working together:
 
 ### Step 1: Service Worker Registration
 
-A **Service Worker** is a JavaScript file that the browser runs as a **persistent background process** — independent of any web page. It survives tab closes and browser restarts.
+A **service worker** is a JavaScript file that the browser can run in the background, separately from any page. The browser starts it when there is something for it to do, such as an incoming push message, even if none of your pages is open.
 
 ```javascript
 // In your main app JavaScript (e.g., app.js)
@@ -112,7 +80,7 @@ if ('serviceWorker' in navigator) {
 }
 ```
 
-The browser downloads and installs `/sw.js` — it now runs in the background.
+The browser downloads and installs `/sw.js`. Service workers only work over HTTPS (or on `localhost` during development).
 
 ---
 
@@ -156,38 +124,37 @@ The `subscription` object returned by `pushManager.subscribe()` contains:
 }
 ```
 
-- **`endpoint`**: The URL on the push service (e.g., Google's FCM) where your server POSTs to deliver a message to **this specific device**.
-- **`keys`**: Encryption keys for securing the message payload.
+- **`endpoint`** is the URL on the push service where your server sends messages for **this browser on this device**.
+- **`keys`** are used to encrypt each message so that only this browser can read it.
 
-Your server stores this subscription in a database, keyed to the user.
+Your server stores the subscription in the database against the user. A user with a phone and a laptop has two.
 
 ---
 
 ### Step 3: Your Server Sends a Push Message
 
-When an event occurs (e.g., new message arrives), your server:
-1. Looks up the user's stored subscription objects (there may be multiple — phone, laptop, tablet)
-2. Makes an HTTP POST request to each subscription's `endpoint` URL, following the **Web Push Protocol**
+When something happens, such as an export finishing, your server looks up the user's subscriptions and sends a message to each `endpoint`. The **pywebpush** library handles the encryption and VAPID signing. Run it in a Celery task, not in a web request:
 
 ```python
 # Python — using pywebpush library
 from pywebpush import webpush, WebPushException
 import json
+import os
 
 def send_push_notification(subscription_info, message_data):
     try:
         webpush(
             subscription_info=subscription_info,  # The stored subscription object
             data=json.dumps(message_data),
-            vapid_private_key="your_vapid_private_key",
+            vapid_private_key=os.environ["VAPID_PRIVATE_KEY"],
             vapid_claims={
                 "sub": "mailto:you@yourapp.com"
             }
         )
     except WebPushException as ex:
         print("Push failed:", ex)
-        if ex.response.status_code == 410:
-            # 410 Gone = subscription expired — remove from DB
+        if ex.response is not None and ex.response.status_code in (404, 410):
+            # the subscription no longer exists: delete it
             remove_subscription_from_db(subscription_info['endpoint'])
 
 # Usage when a new chat message arrives:
@@ -205,7 +172,7 @@ for sub in user_subscriptions:
 
 ### Step 4: Service Worker Receives & Displays the Notification
 
-The push event is received by the **Service Worker** (which is running in the background even if the page is closed):
+The browser wakes your service worker and gives it a `push` event, even if no page of yours is open. Showing a notification is required: with `userVisibleOnly: true` you promised not to push silently.
 
 ```javascript
 // sw.js — Service Worker file
@@ -258,121 +225,79 @@ self.addEventListener('notificationclick', function(event) {
 
 ---
 
-### The IETF Web Push Protocol (RFC 8030)
+??? info "Deep dive: what pywebpush sends"
+    The **Web Push protocol** (RFC 8030) defines the request your server sends to the `endpoint`:
 
-The **Web Push Protocol** is an IETF standard that governs how your application server communicates with the browser's push service:
+    - The body is **encrypted** with the subscription's `p256dh` and `auth` keys (RFC 8291), so the push service passes it on without being able to read it.
+    - **VAPID** (RFC 8292) identifies your server: the request carries a token signed with your private key, which the push service checks against the public key the browser subscribed with.
+    - `TTL` says how many seconds the push service should keep the message if the device is offline.
+    - `Urgency` (`very-low`, `low`, `normal`, `high`) lets the device save battery by delaying unimportant messages.
 
-- Defines the HTTP POST request format for sending push messages to an `endpoint` URL
-- Specifies **message encryption** (using the client's `p256dh` and `auth` keys) — so the push service cannot read your payload
-- Defines **VAPID** (Voluntary Application Server Identification — RFC 8292): your server uses a public/private key pair to authenticate itself to the push service
-- Supports **message urgency**: `Urgency: very-low | low | normal | high` — allows the push service to prioritize and defer delivery (e.g., save battery by batching low-urgency notifications)
-- Supports **TTL (Time-To-Live)**: if the device is offline, how long should the push service hold the message before discarding it
+    ```
+    POST https://fcm.googleapis.com/fcm/send/dYp8Xz... HTTP/1.1
+    TTL: 3600
+    Urgency: normal
+    Content-Type: application/octet-stream
+    Content-Encoding: aes128gcm
+    Authorization: vapid t=<signed token>, k=<public key>
 
-```
-POST https://fcm.googleapis.com/fcm/send/dYp8Xz... HTTP/1.1
-TTL: 3600
-Urgency: normal
-Content-Type: application/octet-stream
-Content-Encoding: aes128gcm
-Authorization: vapid t=<jwt_token>,k=<public_key>
-
-[encrypted payload bytes]
-```
+    [encrypted payload bytes]
+    ```
 
 ---
 
-## Public Push Notification Providers
+## Push in native apps: FCM and APNs
 
-### Firebase Cloud Messaging (FCM) — Google
+Native mobile apps use the platform's own push service:
 
-**FCM** (formerly Google Cloud Messaging / GCM) is Google's push notification infrastructure:
-
-- Supports: **Android native apps**, **Chrome browser push**, **Web Push Protocol**
-- For Chrome, the `endpoint` URL in a push subscription will be an `fcm.googleapis.com` URL — meaning Chrome routes all web push through FCM
-- Also supports **data messages** (silent background wakeup) vs. **notification messages** (visible alerts)
-- Free tier is generous; widely used
-
-```
-[Your Server] ──── POST to FCM HTTP API ────► [FCM Server]
-FCM maintains persistent connections to all Android devices and Chrome browsers
-[FCM Server] ──────────────────────────────► [Android Device / Chrome Browser]
-```
-
-### Apple Push Notification service (APNs)
-
-**APNs** is Apple's push notification infrastructure, mandatory for all iOS/macOS/Safari notifications:
-
-- Supports: **iOS native apps**, **macOS native apps**, **Safari Web Push** (added properly in Safari 16+ / macOS Ventura)
-- Uses **HTTP/2** protocol with mutual TLS authentication
-- Requires an Apple Developer account and certificates/keys
-- Notification payload is JSON with strict size limits (4KB)
+- **Firebase Cloud Messaging (FCM)**, from Google, delivers to Android apps (and to iOS and web apps through its SDK). Chrome's Web Push endpoints are on `fcm.googleapis.com` too. FCM can send *notification* messages, which the system displays, and *data* messages, which your app handles silently.
+- **Apple Push Notification service (APNs)** is the only way to reach iOS and macOS apps, and it also carries Safari's Web Push. Your server needs an Apple Developer account and a signing key, and payloads are limited to 4 KB:
 
 ```json
-// APNs payload format
 {
   "aps": {
-    "alert": {
-      "title": "New Message",
-      "body": "Priya sent you a message"
-    },
-    "badge": 3,
-    "sound": "default",
-    "content-available": 1
+    "alert": { "title": "Export ready", "body": "students.csv can be downloaded" },
+    "badge": 1,
+    "sound": "default"
   },
-  "custom_data": { "chat_id": "priya_123" }
+  "export_id": 42
 }
 ```
 
-### Device Token Registration Workflow
+The flow matches Web Push, with a **device token** in place of the subscription:
 
-Both FCM and APNs use a **device token** (equivalent to the web push `endpoint`) to identify a specific app installation on a specific device:
+```mermaid
+sequenceDiagram
+    participant App as Mobile app
+    participant OS as Phone OS
+    participant P as FCM or APNs
+    participant S as Your server
+    App->>OS: ask for notification permission
+    OS->>P: register this app on this device
+    P-->>App: device token
+    App->>S: POST /devices {token}
+    Note over S: later, an event happens
+    S->>P: send to the token
+    P->>OS: deliver
+    OS->>App: show it, or wake the app
+```
 
-```
-Step 1: App starts → requests push permission from OS
-Step 2: OS registers with FCM/APNs → receives a unique device token
-        e.g., "dYp8XzABCDEF..." (FCM) or "a9d3f2..." (APNs)
-Step 3: App sends this token to your server: POST /register-device { token: "..." }
-Step 4: Your server stores token → user mapping in DB
-Step 5: When event occurs, your server POSTs to FCM/APNs with the token
-Step 6: FCM/APNs delivers to the exact device
-```
+## Web push and native push compared
+
+The phone's operating system keeps one connection to FCM or APNs open at all times, even when every app is closed, and wakes the right app when a message arrives. Browsers do the same for web push, with one difference on desktop: the **browser** must be running (in the background is enough). On Android, Chrome's push messages arrive through the system's FCM connection, so they work even when Chrome isn't open.
+
+| | Web push | Native push |
+|---|---|---|
+| Built from | Service worker + Push API + Web Push protocol | The platform's SDK |
+| Works with the page or app closed | Yes | Yes |
+| Works with the browser closed | Desktop: no. Android: yes | Not applicable: the OS handles it |
+| Platforms | Any modern browser; on iPhone, only for web apps added to the Home Screen (iOS 16.4+) | One codebase per platform, or a cross-platform SDK |
+| Permission | The browser asks | The operating system asks |
+| Payload privacy | Encrypted end to end; the push service can't read it | Readable by FCM or APNs |
 
 ---
 
-## Web Apps vs. Native Apps — Key Distinctions
-
-This is a crucial comparison the course highlights:
-
-| Aspect | Web App (Browser Push) | Native App (FCM/APNs) |
-| :--- | :--- | :--- |
-| **Technology** | Web Push Protocol + Service Worker | Native SDK (Firebase SDK, APNs framework) |
-| **Background connection** | Browser maintains a TCP socket to FCM/Mozilla push | OS maintains a persistent TCP socket to FCM/APNs |
-| **Works when app closed** | ✅ Yes (browser must be running, not tab) | ✅ Yes (OS-level — even if app fully closed) |
-| **Works when browser closed** | ❌ No | ✅ Yes (OS independent) |
-| **Cross-platform** | ✅ Any browser/OS | ❌ Platform-specific (Android vs iOS) |
-| **Permission model** | Browser permission prompt | OS permission prompt |
-| **Encryption** | VAPID + AES128GCM (E2E encrypted) | TLS to APNs/FCM (provider can read payload) |
-| **Delivery guarantees** | Best-effort | Best-effort + retry |
-
-### The Native App Advantage
-
-Native apps (Android, iOS) have a deeper integration: the OS itself maintains a **persistent background TCP socket** to Google's (FCM) or Apple's (APNs) servers. This socket is maintained 24/7 by the OS — even when all user apps are closed. When a push message arrives, the OS wakes the specific app process to handle it.
-
-```
-OS Level:
-  [Android OS] ───── persistent TCP connection ─────► [Google FCM servers]
-  [iOS OS]     ───── persistent TCP connection ─────► [Apple APNs servers]
-
-When push arrives:
-  FCM ──────── pushes to Android OS ──────────────► [Android OS wakes app]
-  APNs ─────── pushes to iOS OS ──────────────────► [iOS OS wakes app]
-```
-
-Web browsers achieve something similar — Chrome maintains a persistent connection to FCM even when no Chrome tabs are open (as long as Chrome is running as a background process). But if the user has fully exited the browser, web push cannot reach them — unlike native apps.
-
----
-
-## End-to-End Web Push Flow Summary
+## The whole Web Push flow
 
 ```mermaid
 sequenceDiagram
@@ -394,21 +319,16 @@ sequenceDiagram
 
 ---
 
-## Importance of Push in Modern UX
+## Using push well
 
-Push notifications are a critical driver of **user retention and engagement**:
+Push brings users back and makes an app feel responsive, but careless notifications are one of the quickest ways to get blocked or uninstalled.
 
-- **Re-engagement**: Users who've left your app can be brought back with a timely, relevant notification.
-- **Real-time trust**: "Your payment was received" arriving instantly feels responsive and reliable.
-- **Actionability**: OS-level notifications with action buttons (Reply, Dismiss, View) allow users to act without even opening the app.
-- **Opt-in and opt-out**: Proper implementation respects user preferences — misconfigured, spammy push is one of the fastest ways to lose users.
+- **Ask at a meaningful moment.** Explain the benefit first ("Get notified when your export is ready"), then show the browser's prompt when the user clicks. If they refuse, only they can undo it, in the browser's site settings, so don't waste the prompt on page load; Chrome and Firefox also quieten sites that ask too early.
+- **Send only what the user wants**, let them choose which kinds, and respect quiet hours. Use `Urgency` and `TTL` so a reminder isn't delivered hours late.
+- **Clean up.** A `404` or `410` from the push service means the subscription is gone: delete it.
 
-Modern best practices:
-- Always explain **why** you need permission before triggering the browser prompt (permission denial is permanent without developer override).
-- Use **urgency levels** (IETF TTL, FCM priority) — don't interrupt a user at 3 AM for a low-priority marketing notification.
-- Handle `410 Gone` responses from push services — these mean the subscription has expired and should be removed from your DB.
-
----
+!!! mistake "Common mistake: sending pushes inside the request"
+    Looping over every subscription and calling the push service inside a Flask view makes the request as slow as the slowest push service, and fails if one is down. Queue a Celery task per notification instead, as with email.
 
 ## Summary
 
@@ -418,23 +338,17 @@ Modern best practices:
     - Push payloads are encrypted, and only the user's browser can read them.
     - Ask for permission at a meaningful moment, not on page load.
 
-### All client update strategies compared
+??? abstract "Recap card: every way to update the client"
+    | Technique | How it works | Best for |
+    |---|---|---|
+    | Polling | The client asks on a timer | Rare updates, job status, prototypes |
+    | Long polling | The server holds the request until there's news | Near-real-time over plain HTTP |
+    | SSE | One HTTP response the server keeps writing to | One-way live feeds and progress |
+    | WebSockets | One open two-way connection | Chat, games, shared editing |
+    | Web Push | Service worker + push service | Browser notifications with the tab closed |
+    | FCM / APNs | The phone's own push connection | Native mobile apps |
 
-??? abstract "Recap card"
-    ```text
-    ┌──────────────────┬──────────────────────────────┬────────────────────────────────┐
-    │ Strategy         │ Mechanism                    │ Best For                       │
-    ├──────────────────┼──────────────────────────────┼────────────────────────────────┤
-    │ Fixed Polling    │ Client asks on setInterval   │ Simple prototypes, rare updates│
-    │ Long Polling     │ Server holds request open    │ Near-real-time, HTTP-only      │
-    │ SSE              │ Persistent HTTP stream       │ One-way real-time feeds        │
-    │ WebSockets       │ Full-duplex TCP connection   │ Bidirectional real-time apps   │
-    │ Web Push (SSW)   │ Service Worker + Push API    │ Browser notifications (closed) │
-    │ FCM / APNs       │ OS-level persistent socket   │ Native mobile push             │
-    └──────────────────┴──────────────────────────────┴────────────────────────────────┘
-    ```
-
-> This completes the full Week 10 topic on Messaging — from internal service message queues, through webhooks, to client-side push in all its forms.
+That completes Week 10: from message queues inside your system, through webhooks between companies, to every way of reaching the browser.
 
 ## Check yourself
 
@@ -451,3 +365,9 @@ Try to answer before opening each answer.
 
     ??? success "Show answer"
         User grants permission → browser subscribes → server stores the subscription → server sends the push.
+
+!!! quiz "Question 3"
+    Your server gets `410 Gone` when sending a push to one of a user's subscriptions. What happened, and what should the code do?
+
+    ??? success "Show answer"
+        That subscription no longer exists: the user unsubscribed, cleared site data, or the browser replaced it. Delete it from your database and keep sending to the user's other subscriptions.

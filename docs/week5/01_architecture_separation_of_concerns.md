@@ -58,13 +58,10 @@ The boundary between frontend and backend must be crossed through a **well-defin
 - Returns structured data (JSON), never UI markup (HTML)
 - Is language-agnostic — any frontend technology can consume it
 
-```
-┌──────────────────────────────┐         HTTP / REST API         ┌──────────────────────────────┐
-│          FRONTEND            │ ──────────────────────────────► │          BACKEND             │
-│                              │                                  │                              │
-│  Vue.js / React / Mobile App │ ◄────────── JSON Data ───────── │  Flask / Node / Django       │
-│  Owns: UI, layout, views     │                                  │  Owns: data, logic, database │
-└──────────────────────────────┘                                  └──────────────────────────────┘
+```mermaid
+flowchart LR
+    F["Frontend<br>Vue, React or a mobile app<br>owns the UI, layout and views"] -->|"HTTP requests to the API"| B["Backend<br>Flask, Node or Django<br>owns the data, logic and database"]
+    B -->|"JSON data"| F
 ```
 
 ---
@@ -85,13 +82,13 @@ This means:
 - **No presentation decisions in the backend.** The backend does not decide what color a button is, whether an error is shown as a toast or a modal, or how a list is paginated visually.
 
 ```python
-# ❌ WRONG — Backend is rendering UI (coupled)
+# Wrong: Backend is rendering UI (coupled)
 @app.route('/users/<int:id>')
 def get_user(id):
     user = db.get(id)
     return render_template('user_profile.html', user=user)   # Backend knows about HTML templates
 
-# ✅ CORRECT — Backend returns neutral data only (decoupled)
+# Right: Backend returns neutral data only (decoupled)
 @app.route('/api/users/<int:id>')
 def api_get_user(id):
     user = db.get(id)
@@ -157,9 +154,13 @@ In the traditional coupled architecture:
 4. Browser simply displays what it receives
 5. Any user action that needs new data → another full round-trip → full page reload
 
-```
-Browser ──── GET /products/42 ────────────────────► Server
-        ◄─── Full HTML page (already rendered) ───── (queries DB + fills Jinja template)
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant S as Flask server
+    B->>S: GET /products/42
+    Note over S: queries the database, fills a Jinja template
+    S-->>B: the complete HTML page
 ```
 
 **Characteristics of SSR:**
@@ -184,13 +185,16 @@ In the decoupled SPA (Single Page Application) architecture:
 4. The backend returns pure JSON — nothing more
 5. Vue.js receives the JSON and dynamically updates only the relevant parts of the DOM — **no page reload**
 
-```
-Browser ─── GET / (initial load) ─────────────────► Server
-        ◄── HTML shell + Vue.js bundle ─────────────
-
-Browser ─── fetch('/api/products/42') [async] ────► API Server
-        ◄── { "id": 42, "name": "...", ... } ───────  (queries DB + returns JSON)
-(Vue.js updates the DOM directly — no reload)
+```mermaid
+sequenceDiagram
+    participant B as Browser (Vue)
+    participant S as Flask API
+    B->>S: GET / (first visit)
+    S-->>B: HTML shell + the Vue bundle
+    B->>S: fetch('/api/products/42')
+    Note over S: queries the database
+    S-->>B: {"id": 42, "name": "…"}
+    Note over B: Vue updates the page, with no reload
 ```
 
 **Characteristics of CSR:**
@@ -214,8 +218,8 @@ Browser ─── fetch('/api/products/42') [async] ────► API Server
 | Subsequent interactions | Slow (full page reload per action) | Fast (async JSON fetch, partial DOM updates) |
 | Bandwidth per interaction | High (full HTML page retransmitted) | Low (lightweight JSON payload) |
 | Server CPU usage | High (renders HTML for every request) | Low (only serializes JSON) |
-| SEO out of the box | ✅ Good (search engines see full HTML) | ⚠️ Needs extra work (SSR hydration or prerender) |
-| Offline capability | ❌ Impossible | ✅ Possible with service workers |
+| SEO out of the box | Good (search engines see full HTML) | Needs extra work (server-side rendering or prerendering) |
+| Offline capability | Impossible | Possible with service workers |
 | Backend-Frontend coupling | High | Low |
 | Multi-client API reuse | Difficult | Natural |
 
@@ -231,23 +235,13 @@ Browser ─── fetch('/api/products/42') [async] ────► API Server
     - MAD1 was mostly SSR (Jinja2). MAD2 moves toward CSR (Vue + a Flask API).
 
 ??? abstract "Recap card"
-    ```text
-    Topic 1: Architecture & Separation of Concerns
-    │
-    ├── 1.1 SoC Principle
-    │     ├── Backend  ──► data models, business logic, database, auth
-    │     ├── Frontend ──► UI layout, views, user interactions
-    │     └── Bridge   ──► HTTP REST API (clean, neutral interface)
-    │
-    ├── 1.2 System Design Rules
-    │     ├── UI-Agnostic Backend   ──► No HTML rendering, no template engines
-    │     ├── Neutral Data Output   ──► JSON as universal data exchange format
-    │     └── Input Mechanisms      ──► Path params / Query strings / JSON body / Headers
-    │
-    └── 1.3 Rendering Paradigms
-          ├── SSR (Push)  ──► Server renders full HTML, pushes to browser, full reloads
-          └── CSR (Pull)  ──► Browser boots JS app, pulls JSON via API, updates DOM dynamically
-    ```
+    | Idea | Key points |
+    |---|---|
+    | **Separation of concerns** | The backend owns data, logic, the database and auth; the frontend owns the UI; a REST API connects them |
+    | **UI-agnostic backend** | Return JSON, not HTML, so any client can use it |
+    | **Ways to send input** | Path parameters, query strings, a JSON body, headers |
+    | **Server-side rendering** | The server builds the full HTML; every navigation reloads the page |
+    | **Client-side rendering** | The browser loads a JS app once, fetches JSON and updates the DOM |
 
 ## Check yourself
 

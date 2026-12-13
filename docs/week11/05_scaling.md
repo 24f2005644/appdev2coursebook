@@ -23,16 +23,11 @@ This page covers multi-user performance — how a web application behaves when m
 
 Unlike **speed** (a single-user concern), scaling is about **many users at once**:
 
-```
-Speed:    1 user  ──▶ Server ──▶ Response in 200ms
-                                ✅ Fast
-
-Scaling:  1,000 users ──▶ Server ──▶ Response in 200ms each
-                                     ✅ Scaled well
-
-          10,000 users ──▶ Server ──▶ Response in 8,000ms or crash
-                                      ❌ Not scaled
-```
+| Users at once | Response time | |
+|---|---|---|
+| 1 | 200 ms | Fast |
+| 1,000 | 200 ms each | Scales well |
+| 10,000 | 8 seconds, or errors | Doesn't scale |
 
 ### Two Types of Scaling
 
@@ -41,16 +36,19 @@ Scaling:  1,000 users ──▶ Server ──▶ Response in 200ms each
 | **Vertical Scaling** (Scale Up) | Add more power to the existing server — more CPU, more RAM | Upgrade the machine |
 | **Horizontal Scaling** (Scale Out) | Add more servers and distribute load across them | Add more machines + load balancer |
 
+```mermaid
+flowchart LR
+    subgraph v ["Vertical: a bigger server"]
+        V1["Server<br>4 → 16 CPUs<br>16 → 64 GB RAM"]
+    end
+    subgraph h ["Horizontal: more servers"]
+        LB["Load balancer"] --> S1["Server 1"]
+        LB --> S2["Server 2"]
+        LB --> S3["Server 3"]
+    end
 ```
-Vertical Scaling:              Horizontal Scaling:
-┌──────────────┐               ┌────┐ ┌────┐ ┌────┐
-│  Server      │               │ S1 │ │ S2 │ │ S3 │
-│  4 CPU → 16  │               └────┘ └────┘ └────┘
-│  16GB → 64GB │                    ↑
-└──────────────┘               Load Balancer distributes requests
 
-Simple but has a ceiling         Complex but nearly unlimited capacity
-```
+Vertical scaling is simple but stops at the biggest machine you can buy; horizontal scaling has almost no ceiling but needs a load balancer and an app that doesn't keep state on one server.
 
 ---
 
@@ -125,18 +123,12 @@ User request ──▶ Load Balancer ──▶ App Server ──▶ Database Que
 
 **What happens as load increases:**
 
-```
-Response Time
-     │
-     │                                          ╭──── Requests dropped / errors
-     │                              ╭──────────╯
-     │                   ╭─────────╯  ← Degradation zone
-     │─────────────────╮╯
-     │  Stable zone     │
-     └──────────────────────────────────────────────────────▶ Requests/Second
-     0       100       200       300       400       500
-             ↑                   ↑
-         Normal load          Capacity limit
+```mermaid
+xychart-beta
+    title "Response time as load grows (illustrative)"
+    x-axis "Requests per second" [0, 100, 200, 300, 400, 500]
+    y-axis "Response time (ms)" 0 --> 3000
+    line [200, 200, 220, 450, 1200, 3000]
 ```
 
 - In the **stable zone**: response time is consistent regardless of load.
@@ -170,20 +162,16 @@ Gradual load increase is manageable. **Sudden spikes** are far more dangerous.
 
 ### Problems Caused by Spikes
 
+```mermaid
+flowchart LR
+    A["Traffic spike"] --> B["Request queue fills up"]
+    B --> C["Response times shoot up"]
+    C --> D["Timeouts and 503 errors"]
+    D --> E["Users retry, adding even more load"]
+    E --> B
 ```
-Normal traffic:     ──────────────────────────────────
-Spike:              ──────────────────╭──╮────────────
-                                       │  │
-                                 Spike arrives
-                                       │
-                    ┌──────────────────▼──────────────┐
-                    │  Server overwhelmed              │
-                    │  ├── Queue fills up             │
-                    │  ├── Response times spike       │
-                    │  ├── Errors / 503s              │
-                    │  └── Possible crash             │
-                    └─────────────────────────────────┘
-```
+
+The retry loop at the end is what turns a busy server into a crashed one.
 
 ### Strategies for Handling Spikes
 

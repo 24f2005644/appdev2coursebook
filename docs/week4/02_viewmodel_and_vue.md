@@ -18,229 +18,90 @@
 
 ---
 
-## Model vs View (The Problem of Derived / UI State)
+## Three kinds of state
 
-### The Classic Split
+Some data is plainly the **model**: it lives in the database and comes from the API. Users, courses, submissions. Some is plainly the **view**: the HTML on screen. But a lot of data sits in between:
 
-Every application fundamentally works with two layers:
+- **UI state** that exists only while the page is open: is the dropdown open? Is the form submitting? Is the password shown or hidden?
+- **Form state** that is never saved: the "repeat password" field, validation messages.
+- **Derived state** calculated from other data: characters left in a text box, a filtered list, "3 hours ago" from a timestamp.
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                            MODEL                                │
-│  The "truth" of your application — persisted data               │
-│  Lives in: Database, API responses, server sessions             │
-│                                                                 │
-│  Examples: users table, posts table, orders table               │
-└──────────────────────────────┬──────────────────────────────────┘
-                               │
-              (data flows up, events flow down)
-                               │
-┌──────────────────────────────▼──────────────────────────────────┐
-│                             VIEW                                │
-│  What the user sees — the rendered HTML/CSS interface           │
-│  Lives in: Browser DOM, templates                               │
-│                                                                 │
-│  Examples: login form, dashboard cards, navigation bar          │
-└─────────────────────────────────────────────────────────────────┘
-```
+None of this belongs in the database, and all of it needs logic that's too much for a template. A quick test: *would you ever write a database migration for it, or does it disappear when the tab closes?* If it disappears, it's view state.
 
-### The Gap: Where Does UI-Specific State Live?
+Take a registration form. The database stores:
 
-Here's the problem: **not all state belongs in the database Model**, and **not all state is simple enough to live directly in the View template**. There is a large category of data that:
-
-- Is derived from the model (computed/aggregated).
-- Is transient and exists only during a UI session (e.g., form validation messages).
-- Represents UI interaction state (e.g., "is this dropdown open?", "is this form loading?").
-- Needs transforming before display (e.g., formatting a raw timestamp into "3 hours ago").
-
-This creates a conceptual gap. Where does this *middle* data live?
-
-### Concrete Tension
-
-| Question | Too simple to put in DB? | Too complex for the template? |
-|---|---|---|
-| Is this user's password valid? | ✅ Yes, never persist | ✅ Yes, needs logic |
-| How many characters remain in a textarea? | ✅ Never persist | ✅ Computed from input length |
-| Is this accordion section expanded? | ✅ Session-only UI state | ✅ Needs a variable |
-| What are the top 5 posts this week? | ❌ Might be derived from DB | ✅ Needs aggregation logic |
-
-The **ViewModel** pattern was invented precisely to fill this gap.
-
----
-
-## Concrete Examples: Model vs ViewModel Data
-
-### Example 1: Registration Form
-
-Consider a user registration form:
-
-```
-Fields: username, email, password, repeat_password
-```
-
-**Model perspective** (what gets saved to the database):
 ```javascript
-// users table
+{ id: 123, username: "rajesh_k", email: "rajesh@example.com", password_hash: "$2b$12$…" }
+```
+
+but the form needs much more:
+
+```javascript
 {
-  id: 123,
-  username: "rajesh_k",
-  email: "rajesh@example.com",
-  password_hash: "$2b$10$...",   // hashed, never plain text
-  // ← repeat_password is NOT here. It doesn't belong in the DB.
+  username: "", email: "", password: "",   // will be sent to the server
+  repeatPassword: "",                       // checked in the browser, never saved
+  isPasswordVisible: false,                 // show/hide toggle
+  isSubmitting: false,                      // disables the button, shows a spinner
+  errors: {},                               // a message per field
 }
 ```
 
-**ViewModel perspective** (what the form needs to function):
-```javascript
-{
-  // mirrors model fields (for input binding)
-  username: "",
-  email: "",
-  password: "",
-
-  // UI-only state — never persisted
-  repeat_password: "",        // for client-side validation only
-  isPasswordVisible: false,   // toggle show/hide password
-  isSubmitting: false,        // show loading spinner during API call
-  validationErrors: {},       // form error messages per field
-  isEmailAvailable: null,     // result of async email-check API call
-}
-```
-
-`repeat_password` has zero business being in the database — it's a **UI concern**. The ViewModel is the right home for it.
+Derived values raise a design choice. A dashboard's "top posts this week" could be its own table, fast to read but easily out of date, or computed from the posts when needed, always correct but a little more work. Usually computing it is the better start.
 
 ---
 
-### Example 2: Blog Dashboard
+## The ViewModel
 
-A dashboard shows `top_posts` and `top_comments` for the week.
+The **ViewModel** is the layer that holds this in-between state. It:
 
-**Model perspective** (database tables):
-```
-posts:    id, title, author_id, body, created_at, view_count, like_count
-comments: id, post_id, author_id, body, created_at, like_count
-```
+1. holds the **UI state**,
+2. computes **derived values** from the model data,
+3. provides **methods** the view can call (submit, toggle), and
+4. is **bound** to the view, so a change on either side shows up on the other automatically.
 
-**The design question**: Should `top_posts` be a separate DB table, or computed on-the-fly?
-
-| Option | Approach | Trade-off |
-|---|---|---|
-| **Separate table** | Pre-computed, stored in DB | Fast to query, but stale; complex invalidation logic |
-| **Computed ViewModel property** | Derived at request-time from `posts` sorted by `view_count` | Always accurate, slightly more compute |
-
-`top_posts` is often better modelled as a **derived/computed ViewModel property** (sorted/filtered slice of the posts model), not a standalone database entity.
-
----
-
-### The Guiding Principle
-
-> **Ask yourself**: "Would I ever write a migration to add this to the database, or does it disappear when the user closes the browser tab?"
->
-> - If it disappears → **ViewModel state**
-> - If it must persist → **Model state**
-
----
-
-## The ViewModel Pattern & Data Binding
-
-### What is a ViewModel?
-
-The **ViewModel** is an architectural construct that sits between the Model and the View. It:
-
-1. **Holds presentation state** — data that only exists for display purposes.
-2. **Holds derived state** — data computed or transformed from the raw Model.
-3. **Exposes methods** — actions the View can trigger (form submit, toggle state).
-4. **Binds to the View** — via a data-binding mechanism so changes propagate automatically.
-
-```
-┌─────────────┐        ┌────────────────────────────┐        ┌─────────────┐
-│             │        │         VIEWMODEL           │        │             │
-│    MODEL    │◄──────►│  - Presentation state       │◄──────►│    VIEW     │
-│  (database) │  sync  │  - Derived/computed data    │ binds  │  (template) │
-│             │        │  - UI interaction state     │        │             │
-└─────────────┘        │  - Methods/actions          │        └─────────────┘
-                       └────────────────────────────┘
+```mermaid
+flowchart LR
+    M[("Model<br>database, API")] <-->|"fetch / save"| VM["ViewModel<br>UI state, derived values, methods"]
+    VM <-->|"data binding"| V["View<br>template"]
 ```
 
-### How Data Binding Works
+Binding comes in two directions:
 
-**One-Way Binding** (ViewModel → View):
-- ViewModel property changes → View automatically re-renders.
-- The View is a "projection" of the ViewModel's current state.
+- **One-way** (ViewModel to view): when a property changes, the parts of the page that use it re-render. `{{ }}` and `v-bind` do this.
+- **Two-way**: as well, when the user edits an input, the property updates. That's `v-model`.
 
-**Two-Way Binding** (ViewModel ↔ View):
-- ViewModel property changes → View updates.
-- User edits View input (types in a field) → ViewModel property updates.
-- This is what `v-model` achieves in Vue.
+This keeps the business data clean, keeps UI logic out of the HTML, and makes the logic testable without a browser.
 
-```
-ViewModel: { searchQuery: "" }
-     ↕ (v-model)
-View: <input type="text">
+## A Vue instance is a ViewModel
 
-User types "Vue.js"
-     ↓
-ViewModel: { searchQuery: "Vue.js" }  ← automatically updated
-     ↓
-All parts of the view that depend on `searchQuery` re-render instantly
-```
-
-### Primary Benefits
-
-| Benefit | Explanation |
-|---|---|
-| **Separation of concerns** | Business data (Model) stays clean; UI logic lives in ViewModel |
-| **Testability** | ViewModel logic can be unit tested without a browser |
-| **Reusability** | Multiple Views can share the same ViewModel |
-| **Maintainability** | Changes to UI logic don't touch the database model |
-| **Declarative templates** | Views become simple, readable HTML with data references |
-
----
-
-## Vue as a ViewModel / Vue Instance
-
-### Vue's Relationship with MVVM
-
-Vue.js was explicitly inspired by the MVVM (Model-View-ViewModel) pattern. The Vue documentation even states:
-
-> *"Vue is inspired by MVVM though it doesn't strictly follow the MVVM pattern."*
-
-The key inspiration is the **data-binding mechanism** — the `data` object of a Vue instance functions as the ViewModel.
-
-### Anatomy of a Vue Instance as a ViewModel
+Vue's design was partly inspired by this pattern, known as **MVVM** (Model–View–ViewModel), though Vue doesn't follow it strictly. A Vue instance is the ViewModel: `data` holds the state, `computed` holds the derived values, and `methods` holds the actions.
 
 ```javascript
-const app = new Vue({
-  el: '#app',            // the DOM element this ViewModel controls
+new Vue({
+  el: '#app',                       // the part of the page this instance controls
 
-  // ─── VIEWMODEL STATE ───────────────────────────────────────────────
-  data() {
+  data() {                          // state
     return {
-      // Raw data (mirrors model fields)
       username: '',
       password: '',
-
-      // UI-only state (pure ViewModel concerns)
       isPasswordVisible: false,
       isLoading: false,
       errorMessage: '',
-    }
+    };
   },
 
-  // ─── DERIVED STATE (Computed ViewModel Properties) ──────────────────
-  computed: {
+  computed: {                       // derived values
     isFormValid() {
       return this.username.length >= 3 && this.password.length >= 8;
     },
     passwordStrengthLabel() {
-      if (this.password.length < 6)  return 'Weak';
+      if (this.password.length < 6) return 'Weak';
       if (this.password.length < 10) return 'Medium';
       return 'Strong';
-    }
+    },
   },
 
-  // ─── VIEWMODEL ACTIONS ──────────────────────────────────────────────
-  methods: {
+  methods: {                        // actions
     async handleLogin() {
       this.isLoading = true;
       try {
@@ -253,8 +114,8 @@ const app = new Vue({
     },
     togglePasswordVisibility() {
       this.isPasswordVisible = !this.isPasswordVisible;
-    }
-  }
+    },
+  },
 });
 ```
 
@@ -276,17 +137,12 @@ const app = new Vue({
     - `new Vue({ el: '#app' })` → `createApp({...}).mount('#app')`
     - In Vue 3, `data` must always be a function, even on the root app.
 
-**Corresponding View (template)**:
+The template only **refers** to that state; it contains no logic of its own:
+
 ```html
 <form @submit.prevent="handleLogin">
-
-  <input v-model="username" placeholder="Username" />
-
-  <input
-    v-model="password"
-    :type="isPasswordVisible ? 'text' : 'password'"
-    placeholder="Password"
-  />
+  <input v-model="username" placeholder="Username">
+  <input v-model="password" :type="isPasswordVisible ? 'text' : 'password'" placeholder="Password">
   <button type="button" @click="togglePasswordVisibility">
     {{ isPasswordVisible ? 'Hide' : 'Show' }}
   </button>
@@ -294,15 +150,15 @@ const app = new Vue({
   <span :class="'strength-' + passwordStrengthLabel.toLowerCase()">
     Password strength: {{ passwordStrengthLabel }}
   </span>
-
   <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
 
   <button type="submit" :disabled="!isFormValid || isLoading">
     {{ isLoading ? 'Logging in...' : 'Login' }}
   </button>
-
 </form>
 ```
+
+That answers the opening problem: "password too short" is a computed value, "disable the button" is a binding to `isFormValid`, and the spinner is `isLoading`. No `querySelector` anywhere.
 
 **Try it — the complete page** (Vue 2 from a CDN, with a fake `api.login` so it runs anywhere):
 
@@ -377,146 +233,71 @@ const app = new Vue({
 </html>
 ```
 
-The **template never contains logic** — it's a pure reflection of the ViewModel state. All logic lives in `data`, `computed`, and `methods`.
+What happens when the user types one character:
 
-### The Bi-Directional Synchronization Cycle
-
-```
-User types in <input>
-       ↓
-v-model detects input event
-       ↓
-Updates ViewModel data (e.g., username = "rajesh")
-       ↓
-Vue's reactivity system detects the change
-       ↓
-Re-evaluates computed properties that depend on username
-       ↓
-Re-renders template regions that use username or those computed props
-       ↓
-User sees updated UI immediately (password strength label, button state, etc.)
+```mermaid
+flowchart TD
+    A["User types in the password box"] --> B["v-model sets this.password"]
+    B --> C["Vue notices the change"]
+    C --> D["Recomputes passwordStrengthLabel and isFormValid"]
+    D --> E["Re-renders only the parts of the page that use them"]
 ```
 
 ---
 
-## MVC vs MVVM Architecture
+## MVC and MVVM
 
-### MVC — Model-View-Controller
+**MVC** (Model–View–Controller) is the classic server-side pattern, used by Flask, Django and Rails. A **controller** handles each request: it gets data from the **model** and renders a **view**, typically a template, once per request.
 
-The classic web application pattern (Flask, Django, Rails all use this):
-
-```
-┌──────────┐  User Input   ┌────────────┐   Reads/Writes   ┌─────────┐
-│          │──────────────►│            │◄────────────────►│         │
-│   VIEW   │               │ CONTROLLER │                  │  MODEL  │
-│          │◄──────────────│            │                  │         │
-└──────────┘  Renders View └────────────┘                  └─────────┘
-```
-
-**Roles**:
-- **Model**: Data + business logic. Talks to the database.
-- **View**: Renders the UI. Usually a template (Jinja, HTML).
-- **Controller**: The "glue". Handles incoming requests, talks to the Model, selects and renders the View.
-
-**In Flask terms**:
 ```python
-# Controller (route handler)
-@app.route('/dashboard')
+@app.route('/dashboard')                                  # controller
 def dashboard():
-    user = User.query.get(session['user_id'])   # talks to Model
+    user = db.session.get(User, session['user_id'])        # model
     posts = Post.query.filter_by(author=user).all()
-    return render_template('dashboard.html',    # selects & renders View
-                           user=user, posts=posts)
+    return render_template('dashboard.html', user=user, posts=posts)   # view
 ```
 
----
+**MVVM** suits rich interfaces in the browser. The view is **passive**: it only declares bindings, and the **ViewModel** (the Vue instance) holds the state and logic and keeps the view up to date continuously.
 
-### MVVM — Model-View-ViewModel
+They aren't rivals; a full-stack app uses **both**, at different layers:
 
-A refinement primarily for **rich client-side UIs**:
-
-```
-┌──────────┐  Data Binding  ┌────────────────┐   Data Access   ┌─────────┐
-│          │◄──────────────►│                │◄───────────────►│         │
-│   VIEW   │                │   VIEWMODEL    │                 │  MODEL  │
-│(Template)│  Commands/     │  (Vue instance)│                 │  (API/  │
-│          │──────────────► │                │                 │   DB)   │
-└──────────┘  Events        └────────────────┘                 └─────────┘
-```
-
-**Roles**:
-- **Model**: Same as MVC — data from API/database.
-- **View**: The HTML template. Now **passive** — it only expresses bindings, no logic.
-- **ViewModel**: The new layer. Exposes data and commands to the View. Manages UI state.
-
----
-
-### Are They Mutually Exclusive? No.
-
-A full-stack app typically uses **both MVC on the server** and **MVVM on the client**:
-
-```
-Browser (Client)                          Server
-─────────────────────────────────         ──────────────────────────
-Vue Template (View)                       Flask Route (Controller)
-      ↕ (data binding)                          ↕
-Vue Instance (ViewModel)   ←── HTTP ──►   Flask Model (SQLAlchemy)
-      ↕ (API calls)                             ↕
-   REST API layer                          PostgreSQL / SQLite DB
+```mermaid
+flowchart LR
+    subgraph browser ["Browser: MVVM"]
+        V["Vue template<br>(view)"] <--> VM["Vue instance<br>(ViewModel)"]
+    end
+    subgraph server ["Server: MVC"]
+        C["Flask route<br>(controller)"] <--> M[("SQLAlchemy model<br>and database")]
+    end
+    VM <-->|"JSON over HTTP"| C
 ```
 
-The **Controller** (Flask route) handles:
-- Authentication/authorization.
-- Routing the request to the right handler.
-- Fetching data from the Model.
-- Returning JSON for the Vue ViewModel to consume.
+The Flask route still authenticates the user, fetches data and returns it, now as JSON. The Vue instance manages the loading state, form values and derived values, and calls the API.
 
-The **ViewModel** (Vue instance) handles:
-- Managing UI state (loading, errors, form values).
-- Derived/computed data for the template.
-- Calling the API (triggering controller actions).
-
-> **Key Insight**: MVVM doesn't replace MVC — it *refines the View layer* of MVC into View + ViewModel. They operate at different layers of the stack.
-
----
-
-### Side-by-Side Comparison
-
-| Aspect | MVC | MVVM |
+| | MVC | MVVM |
 |---|---|---|
-| **Primary domain** | Server-side web apps | Client-side rich UIs |
-| **View role** | Active (renders logic) | Passive (declarative bindings only) |
-| **Who handles UI state** | Controller (partially) | ViewModel (dedicated) |
-| **Binding mechanism** | Manual (template renders once) | Automatic (reactive data binding) |
-| **Testing UI logic** | Harder (tied to request/response) | Easier (ViewModel is pure JS) |
-| **Examples** | Flask, Django, Rails, Laravel | Vue, Angular, Knockout.js |
+| Typical home | The server | The browser |
+| The view | Rendered once per request | Kept in sync automatically |
+| UI state lives in | Partly the controller, partly the template | The ViewModel |
+| Testing UI logic | Needs a request and response | Plain JavaScript tests |
+| Examples | Flask, Django, Rails, Laravel | Vue, Angular, Knockout |
 
 ---
 
-## Computed Properties
+## Computed properties
 
-### The Problem They Solve
+A **computed property** is a value derived from other state. Compare logic in the template:
 
-Computed properties are Vue's dedicated abstraction for **derived data** — values that are calculated based on other reactive state.
-
-**Without computed properties** (wrong way — logic polluting the template):
 ```html
-<!-- ❌ Messy, hard to read, impossible to test, not cached -->
-<p>Full Name: {{ firstName.trim() + ' ' + lastName.trim() }}</p>
-<p>Status: {{ score >= 90 ? 'Distinction' : score >= 75 ? 'First Class' : 'Pass' }}</p>
-<ul>
-  <li v-for="link in (isAdmin ? adminLinks : userLinks)">{{ link.label }}</li>
-</ul>
+<p>{{ firstName.trim() + ' ' + lastName.trim() }}</p>
+<p>{{ score >= 90 ? 'Distinction' : score >= 75 ? 'First class' : 'Pass' }}</p>
 ```
 
-**With computed properties** (correct way):
+with names that say what they mean:
+
 ```html
-<!-- ✅ Template is clean and readable -->
-<p>Full Name: {{ fullName }}</p>
-<p>Status: {{ gradeStatus }}</p>
-<ul>
-  <li v-for="link in navLinks">{{ link.label }}</li>
-</ul>
+<p>{{ fullName }}</p>
+<p>{{ gradeStatus }}</p>
 ```
 
 ```javascript
@@ -526,307 +307,113 @@ computed: {
   },
   gradeStatus() {
     if (this.score >= 90) return 'Distinction';
-    if (this.score >= 75) return 'First Class';
+    if (this.score >= 75) return 'First class';
     return 'Pass';
   },
-  navLinks() {
-    return this.isAdmin ? this.adminLinks : this.userLinks;
-  }
-}
-```
-
----
-
-### Key Property 1: Auto-Updating (Reactive Dependencies)
-
-Computed properties **automatically track their reactive dependencies**. When any dependency changes, the computed property re-evaluates and the View updates.
-
-```javascript
-data() {
-  return {
-    items: [
-      { name: 'Vue.js', price: 0, inStock: true },
-      { name: 'React',  price: 0, inStock: false },
-      { name: 'Svelte', price: 0, inStock: true },
-    ],
-    showOnlyInStock: false,
-  }
 },
-computed: {
-  filteredItems() {
-    // Vue tracks: this.items AND this.showOnlyInStock
-    if (this.showOnlyInStock) {
-      return this.items.filter(item => item.inStock);
-    }
-    return this.items;
-  }
-}
 ```
 
-When `showOnlyInStock` is toggled (via a checkbox), `filteredItems` instantly re-evaluates and the list re-renders.
+Computed properties have three useful features.
 
----
-
-### Key Property 2: Reactive Caching (Performance)
-
-This is the **critical difference** between computed properties and methods.
+**They update by themselves.** Vue records which reactive values a computed property read, and recomputes it when any of them change. Here, ticking a checkbox bound to `showOnlyInStock` re-filters the list:
 
 ```javascript
-// ──────────────────────────────────────
-// As a METHOD — called every time it's referenced in the template
-// ──────────────────────────────────────
-methods: {
-  expensiveCalculation() {
-    console.log("Running expensive calculation...");
-    // Imagine this loops through 10,000 items
-    return this.items.reduce((sum, item) => sum + item.value, 0);
-  }
-}
-
-// ──────────────────────────────────────
-// As a COMPUTED — cached until dependencies change
-// ──────────────────────────────────────
 computed: {
-  expensiveCalculation() {
-    console.log("Running expensive calculation...");
-    return this.items.reduce((sum, item) => sum + item.value, 0);
-  }
-}
+  visibleItems() {
+    return this.showOnlyInStock ? this.items.filter(i => i.inStock) : this.items;
+  },
+},
 ```
+
+**They're cached.** A computed property runs once and keeps its result until something it depends on changes. A method runs again every time the template calls it:
 
 ```html
-<!-- If called 3 times in template: -->
-<p>{{ expensiveCalculation }}</p>   <!-- computed: runs ONCE, cached -->
-<p>{{ expensiveCalculation }}</p>   <!-- computed: returns cache, no re-run -->
-<p>{{ expensiveCalculation }}</p>   <!-- computed: returns cache, no re-run -->
-
-<!-- As a method: -->
-<p>{{ expensiveCalculation() }}</p>  <!-- method: runs each time -->
-<p>{{ expensiveCalculation() }}</p>  <!-- method: runs again -->
-<p>{{ expensiveCalculation() }}</p>  <!-- method: runs again — 3x total! -->
+<p>{{ total }}</p>  <p>{{ total }}</p>  <p>{{ total }}</p>        <!-- computed: runs once -->
+<p>{{ total() }}</p> <p>{{ total() }}</p> <p>{{ total() }}</p>    <!-- method: runs three times -->
 ```
 
-> **Cache invalidation**: The cache is only thrown away when a **reactive dependency** of the computed property changes. If `this.items` doesn't change, the cached result is returned instantly on every access.
+That's also why a computed property that uses something non-reactive never updates: `now() { return Date.now(); }` is computed once and stays frozen. Use a method, or a `data` property updated by a timer.
 
-**What about `Date.now()`?**
-```javascript
-computed: {
-  now() {
-    return Date.now();  // ⚠️ This will NEVER update!
-                        // Date.now() is not a reactive dependency.
-                        // Cache never invalidates. Use a method instead.
-  }
-}
-```
-
----
-
-### Key Property 3: Computed Setters
-
-By default, computed properties are **getter-only** (read-only). But you can define a **setter** too:
+**They can have a setter.** Usually a computed property is read-only, but you can add `set` to accept a value and update the underlying data:
 
 ```javascript
 computed: {
   fullName: {
-    // Getter — called when you READ this.fullName
-    get() {
-      return `${this.firstName} ${this.lastName}`;
+    get() { return `${this.firstName} ${this.lastName}`; },
+    set(value) {
+      const [first, ...rest] = value.trim().split(' ');
+      this.firstName = first;
+      this.lastName = rest.join(' ');
     },
-    // Setter — called when you SET this.fullName = "..."
-    set(newValue) {
-      const parts = newValue.trim().split(' ');
-      this.firstName = parts[0];
-      this.lastName = parts.slice(1).join(' ');
-    }
-  }
-}
+  },
+},
+// this.fullName = 'Rajesh Kumar' sets firstName to 'Rajesh' and lastName to 'Kumar'
 ```
 
-```javascript
-// Usage:
-this.fullName = 'Rajesh Kumar';
-// → this.firstName becomes 'Rajesh'
-// → this.lastName becomes 'Kumar'
-// → getter re-evaluates → this.fullName = 'Rajesh Kumar' ✅
-```
+Typical uses: filtering and sorting lists (sort a copy, `[...this.posts].sort(...)`, never the original), totals such as a cart price, class objects for `:class`, and menus that depend on the user's role.
 
 ---
 
-### Common Real-World Computed Examples
+## Watchers
 
-```javascript
-computed: {
-  // 1. Filtering a list
-  activeUsers() {
-    return this.users.filter(u => u.isActive);
-  },
-
-  // 2. Sorting
-  sortedPosts() {
-    return [...this.posts].sort((a, b) =>
-      new Date(b.createdAt) - new Date(a.createdAt)
-    );
-  },
-
-  // 3. Aggregation
-  totalCartPrice() {
-    return this.cartItems.reduce((sum, item) =>
-      sum + item.price * item.quantity, 0
-    );
-  },
-
-  // 4. Dynamic CSS class object
-  buttonClasses() {
-    return {
-      'btn-primary': !this.hasError && !this.isLoading,
-      'btn-danger':   this.hasError,
-      'btn-disabled': this.isLoading,
-    };
-  },
-
-  // 5. Dynamic nav links based on role
-  navigationLinks() {
-    const base = [{ label: 'Home', href: '/' }, { label: 'Profile', href: '/profile' }];
-    if (this.isAdmin) base.push({ label: 'Admin', href: '/admin' });
-    return base;
-  }
-}
-```
-
----
-
-## Watchers (and Computed vs Watchers)
-
-### What are Watchers?
-
-Watchers are a way to **explicitly observe a specific reactive property** and run arbitrary code whenever it changes.
+A **watcher** runs code whenever one particular property changes. It gets the new and old values:
 
 ```javascript
 watch: {
-  // Watch 'searchQuery' — runs every time searchQuery changes
   searchQuery(newValue, oldValue) {
-    console.log(`Search changed from "${oldValue}" to "${newValue}"`);
-    this.fetchSearchResults(newValue);  // API call!
-  }
-}
+    this.fetchResults(newValue);
+  },
+},
 ```
 
-The watcher function receives:
-- **`newValue`**: The value the property just changed **to**.
-- **`oldValue`**: The value the property was **before** the change.
-
----
-
-### When to Use Watchers
-
-Watchers are designed for **side effects** — actions that happen *as a consequence of* state change, rather than *deriving new state* from it.
-
-**Good use cases for watchers**:
+Watchers are for **side effects**: things to *do* because something changed, rather than a value to *compute*:
 
 ```javascript
 watch: {
-  // 1. Async operations (API calls on state change)
-  searchQuery: debounce(async function(query) {
-    if (query.length < 2) return;
-    this.results = await api.search(query);
+  // call an API (debounce comes from a library such as lodash)
+  searchQuery: debounce(function (query) {
+    if (query.length >= 2) this.search(query);
   }, 300),
 
-  // 2. Watching a route parameter
-  '$route.params.id'(newId) {
-    this.loadCourseDetails(newId);
+  // reload when the route changes but the component is reused
+  '$route.params.id'(id) {
+    this.loadCourse(id);
   },
 
-  // 3. Persisting state to localStorage on change
-  userPreferences: {
-    handler(newPrefs) {
-      localStorage.setItem('prefs', JSON.stringify(newPrefs));
+  // save settings whenever any part of them changes
+  preferences: {
+    handler(prefs) {
+      localStorage.setItem('prefs', JSON.stringify(prefs));
     },
-    deep: true   // ← watch nested object changes too
+    deep: true,        // also notice changes inside the object
   },
-
-  // 4. Triggering animations or timers
-  isModalOpen(isOpen) {
-    if (isOpen) this.startFocusTrap();
-    else this.releaseFocusTrap();
-  }
-}
-```
-
----
-
-### Watcher Options
-
-```javascript
-watch: {
-  someProperty: {
-    handler(newVal, oldVal) { /* ... */ },
-
-    // immediate: true → runs the handler immediately on component creation
-    //            (not just when the value changes)
-    immediate: true,
-
-    // deep: true → watches nested changes inside objects/arrays
-    //              (normally Vue only detects reassignment, not mutation)
-    deep: true,
-  }
-}
-```
-
-**Example — deep watch**:
-```javascript
-data() {
-  return {
-    user: { name: 'Rajesh', address: { city: 'Chennai' } }
-  }
 },
-watch: {
-  user: {
-    handler(newUser) {
-      console.log("User object changed:", newUser);
-    },
-    deep: true   // Without this, changing user.address.city would NOT trigger the watcher
-  }
-}
 ```
 
----
+Two options: `deep: true` also notices changes to nested properties, such as `user.address.city`; without it, only replacing the whole object counts. `immediate: true` also runs the handler once at the start, not only after the first change.
 
-### Computed vs Watchers — The Decision Table
+### Computed or watch?
 
-This is a common source of confusion. Here is when to use each:
-
-| Criterion | Use `computed` | Use `watch` |
+| | `computed` | `watch` |
 |---|---|---|
-| **Purpose** | Derive a new value from state | Perform a side effect when state changes |
-| **Return value** | Always returns something | Usually returns nothing |
-| **Async support** | ❌ Must be synchronous | ✅ Can be async |
-| **Side effects (API, DOM, timer)** | ❌ Avoid | ✅ Designed for this |
-| **Caching** | ✅ Automatic (reactive) | ❌ No caching, runs every change |
-| **Dependencies tracked automatically?** | ✅ Yes | ❌ Must explicitly name the property |
-| **Common examples** | Filtered lists, totals, formatted strings | API calls, localStorage sync, animations |
+| For | A value derived from state | An action when state changes |
+| Returns | A value | Usually nothing |
+| Can be async | No | Yes |
+| Side effects (API calls, `localStorage`, timers) | Avoid | What it's for |
+| Cached | Yes | No: runs on every change |
+| What it depends on | Found automatically | Named explicitly |
 
-**The Golden Rule**:
-> ✅ If you can express it as "give me X, derived from Y" → **`computed`**
-> ✅ If you need to "do something *when* Y changes" → **`watch`**
+The rule: "give me X, worked out from Y" is **computed**; "when Y changes, do Z" is **watch**.
 
-**Anti-pattern to avoid**:
-```javascript
-// ❌ Don't use a watcher to derive/compute state
-watch: {
-  firstName(val) {
-    this.fullName = val + ' ' + this.lastName;  // Setting another data property
-  }
-}
+!!! mistake "Common mistake: using a watcher to keep a value in sync"
+    ```javascript
+    data() { return { firstName: '', lastName: '', fullName: '' }; },
+    watch: {
+      firstName(v) { this.fullName = v + ' ' + this.lastName; },   // and the same for lastName…
+    },
+    ```
 
-// ✅ Use a computed instead
-computed: {
-  fullName() {
-    return this.firstName + ' ' + this.lastName;
-  }
-}
-```
-
----
+    This needs a watcher for every input, and forgetting one leaves `fullName` wrong. A computed `fullName() { return this.firstName + ' ' + this.lastName; }` is shorter and can't get out of sync.
 
 ## Summary
 
@@ -836,30 +423,14 @@ computed: {
     - Keep the template free of logic: move expressions longer than a few words into `computed`.
     - Vue 2: `new Vue({ el: '#app', ... })`. Vue 3: `createApp({...}).mount('#app')`.
 
-### Quick reference
-
-| Concept | Vue Feature | Key Point |
-|---|---|---|
-| **UI-only state** | `data()` | Transient, session-based, never persisted |
-| **Derived/presentation state** | `computed` | Auto-updates, cached, synchronous |
-| **Side effects on state change** | `watch` | Async-capable, explicit, for API/DOM ops |
-| **ViewModel binding** | `v-model`, `v-bind` | View auto-reflects ViewModel state |
-| **Controller role** | Server route / Vuex action | Orchestrates data flow between Model & ViewModel |
-| **MVC + MVVM** | Both co-exist | Server uses MVC; client View layer uses MVVM |
-
-### The Full MVVM Flow in Vue
-
-```
-Database (Model)
-     ↕ (HTTP/REST)
-Flask Route (Controller) ──► returns JSON
-     ↓
-Vue instance data() (ViewModel)
-     ↕ (reactive binding)
-Vue template (View)
-     ↑ (user events via @click, v-model)
-User Interaction
-```
+??? abstract "Recap card"
+    | You need | Use | Because |
+    |---|---|---|
+    | State that lives only in the page | `data()` | It disappears with the tab; never saved |
+    | A value worked out from other state | `computed` | Updates by itself, cached, synchronous |
+    | To act when something changes | `watch` | Can be async; for API calls, storage, timers |
+    | Page and state kept in step | `v-bind`, `v-model`, `{{ }}` | The view reflects the ViewModel |
+    | Server data | A Flask route returning JSON | MVC on the server, MVVM in the browser |
 
 ## Check yourself
 

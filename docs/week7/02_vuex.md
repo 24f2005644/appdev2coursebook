@@ -309,7 +309,7 @@ When Vue Devtools logs a mutation, it captures:
 For this before/after snapshot to be meaningful, the state must change **predictably and immediately** when the mutation handler runs. If a mutation were allowed to contain asynchronous callbacks:
 
 ```javascript
-// ❌ WRONG — async inside mutation
+// Wrong: async inside mutation
 mutations: {
   SET_USER_ASYNC(state) {
     setTimeout(() => {
@@ -443,8 +443,8 @@ None of this can live in mutations (synchronous only). **Actions** handle all as
 
 | | **Mutations** | **Actions** |
 | :--- | :--- | :--- |
-| **Can be async?** | ❌ No — must be synchronous | ✅ Yes — async/await, Promises |
-| **Modifies state directly?** | ✅ Yes — only place that can | ❌ No — commits mutations only |
+| **Can be async?** | No — must be synchronous | Yes — async/await, Promises |
+| **Modifies state directly?** | Yes — only place that can | No — commits mutations only |
 | **Triggered by** | `store.commit('name')` | `store.dispatch('name')` |
 | **Purpose** | Atomic state write operation | Async coordination, business logic |
 
@@ -580,52 +580,25 @@ actions: {
 
 ### When Should You Use Vuex?
 
-```
-Use Vuex when:
-  ✅ Multiple unrelated components need to read the same data
-  ✅ State needs to persist across route changes
-  ✅ Async data fetching results need to be shared app-wide
-  ✅ Complex workflows where multiple steps must happen in sequence
-  ✅ You need time-travel debugging for complex bugs
-
-Keep state local when:
-  ✅ Only one component and its children care about the data
-  ✅ The data is ephemeral UI state (hover, focus, open/closed)
-  ✅ The data doesn't make sense outside that component's context
-```
+| Use Vuex when | Keep state in the component when |
+|---|---|
+| Several unrelated components read the same data | Only one component and its children use it |
+| The data must survive route changes | It's short-lived UI state: hover, focus, open or closed |
+| Fetched data is needed across the app | It makes no sense outside that component |
+| A workflow has several steps that must happen in order | |
+| You want to replay changes step by step in Vue Devtools to debug | |
 
 ### The Full Vuex Data Flow
 
 ??? abstract "Recap card"
-    ```text
-    User Interaction (click, submit, keypress)
-               │
-               ▼
-       Vue Component Method
-               │
-               │ this.$store.dispatch('actionName', payload)
-               ▼
-       Vuex Action (async OK)
-       ├── await API calls
-       ├── await other actions
-       └── this.$store.commit('MUTATION', data)
-                    │
-                    ▼
-       Vuex Mutation (sync only)
-       └── state.field = data  ← ONLY place state changes
-                    │
-                    ▼
-       Vuex State (reactive)
-                    │
-                    │ Vue detects reactive change
-                    ▼
-       Getters recompute (if dependent on changed state)
-                    │
-                    ▼
-       Components re-render (computed properties update)
-                    │
-                    ▼
-       Updated UI visible to user
+    ```mermaid
+    flowchart TD
+        U["User clicks, submits or types"] --> M["Component method"]
+        M -->|"this.$store.dispatch('action', payload)"| A["Action (may be async)<br><small>awaits API calls, then commits</small>"]
+        A -->|"commit('MUTATION', data)"| MU["Mutation (sync only)<br><small>the only place state changes</small>"]
+        MU --> S["State (reactive)"]
+        S --> G["Getters recompute"]
+        G --> R["Components re-render"]
     ```
 
 ### Rules to remember

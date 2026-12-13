@@ -106,31 +106,11 @@ Declarative approach:
 
 A self-contained Vue component manages its own internal state through three interconnected concepts:
 
-```
-┌────────────────────────────────────────────┐
-│                                            │
-│   STATE                                    │
-│   The source of truth. Raw data.           │
-│   data() { return { count: 0 } }           │
-│            │                               │
-│            │  f(State) — declarative mapping│
-│            ▼                               │
-│   VIEW                                     │
-│   What the user sees. Rendered HTML.       │
-│   <p>{{ count }}</p>                       │
-│   <button @click="increment">+</button>    │
-│            │                               │
-│            │  user interaction             │
-│            ▼                               │
-│   ACTIONS                                  │
-│   What happens when user interacts.        │
-│   methods: { increment() { this.count++ } }│
-│            │                               │
-│            │  mutates State                │
-│            └───────────────────────────────┤
-│                                            │
-└────────────────────────────────────────────┘
-```
+| Part | What it is | In a Vue component |
+|---|---|---|
+| **State** | The source of truth: the raw data | `data() { return { count: 0 } }` |
+| **View** | What the user sees, a function of the state | `<p>{{ count }}</p> <button @click="increment">+</button>` |
+| **Actions** | What happens when the user interacts; they change the state | `methods: { increment() { this.count++ } }` |
 
 1. **State**: The single authoritative source of truth. All reactive data that drives the UI.
 2. **View**: The declarative template rendered from the current state. Pure output — no logic.
@@ -140,15 +120,11 @@ A self-contained Vue component manages its own internal state through three inte
 
 Data moves in **one direction only**, completing a cycle:
 
-```
-         ┌─────────┐
-         │  State  │◄──────────────────────┐
-         └────┬────┘                       │
-              │ renders                    │
-              ▼                            │ mutates
-         ┌─────────┐                  ┌───┴────┐
-         │  View   │──── triggers ───►│Actions │
-         └─────────┘                  └────────┘
+```mermaid
+flowchart LR
+    S["State"] -->|"renders"| V["View"]
+    V -->|"triggers"| A["Actions"]
+    A -->|"change"| S
 ```
 
 **Why unidirectional?**
@@ -240,15 +216,10 @@ sequenceDiagram
 
 Vue's component system enforces **explicit, directional data flow**:
 
-```
-             Parent Component
-             data: { title: 'Hello' }
-                    │              ▲
-       props down   │              │  events up
-    :title="title"  │              │  $emit('update', value)
-                    ▼              │
-             Child Component
-             props: ['title']
+```mermaid
+flowchart TD
+    P["Parent component<br>data: { title: 'Hello' }"] -->|"props down: :title=&quot;title&quot;"| C["Child component<br>props: ['title']"]
+    C -.->|"events up: $emit('update', value)"| P
 ```
 
 #### Parent → Child: Props
@@ -303,8 +274,8 @@ A child *can* technically do:
 
 ```javascript
 // Child component — NEVER do this
-this.$parent.someData = 'mutated from child'; // ❌ Anti-pattern
-this.$parent.someMethod(); // ❌ Anti-pattern
+this.$parent.someData = 'mutated from child'; // Wrong: Anti-pattern
+this.$parent.someMethod(); // Wrong: Anti-pattern
 ```
 
 **Why this is dangerous:**
@@ -420,13 +391,12 @@ Facebook's engineering team discovered that their MVC architecture broke down at
 
 ### Flux Architecture
 
-```
-┌──────────┐   action   ┌────────────┐   action   ┌───────┐   change event   ┌──────┐
-│  Action  │──────────►│ Dispatcher │──────────►│ Store │────────────────►│ View │
-│ Creators │            └────────────┘            └───────┘                  └──┬───┘
-└──────────┘                                                                    │
-     ▲                                                                          │ user interaction
-     └──────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    AC["Action creators"] -->|"action"| D["Dispatcher"]
+    D -->|"action"| ST["Store"]
+    ST -->|"change event"| V["View"]
+    V -->|"user interaction"| AC
 ```
 
 - **Action Creators**: Functions that create action objects describing *what happened*
@@ -460,7 +430,7 @@ is to dispatch an Action — a plain object describing what happened.
 store.dispatch({ type: 'INCREMENT_CART', payload: { productId: 5 } })
 
 // You NEVER do:
-store.state.cart.items.push(product) // ❌ Forbidden
+store.state.cart.items.push(product) // Wrong: Forbidden
 ```
 
 **Principle 3 — Changes are Made with Pure Reducer Functions:**
@@ -492,25 +462,11 @@ function cartReducer(state = { items: [], total: 0 }, action) {
 
 Elm is a purely functional language that compiles to JavaScript. Its architecture later heavily influenced Redux:
 
-```
-┌────────────────────────────────────────────────┐
-│                                                │
-│   MODEL         The application state.         │
-│   (State)       A single immutable record.     │
-│       │                                        │
-│       │  view function                         │
-│       ▼                                        │
-│   VIEW          A function: Model → HTML       │
-│   (Template)    Pure — no side effects.        │
-│       │                                        │
-│       │  user interaction sends Msg            │
-│       ▼                                        │
-│   UPDATE        A function: (Msg, Model) → Model│
-│   (Reducer)     Pure — returns new Model.      │
-│       │                                        │
-│       └────────────────────────────────────────┘
-│
-└────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    M["Model<br><small>the whole app state, one immutable value</small>"] -->|"view: Model → HTML (pure)"| V["View"]
+    V -->|"the user's interaction sends a message"| U["Update<br><small>(message, Model) → new Model (pure)</small>"]
+    U -->|"the new model"| M
 ```
 
 The Elm architecture guarantees that **no runtime exceptions can occur** (Elm has no `null`, no undefined is not a function) and that every state transition is perfectly trackable.

@@ -20,8 +20,8 @@ We established in [Understanding state](03_understanding_state.md) that state is
 
 This becomes especially tricky because of a fundamental mismatch:
 
-> 🌐 Users expect a **stateful experience** — they stay logged in, their cart persists, the page "remembers" them.
-> 📡 But HTTP, the protocol that delivers the web, is **stateless** by design.
+> Users expect a **stateful experience** — they stay logged in, their cart persists, the page "remembers" them.
+> But HTTP, the protocol that delivers the web, is **stateless** by design.
 
 This section explores that tension and the two primary strategies for resolving it.
 
@@ -117,16 +117,16 @@ flowchart LR
 - A **shopping cart** stored in `localStorage` — the client owns it, syncs to the server on checkout.
 
 #### Advantages
-- ✅ Fast, responsive UX (no round-trip for every state change)
-- ✅ Works offline or with intermittent connectivity
-- ✅ Reduces server load (server just serves data)
-- ✅ Great for complex, interactive UIs
+- Fast, responsive UX (no round-trip for every state change)
+- Works offline or with intermittent connectivity
+- Reduces server load (server just serves data)
+- Great for complex, interactive UIs
 
 #### Disadvantages
-- ⚠️ State can get out of sync with server (stale data)
-- ⚠️ Client-side state is **mutable by the user** (inspect/tamper with localStorage, JS variables)
-- ⚠️ More complex state management code required on the frontend
-- ⚠️ Security-sensitive logic must still be enforced on the server
+- State can get out of sync with server (stale data)
+- Client-side state is **mutable by the user** (inspect/tamper with localStorage, JS variables)
+- More complex state management code required on the frontend
+- Security-sensitive logic must still be enforced on the server
 
 ---
 
@@ -138,21 +138,14 @@ In this model, the server is the **source of truth** and the **orchestrator** of
 
 #### How It Works
 
-```
-┌─────────────┐                         ┌─────────────┐
-│   CLIENT    │                         │   SERVER    │
-│             │  → "User clicked 'Add'" │             │
-│  Thin view  │ ──────────────────────► │  Holds:     │
-│  Just       │                         │  - Session  │
-│  renders    │ ◄────────────────────── │  - Cart     │
-│  what       │  ← "Here's the new page"│  - State    │
-│  server     │                         │  - Flow     │
-│  sends      │                         │             │
-└─────────────┘                         └─────────────┘
-                                              ↑
-                                        Server decides
-                                        what's allowed
-                                        and what comes next
+```mermaid
+sequenceDiagram
+    participant C as Client (a thin view)
+    participant S as Server (holds session, cart, flow)
+    C->>S: "The user clicked Add"
+    Note over S: decides what's allowed and what comes next
+    S-->>C: "Here's the new page"
+    Note over C: just renders what it receives
 ```
 
 - The server **stores session state** — it knows who the user is, what they've done, and what they're allowed to do next.
@@ -172,16 +165,16 @@ In this model, the server is the **source of truth** and the **orchestrator** of
 - **Checkout flows** with strict step sequencing — the server dictates whether you can proceed to payment or must go back.
 
 #### Advantages
-- ✅ Server is always the authoritative source of truth — no desync
-- ✅ Harder to tamper with (client holds no sensitive state)
-- ✅ Simpler client code
-- ✅ Easier to enforce business rules and security constraints
+- Server is always the authoritative source of truth — no desync
+- Harder to tamper with (client holds no sensitive state)
+- Simpler client code
+- Easier to enforce business rules and security constraints
 
 #### Disadvantages
-- ⚠️ Slower UX — every interaction requires a server round-trip
-- ⚠️ Higher server load — server must maintain state for all active users
-- ⚠️ Poor offline support — app is unusable without a connection
-- ⚠️ Less interactive / dynamic feel
+- Slower UX — every interaction requires a server round-trip
+- Higher server load — server must maintain state for all active users
+- Poor offline support — app is unusable without a connection
+- Less interactive / dynamic feel
 
 ---
 
@@ -208,7 +201,7 @@ Most production applications today use a **hybrid**:
 
 ```
 User clicks "Add to Cart"
-  → Client updates cart state immediately (optimistic update) ✅ Fast
+  → Client updates cart state immediately (optimistic update), which feels fast
   → Client sends request to server in background
   → Server confirms (or rejects)
   → Client reconciles local state with server response

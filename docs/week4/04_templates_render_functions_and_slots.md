@@ -37,10 +37,10 @@ The content inside `{{ }}` is a **JavaScript expression** evaluated in the conte
 **Cannot contain**: `if` statements, `for` loops, variable declarations (`let`, `const`). These belong in `computed` or `methods`.
 
 ```html
-<!-- ❌ NOT valid inside {{ }} -->
+<!-- Wrong: NOT valid inside {{ }} -->
 {{ if (score > 90) { return 'A'; } }}
 
-<!-- ✅ Use ternary instead -->
+<!-- Right: Use ternary instead -->
 {{ score > 90 ? 'A' : 'B' }}
 ```
 
@@ -86,7 +86,8 @@ data() {
 <!-- v-html bypasses escaping — ONLY use with trusted content! -->
 <div v-html="trustedHtmlContent"></div>
 ```
-> ⚠️ **Never use `v-html` on user-generated content.** It opens the door to XSS vulnerabilities.
+!!! warning "Never use `v-html` on user-generated content"
+    It lets an attacker run scripts in other users' browsers (XSS).
 
 ---
 
@@ -268,7 +269,7 @@ Think of a slot like a **hole** or **placeholder** in the component's template t
       <h2>{{ title }}</h2>
     </div>
     <div class="card-body">
-      <slot></slot>   <!-- 👈 Parent content goes HERE -->
+      <slot></slot>   <!-- the parent's content goes here -->
     </div>
   </div>
 </template>
@@ -441,14 +442,22 @@ The same `CourseList` component works with **both** layouts without any changes 
 
 ### Slots vs Props — When to Use Which?
 
-| Scenario | Use Props | Use Slots |
+| Scenario | Props | Slots |
 |---|---|---|
-| Passing plain data (text, numbers, booleans) | ✅ | ❌ |
-| Passing an object or array | ✅ | ❌ |
-| Passing HTML structure | ❌ (use `v-html` carefully) | ✅ |
-| Passing other components | ❌ | ✅ |
-| Letting parent control layout/structure | ❌ | ✅ |
-| Sharing child's internal data with parent's template | ❌ | ✅ Scoped Slot |
+| Passing plain data (text, numbers, booleans) | Yes | No |
+| Passing an object or array | Yes | No |
+| Passing HTML structure | No (`v-html` only for trusted HTML) | Yes |
+| Passing other components | No | Yes |
+| Letting the parent control layout | No | Yes |
+| Letting the parent's template use the child's data | No | Yes, a scoped slot |
+
+---|---|---|
+| Passing plain data (text, numbers, booleans) | | |
+| Passing an object or array | | |
+| Passing HTML structure | (use `v-html` carefully) | |
+| Passing other components | | |
+| Letting parent control layout/structure | | |
+| Sharing child's internal data with parent's template | | Scoped Slot |
 
 ---
 
@@ -478,25 +487,22 @@ The same `CourseList` component works with **both** layouts without any changes 
 ### Component Architecture Pattern
 
 ??? abstract "Recap card"
-    ```text
-    ┌─────────────── App.vue ──────────────────┐
-    │                                          │
-    │  <NavBar />           <Footer />         │
-    │                                          │
-    │  <CourseList>                            │
-    │    <template #default="{ course }">      │
-    │      <CourseCard                         │
-    │        :course="course"          ← Props │
-    │        @enroll="handleEnroll"   ← Events │
-    │      >                                   │
-    │        <template #actions>      ← Slots  │
-    │          <WishlistButton />              │
-    │        </template>                       │
-    │      </CourseCard>                       │
-    │    </template>                           │
-    │  </CourseList>                           │
-    │                                          │
-    └──────────────────────────────────────────┘
+    How the three ways of connecting components fit together in one page:
+
+    ```html
+    <!-- App.vue -->
+    <NavBar />
+    <CourseList :courses="courses">                 <!-- prop: data goes down -->
+      <template #default="{ course }">              <!-- scoped slot: the child lends its item -->
+        <CourseCard :course="course"                <!-- prop -->
+                    @enroll="handleEnroll">         <!-- event: messages come up -->
+          <template #actions>                       <!-- named slot: the parent supplies markup -->
+            <WishlistButton />
+          </template>
+        </CourseCard>
+      </template>
+    </CourseList>
+    <Footer />
     ```
 
 ## Check yourself

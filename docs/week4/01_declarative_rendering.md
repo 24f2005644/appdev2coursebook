@@ -97,8 +97,9 @@ All those UI elements are bound to `isLoggedIn`, `user.courses`, `user.theme` et
 - **Where state lives**: Server (session, database).
 - **How rendering works**: On every state change, client sends a request → server processes it → server renders full HTML page → sends entire new HTML back → browser replaces/reloads the page.
 
-```
-User Action → HTTP Request → Server processes → Full HTML Response → Browser re-renders page
+```mermaid
+flowchart LR
+    A["User action"] --> B["HTTP request"] --> C["Server builds the page"] --> D["Full HTML response"] --> E["Browser redraws the whole page"]
 ```
 
 **Advantages**: Simple mental model, good SEO by default, single source of truth.
@@ -453,8 +454,8 @@ The element is **always rendered and stays in the DOM**. Only its CSS `display` 
 | **DOM presence** | Removed when false | Always in DOM |
 | **Initial render cost** | Low (if initially false, nothing is rendered) | Higher (always renders) |
 | **Toggle cost** | High (mount/unmount cycle) | Very Low (just CSS toggle) |
-| **Supports `v-else`** | ✅ Yes | ❌ No |
-| **Lifecycle hooks fire?** | ✅ Yes (created, mounted, destroyed) | ❌ No (element stays alive) |
+| **Supports `v-else`** | Yes | No |
+| **Lifecycle hooks fire?** | Yes (created, mounted, destroyed) | No (element stays alive) |
 | **Best for** | Conditions that rarely change | Conditions that toggle frequently |
 
 **Rule of Thumb**:
@@ -568,17 +569,11 @@ Vue doesn't directly manipulate the real browser DOM for every data change (that
 4. Vue computes the **minimal set of real DOM operations** needed.
 5. Vue applies only those changes to the real browser DOM.
 
-```
-Data Change
-    │
-    ▼
-New Virtual DOM Tree
-    │
-    ▼ (diff algorithm)
-Old Virtual DOM Tree ─────→ Compute minimal diff
-                                  │
-                                  ▼
-                           Patch real DOM (only changed nodes)
+```mermaid
+flowchart TD
+    A["Data changes"] --> B["Render a new virtual DOM tree"]
+    B --> C["Compare it with the previous tree (diff)"]
+    C --> D["Patch only the changed nodes in the real DOM"]
 ```
 
 ---
@@ -631,13 +626,13 @@ Vue now only **inserts one new element** and efficiently reuses the rest.
 ### `:key` Best Practices
 
 ```html
-<!-- ✅ BEST: Use a unique, stable ID from your data -->
+<!-- Best: a unique, stable ID from your data -->
 <li v-for="user in users" :key="user.id">{{ user.name }}</li>
 
-<!-- ⚠️ ACCEPTABLE for static, non-reordering lists: Use index -->
+<!-- Acceptable only for lists that never reorder or filter: the index -->
 <li v-for="(item, index) in staticList" :key="index">{{ item }}</li>
 
-<!-- ❌ AVOID: Using index when list can be reordered/filtered -->
+<!-- Wrong: the index, when the list can be reordered or filtered -->
 <!-- Using index as key on a dynamic list defeats the purpose -->
 ```
 
@@ -652,7 +647,7 @@ Vue now only **inserts one new element** and efficiently reuses the rest.
   <h3>{{ course.title }}</h3>
   <p>Instructor: {{ course.instructor }}</p>
   <span :class="{ completed: course.isCompleted }">
-    {{ course.isCompleted ? '✅ Completed' : '⏳ In Progress' }}
+    {{ course.isCompleted ? 'Completed' : 'In progress' }}
   </span>
 </div>
 ```

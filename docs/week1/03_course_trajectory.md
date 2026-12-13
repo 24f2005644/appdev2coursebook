@@ -65,31 +65,24 @@ M — Markup        →  Pre-built HTML (generated at build time, not request ti
 #### Traditional vs. JAMStack Architecture
 
 **Traditional (Server-Side Rendered):**
+```mermaid
+flowchart LR
+    U["Request"] --> F["Flask queries the database<br>and renders a template"] --> H["A complete HTML page"]
 ```
-User Request
-    │
-    ▼
-Web Server (Flask)
-    │  Queries DB
-    │  Renders HTML template
-    │
-    ▼
-Complete HTML page sent to browser
-(This happens on EVERY page request)
-```
+
+This happens on every page request.
 
 **JAMStack:**
-```
-Build Time (once):
-  Source files → Static Site Generator → Pre-built HTML/CSS/JS files
-                                               │
-                                        Deployed to CDN
-
-Runtime (every user request):
-  User → CDN (nearest server) → Static files served instantly
-              │
-              │  (Dynamic needs handled by)
-              └──► API calls to backend services (decoupled)
+```mermaid
+flowchart LR
+    subgraph build ["Build time (once)"]
+        S["Source files"] --> G["Static site generator"] --> F["HTML, CSS, JS files"]
+    end
+    F -->|"deployed to"| CDN["CDN"]
+    subgraph run ["Each visit"]
+        U["User"] --> CDN
+        U -.->|"dynamic parts"| API["Backend APIs"]
+    end
 ```
 
 #### Benefits of JAMStack
@@ -283,19 +276,12 @@ Web technologies are no longer limited to the browser. Several approaches exist 
 | **React Native** | JS (not web) | Native UI components, JS logic — not a web view |
 
 #### Electron Architecture (Example)
-```
-┌────────────────────────────────┐
-│       Desktop Window           │
-│  ┌──────────────────────────┐  │
-│  │   Chromium Browser       │  │
-│  │   (renders your web app) │  │
-│  └──────────────────────────┘  │
-│  ┌──────────────────────────┐  │
-│  │   Node.js Runtime        │  │
-│  │   (accesses OS: files,   │  │
-│  │    notifications, etc.)  │  │
-│  └──────────────────────────┘  │
-└────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph win ["Desktop window (an Electron app)"]
+        C["Chromium<br>renders your web app"]
+        N["Node.js<br>reaches the OS: files, notifications"]
+    end
 ```
 Examples: VS Code, GitHub Desktop, Slack, Discord — all built with Electron.
 
@@ -386,13 +372,29 @@ Returns exactly the fields requested — no more, no less.
 
 For **real-time, bi-directional communication** (REST is request-response only):
 
-```
-REST:       Client ──request──► Server ──response──► Client
-            (Client must ask for every update)
+=== "REST: the client asks each time"
 
-WebSocket:  Client ◄──────────────────────────────► Server
-            (Both can send messages at any time — persistent connection)
-```
+    ```mermaid
+    sequenceDiagram
+        participant C as Client
+        participant S as Server
+        C->>S: request
+        S-->>C: response
+        C->>S: request (to check for updates)
+        S-->>C: response
+    ```
+
+=== "WebSocket: either side, any time"
+
+    ```mermaid
+    sequenceDiagram
+        participant C as Client
+        participant S as Server
+        Note over C,S: one connection stays open
+        S-->>C: message
+        C->>S: message
+        S-->>C: message
+    ```
 
 **Use cases**: Live chat, real-time dashboards, collaborative editing, gaming, stock tickers.
 
@@ -406,35 +408,17 @@ WebSocket:  Client ◄───────────────────�
     - Background tasks (Celery + Redis) keep slow work such as emails and reports out of the request–response cycle.
 
 ??? abstract "Recap card"
-    ```text
-    MAD-II TRAJECTORY
-    │
-    ├── 3.1 ADVANCED FRONTEND DEVELOPMENT
-    │     ├── JavaScript (deep dive: ES6+, async, modules, ecosystem)
-    │     ├── JAMStack (JS + APIs + Markup — CDN-first architecture)
-    │     └── Vue.js (Component-based UI: reactive, declarative, reusable)
-    │
-    └── 3.2 ADDITIONAL CORE TOPICS
-          ├── Async Messaging & Background Tasks
-          │     └── Celery + Redis: offload slow work from request handlers
-          │
-          ├── SPA (Single Page Apps)
-          │     └── JS intercepts navigation, no full page reloads
-          │
-          ├── PWA (Progressive Web Apps)
-          │     └── Service Workers + Manifest = offline + installable
-          │
-          ├── Mobile & Standalone Deployments
-          │     └── PWA, Capacitor, Electron — web tech beyond the browser
-          │
-          ├── Performance
-          │     └── Measure → Profile → Optimize → (Core Web Vitals)
-          │
-          └── Alternatives to REST
-                ├── GraphQL: Flexible queries, single endpoint, no over/under-fetching
-                ├── gRPC: High-performance binary protocol for microservices
-                └── WebSockets: Real-time bi-directional persistent connections
-    ```
+    | Topic | In one line |
+    |---|---|
+    | **JavaScript** | ES6+, async code, modules and the tooling around them |
+    | **JAMStack** | JavaScript + APIs + pre-built markup served from a CDN |
+    | **Vue** | Reactive, declarative, reusable components |
+    | **Background tasks** | Celery and Redis move slow work out of request handlers |
+    | **SPA** | JavaScript handles navigation, so pages don't fully reload |
+    | **PWA** | A service worker and a manifest make a site work offline and installable |
+    | **Beyond the browser** | Capacitor and Electron package web apps for phones and desktops |
+    | **Performance** | Measure, profile, optimise; Core Web Vitals |
+    | **Beyond REST** | GraphQL (flexible queries), gRPC (fast binary calls between services), WebSockets (two-way, real time) |
 
 ## Check yourself
 

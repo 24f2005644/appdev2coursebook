@@ -17,355 +17,192 @@
 
 ---
 
-## Consuming Webhooks — Setting Up a Receiver
+## Setting up a receiver
 
-### What Does "Consuming a Webhook" Mean?
-To *consume* a webhook means your application **acts as the receiver** — you set up an HTTP endpoint that an external service will call whenever a subscribed event occurs.
+Receiving ("consuming") a webhook takes three steps.
 
-### Step-by-Step: Setting Up a Webhook Receiver
-
-#### Step 1 — Create a Receiver Endpoint in Your Web App
-
-This is just a normal HTTP route in your framework that handles `POST` requests:
+**1. Add a route** to your Flask app. Many event types can arrive at the same URL, so read the event type (GitHub puts it in the `X-GitHub-Event` header) and branch on it:
 
 ```python
-# Flask (Python)
-from flask import Flask, request, jsonify
-
-app = Flask(__name__)
-
-@app.route('/webhooks/github', methods=['POST'])
+@app.post("/webhooks/github")
 def github_webhook():
+    event = request.headers.get("X-GitHub-Event", "")
     payload = request.get_json()
-    event_type = request.headers.get('X-GitHub-Event')
 
-    # Immediately acknowledge receipt
-    # (hand off heavy work to a background queue)
-    process_event.delay(event_type, payload)   # e.g., Celery task
-    return '', 200
+    if event == "push":
+        handle_push.delay(payload)          # Celery task: slow work happens later
+    elif event == "pull_request":
+        handle_pull_request.delay(payload)
+    elif event == "ping":
+        pass                                # GitHub sends this when you first add the hook
+    else:
+        app.logger.info("Ignoring event %s", event)
+
+    return "", 204                          # always acknowledge quickly
 ```
 
-```javascript
-// Express.js (Node.js)
-const express = require('express');
-const app = express();
-app.use(express.json());
+The endpoint must be reachable over **HTTPS**, reply with a `2xx` within the sender's time limit, and cope with the same event arriving twice.
 
-app.post('/webhooks/github', (req, res) => {
-    const eventType = req.headers['x-github-event'];
-    const payload = req.body;
+**2. Register the URL with the provider.** Usually this is a settings page:
 
-    // Queue for background processing
-    taskQueue.add({ eventType, payload });
+- **GitHub:** repository → Settings → Webhooks → Add webhook. Enter the payload URL, choose `application/json`, set a **secret**, and pick the events.
+- **GitLab:** project → Settings → Webhooks. Enter the URL, a **secret token**, and tick the triggers, such as push events.
 
-    res.sendStatus(200);  // Respond immediately
-});
-```
-
-**Key requirements for your endpoint:**
-- Must be publicly accessible via **HTTPS** (most providers reject plain `http://`)
-- Must respond with `2xx` within the sender's timeout window
-- Must be **idempotent** — handle duplicate deliveries gracefully (providers may retry on network failures)
-
----
-
-#### Step 2 — Register Your Endpoint URL with the Provider
-
-Once your endpoint is live, you register it in the third-party service's settings so it knows where to send events.
-
-**Example: GitLab Webhook Configuration**
-
-Path: `GitLab Project → Settings → Webhooks`
-
-```
-URL:          https://yourapp.com/webhooks/gitlab
-Secret Token: my_shared_secret_token
-Trigger:      [x] Push events
-              [x] Merge request events
-              [ ] Tag push events
-SSL:          [x] Enable SSL verification
-```
-
-**Example: GitHub Webhook Configuration**
-
-Path: `GitHub Repo → Settings → Webhooks → Add webhook`
-
-```
-Payload URL:   https://yourapp.com/webhooks/github
-Content type:  application/json
-Secret:        my_shared_secret
-Events:        [x] Just the push event
-               ( ) Send me everything
-               ( ) Let me select individual events
-```
-
-**Example: Twilio (StatusCallback in API request body)**
+Some providers take the URL with each API call instead. With Twilio you pass it when sending a message:
 
 ```python
-# Register callback URL at request time, not in a settings panel
-response = twilio_client.messages.create(
+twilio_client.messages.create(
     to="+919876543210",
-    from_="+1415XXXXXXX",
-    body="Hello!",
-    status_callback="https://yourapp.com/webhooks/twilio"  # ← callback URL
+    from_=TWILIO_NUMBER,
+    body="Your assignment is due tomorrow",
+    status_callback="https://myapp.com/twilio/sms-status",
 )
 ```
 
+**3. Handle the events** and reply, as in the route above.
+
 ---
 
-#### Step 3 — Handle Events and Respond
+## Debugging
 
-Different event types will arrive at the same endpoint. Inspect headers or the payload to branch logic:
+Webhooks are awkward to debug because **you don't send the request**: someone else's server does, whenever the event happens. Three tools help.
 
-```python
-@app.route('/webhooks/github', methods=['POST'])
-def github_webhook():
-    event_type = request.headers.get('X-GitHub-Event', '')
-    payload = request.get_json()
+### See what the provider sends
 
-    if event_type == 'push':
-        handle_push(payload)
-    elif event_type == 'pull_request':
-        handle_pull_request(payload)
-    elif event_type == 'ping':
-        pass  # GitHub sends a ping when first setting up a webhook
-    else:
-        app.logger.warning(f"Unhandled event type: {event_type}")
+Sites such as **Webhook.site** or **RequestBin** give you a temporary public URL and show every request that arrives there. Register that URL with the provider, trigger an event (push a commit), and you can read the exact headers and body before writing any code:
 
-    return '', 200  # Always acknowledge
+```http
+POST /3f1c9a… HTTP/1.1
+Content-Type: application/json
+X-Gitlab-Event: Push Hook
+X-Gitlab-Token: my_shared_secret_token
+
+{"object_kind": "push", "ref": "refs/heads/main", "commits": [{"message": "Fix login bug"}]}
 ```
 
----
+### Send it yourself
 
-## Debugging Webhook Integrations
+With a real payload in hand, replay it at your own server with **curl** or **Postman** whenever you like, instead of pushing commits to trigger it. This is also how you test bad input: a missing header, a wrong token, invalid JSON.
 
-Webhooks introduce a unique debugging challenge: **you don't initiate the request** — an external service does. Standard browser-based debugging doesn't apply. Three key tools address this:
-
----
-
-### Tool 1: RequestBin — Dummy Inspection Endpoint
-
-**[RequestBin](https://requestbin.com)** (and similar tools like **Webhook.site**, **Pipedream**) create a temporary, publicly accessible HTTPS endpoint that **captures and displays all incoming requests** for inspection.
-
-**Workflow:**
-1. Create a new "bin" → Get a unique URL like `https://enbzfbpflgdnt.x.pipedream.net`
-2. Register that URL as your webhook endpoint in (e.g.) GitLab settings
-3. Trigger an event (e.g., push a commit)
-4. Open RequestBin in your browser → see the full request details:
-   - All request headers (including secret/signature headers)
-   - Full request body (the webhook payload)
-   - HTTP method, timestamp, IP address
-
-```
-RequestBin Captured Request:
-┌───────────────────────────────────────────────────────────────────┐
-│  POST  https://enbzfbpflgdnt.x.pipedream.net                      │
-│                                                                   │
-│  HEADERS:                                                         │
-│    Content-Type:         application/json                         │
-│    X-Gitlab-Event:       Push Hook                                │
-│    X-Gitlab-Token:       my_shared_secret_token                   │
-│    X-Gitlab-Instance:    https://gitlab.com                       │
-│                                                                   │
-│  BODY:                                                            │
-│  {                                                                │
-│    "object_kind": "push",                                         │
-│    "ref": "refs/heads/main",                                      │
-│    "commits": [ { "message": "Fix login bug", ... } ]            │
-│  }                                                                │
-└───────────────────────────────────────────────────────────────────┘
-```
-
-**Use case:** Understand exactly what payload shape and headers your provider sends — *before* writing any receiver code.
-
----
-
-### Tool 2: `curl` & Postman — Manual Request Crafting
-
-Once you've captured a real payload from RequestBin, you can **replay it manually** against your actual receiver endpoint during development:
-
-**Using `curl`:**
 ```bash
-curl -X POST https://yourapp.com/webhooks/gitlab \
+curl -X POST http://localhost:5000/webhooks/gitlab \
   -H "Content-Type: application/json" \
   -H "X-Gitlab-Event: Push Hook" \
   -H "X-Gitlab-Token: my_shared_secret_token" \
-  -d '{
-    "object_kind": "push",
-    "ref": "refs/heads/main",
-    "commits": [{ "message": "Fix login bug", "author": {"name": "Vinay"} }]
-  }'
+  -d '{"object_kind": "push", "ref": "refs/heads/main", "commits": []}'
 ```
 
-**Using Postman:**
-1. New request → `POST` → paste your endpoint URL
-2. Headers tab → add `X-Gitlab-Event`, `Content-Type`, `X-Gitlab-Token`
-3. Body tab → raw → JSON → paste captured payload
-4. Hit Send → inspect your server's response and logs
+### Let the provider reach your laptop
 
-**Why this is valuable:**
-- Trigger your webhook handler **on demand** without committing code to a repo
-- Test edge cases (bad payloads, missing headers, large commits lists)
-- Rapidly iterate on handler logic without waiting for a real event
+A provider on the internet can't reach `localhost:5000`. **ngrok** creates a tunnel: it gives you a public HTTPS address and forwards everything sent there to your machine.
 
----
-
-### Tool 3: `ngrok` — Expose Localhost to the Internet
-
-The biggest challenge during local development: your laptop runs on `localhost:5000`, which is **not publicly accessible** — the webhook provider can't reach it.
-
-**ngrok** solves this by creating a **secure tunnel** from a public HTTPS URL to your local server:
-
-```
-[GitHub] ──── POST https://abc123.ngrok.io/webhooks/github ────► [ngrok servers]
-[ngrok servers] ──── forwards to ────────────────────────────────► [localhost:5000]
+```mermaid
+flowchart LR
+    GH["GitHub"] -->|"POST https://abc123.ngrok-free.app/webhooks/github"| NG["ngrok servers"]
+    NG -->|"tunnel"| L["flask run on localhost:5000"]
 ```
 
-**Setup and usage:**
 ```bash
-# 1. Install ngrok (download from ngrok.com or use package manager)
-# 2. Authenticate (one-time)
-ngrok config add-authtoken YOUR_AUTH_TOKEN
-
-# 3. Start your local server (e.g., Flask on port 5000)
-python app.py  # running on localhost:5000
-
-# 4. In a separate terminal, open the tunnel
-ngrok http 5000
+ngrok config add-authtoken YOUR_AUTH_TOKEN   # once
+flask run                                    # terminal 1: your app on port 5000
+ngrok http 5000                              # terminal 2: prints the public URL
 ```
 
-Output:
-```
-ngrok
-
-Session Status:     online
-Web Interface:      http://127.0.0.1:4040
-Forwarding:         https://abc123.ngrok-free.app -> http://localhost:5000
-Forwarding:         http://abc123.ngrok-free.app  -> http://localhost:5000
-
-Connections:        ttl=0, opn=0, rt1=0.00, rt5=0.00, p50=0.00, p90=0.00
-```
-
-5. Copy `https://abc123.ngrok-free.app` and register it as your webhook URL in GitLab/GitHub settings.
-6. Now real webhook events from GitHub will arrive at your `localhost:5000` — you can set breakpoints, inspect logs, debug normally.
-
-**ngrok also provides a local web inspector** at `http://127.0.0.1:4040` — a dashboard showing all tunnelled requests and responses, with the ability to **replay** any request.
+Register the `https://…ngrok-free.app` URL with the provider, and real events now reach your laptop, where you can use breakpoints and logs as usual. ngrok's inspector at `http://127.0.0.1:4040` lists every request and can **replay** one with a click. The free URL changes each time you restart ngrok, so update the provider's settings when it does.
 
 ---
 
-## Securing Webhooks
+## Securing webhooks
 
-Since your webhook endpoint is a **public HTTPS URL**, anyone on the internet can POST to it. Without security, a malicious actor could:
-- Send fake events to trigger unintended actions in your app
-- Replay old legitimate events
-- Flood your endpoint with spoofed requests (DoS)
+Your webhook URL is public, so anyone can send it a request. Without a check, an attacker can send fake events (a payment that never happened), resend old real ones, or flood the endpoint.
 
----
+### Why not just allow the provider's IP addresses?
 
-### Challenge: Why Not Just Whitelist IPs?
+You could accept requests only from the provider's published IP ranges, but those ranges change, are often shared cloud addresses, and may be hidden behind proxies. Keeping the list right is a chore, and a stale list either blocks real events or lets others in. Use it, at most, as an extra layer.
 
-A naive first approach: only accept requests from the IP addresses of the provider (e.g., GitHub's known IP ranges).
+### Option 1: a shared secret token
 
-**Problems with IP whitelisting:**
-1. **Dynamic IP ranges**: Cloud providers (AWS, GCP, Azure) regularly rotate and expand IP ranges. GitHub's IP list can change and must be maintained manually.
-2. **Shared infrastructure**: Many SaaS services run on shared cloud infrastructure where IPs aren't exclusively theirs.
-3. **Operational burden**: Your firewall rules or allowlists become a maintenance headache.
-4. **CDN / proxy complexity**: Requests may arrive through CDN edge nodes with different source IPs.
+When you register the webhook you choose a long random secret, and the provider sends it back in a header with every request. GitLab uses `X-Gitlab-Token`:
 
-IP whitelisting is therefore **not a reliable or scalable security mechanism** for webhooks.
-
----
-
-### Solution 1: Shared Secret Token in Headers
-
-The most common and recommended pattern:
-
-1. When registering your webhook, you provide a **secret token** (a long random string).
-2. The provider includes this secret in **every** webhook request inside a custom HTTP header.
-3. Your receiver checks the header — if missing or wrong, reject with `401 Unauthorized`.
-
-**Example: GitLab `X-Gitlab-Token`**
-
-Registration:
-```
-GitLab Settings → Webhooks → Secret Token: sup3r_s3cr3t_tok3n_abc123
-```
-
-Your receiver:
 ```python
-GITLAB_SECRET = "sup3r_s3cr3t_tok3n_abc123"
-
-@app.route('/webhooks/gitlab', methods=['POST'])
+@app.post("/webhooks/gitlab")
 def gitlab_webhook():
-    token = request.headers.get('X-Gitlab-Token', '')
-
-    if token != GITLAB_SECRET:
-        return 'Unauthorized', 401   # Reject invalid requests
-
-    payload = request.get_json()
-    # ... process safely
-    return '', 200
+    token = request.headers.get("X-Gitlab-Token", "")
+    if not hmac.compare_digest(token, GITLAB_SECRET):
+        return "Unauthorized", 401
+    ...
 ```
 
-**Limitation**: The secret token is sent as **plaintext** in the header. If your connection is intercepted (always use HTTPS!) or the token is leaked, an attacker can forge requests.
+It's simple, but the secret itself travels with every request, so anyone who sees one request (in a log, through a misconfigured proxy) can forge others. Always use HTTPS.
 
----
+### Option 2: an HMAC signature
 
-### Solution 2: HMAC Signature Validation (The Gold Standard)
+The stronger approach: the provider uses the shared secret to compute a **signature** of the request body,
 
-More robust: the provider uses your shared secret to **cryptographically sign** the request payload using **HMAC-SHA256**. They include the signature in a header. You recompute the signature server-side and compare.
-
-**How HMAC Signing Works:**
-```
-Signature = HMAC-SHA256(key=SECRET, message=RAW_REQUEST_BODY)
+```text
+signature = HMAC-SHA256(key = secret, message = raw request body)
 ```
 
-The provider sends: `X-Hub-Signature-256: sha256=<hex_digest>`
+and sends it in a header; GitHub uses `X-Hub-Signature-256: sha256=<hex>`. Your server computes the same thing with its copy of the secret and compares. The secret never travels, and changing even one byte of the body changes the signature, so a captured request can't be edited and resent as something else.
 
-Your receiver recomputes and compares:
-```python
-import hmac
+### Worked example: verifying GitHub's signature
+
+``` { .python title="signed_webhook.py" }
 import hashlib
+import hmac
+import os
 
-GITHUB_SECRET = b"my_github_webhook_secret"
+from flask import Flask, request
 
-@app.route('/webhooks/github', methods=['POST'])
+app = Flask(__name__)
+SECRET = os.environ.get("GITHUB_WEBHOOK_SECRET", "dev-secret").encode()
+
+def signature_ok(raw_body, header):
+    expected = "sha256=" + hmac.new(SECRET, raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, header)
+
+@app.post("/webhooks/github")
 def github_webhook():
-    signature_header = request.headers.get('X-Hub-Signature-256', '')
-    raw_body = request.get_data()  # Raw bytes — don't parse yet
+    if not signature_ok(request.get_data(), request.headers.get("X-Hub-Signature-256", "")):
+        return "Invalid signature", 401
+    event = request.headers.get("X-GitHub-Event")
+    if event == "push":
+        print("push to", request.get_json()["ref"])
+    return "", 204
 
-    # Recompute expected signature
-    expected_sig = 'sha256=' + hmac.new(
-        GITHUB_SECRET,
-        raw_body,
-        hashlib.sha256
-    ).hexdigest()
-
-    # Constant-time comparison (prevents timing attacks)
-    if not hmac.compare_digest(expected_sig, signature_header):
-        return 'Forbidden', 403
-
-    # Signature verified — safe to process
-    payload = request.get_json()
-    process_event.delay(payload)
-    return '', 200
+if __name__ == "__main__":
+    client = app.test_client()
+    body = b'{"ref": "refs/heads/main"}'
+    good = "sha256=" + hmac.new(SECRET, body, hashlib.sha256).hexdigest()
+    for label, sig in [("signed", good), ("forged", "sha256=" + "0" * 64)]:
+        r = client.post("/webhooks/github", data=body,
+                        content_type="application/json",
+                        headers={"X-GitHub-Event": "push", "X-Hub-Signature-256": sig})
+        print(label, "->", r.status_code)
 ```
 
-**Why HMAC is better than plaintext tokens:**
-- The secret never travels in the request — only the *signature* does.
-- An attacker who intercepts a request gets the signature but not the secret — they cannot forge new requests.
-- Any tampering with the request body will invalidate the signature.
+```text
+push to refs/heads/main
+signed -> 204
+forged -> 401
+```
 
-### Summary: Security Options Ranked
+!!! tip "What to notice"
+    - The secret comes from an **environment variable**, not the source code, so it never ends up in Git.
+    - The signature is computed over `request.get_data()`, the **exact bytes received**. Check it before trusting anything in the body.
+    - `hmac.compare_digest` takes the same time whether the first character or the last one differs, so an attacker can't guess the signature by timing your replies.
 
-| Method | Ease | Security | Recommended |
-| :--- | :--- | :--- | :---: |
-| No validation | ✅ Trivial | ❌ None | ❌ Never |
-| IP whitelisting | ⚠️ Medium | ❌ Fragile | ❌ Avoid |
-| Secret token in header | ✅ Easy | ✅ Good (needs HTTPS) | ✅ Acceptable |
-| HMAC-SHA256 signature | ⚠️ Medium | ✅✅ Excellent | ✅ **Recommended** |
+!!! mistake "Common mistake: signing re-serialised JSON"
+    Computing the HMAC over `json.dumps(request.get_json())` fails even with the right secret, because re-serialising changes spacing and key order, and therefore the bytes. Always sign the raw body.
 
----
+A signature proves who sent a request, but an attacker could still **resend** a genuine one later. Providers that include a timestamp in the signed data (Stripe and Slack do) let you reject requests older than a few minutes; and storing processed event IDs, as on the [Webhooks](03_webhooks_deep_dive.md) page, makes a resent event harmless.
+
+| Method | Effort | Protection |
+|---|---|---|
+| No check | None | None: never do this |
+| IP allow-list | Medium, ongoing | Fragile; an extra layer at most |
+| Secret token in a header | Easy | Good over HTTPS, but the secret travels with each request |
+| HMAC signature | A few lines | Best: the secret never travels and the body can't be altered |
 
 ## Summary
 
@@ -377,30 +214,14 @@ def github_webhook():
     - IP allow-lists are fragile, because providers change IP ranges.
 
 ??? abstract "Recap card"
-    ```text
-    ┌────────────────────────────────────────────────────────────────────────┐
-    │                    WEBHOOK IMPLEMENTATION CHECKLIST                    │
-    ├───────────────────────────────────────────────────────────────────────┤
-    │ 1. Create POST endpoint in your web framework                          │
-    │ 2. Ensure endpoint is publicly accessible via HTTPS                    │
-    │ 3. Register URL + secret with the provider (GitLab/GitHub/Twilio...)  │
-    │ 4. Respond with 200 immediately; offload work to background queue     │
-    │ 5. Handle duplicate deliveries (idempotency)                          │
-    │                                                                        │
-    │ DEBUGGING TOOLKIT:                                                     │
-    │  • RequestBin / Webhook.site — inspect real payloads before coding    │
-    │  • curl / Postman — replay payloads manually during development       │
-    │  • ngrok — expose localhost to the internet for real event testing     │
-    │                                                                        │
-    │ SECURITY:                                                              │
-    │  • Never rely on IP whitelisting alone                                │
-    │  • Validate X-Gitlab-Token / X-Hub-Signature-256 on every request    │
-    │  • Use HMAC-SHA256 signature validation for production systems        │
-    │  • Always enforce HTTPS (reject plain HTTP)                           │
-    └────────────────────────────────────────────────────────────────────────┘
-    ```
+    | Stage | Checklist |
+    |---|---|
+    | Build | A `POST` route over HTTPS; reply `2xx` fast; slow work in Celery; ignore duplicate events |
+    | Register | The URL and a secret in the provider's settings (or per API call, as with Twilio) |
+    | Debug | Webhook.site to see payloads; curl or Postman to replay them; ngrok to reach localhost |
+    | Secure | Verify the HMAC signature (or token) on every request; secret in an environment variable; reject stale timestamps |
 
-> **Next up:** Shifting from Server-to-Server to Server-to-Client — how do we push updates to browsers? → [Client-side updates and push to client](06_client_side_updates_and_push_to_client.md).
+Next: from server-to-server to server-to-browser, in [Client-side updates and push to client](06_client_side_updates_and_push_to_client.md).
 
 ## Check yourself
 

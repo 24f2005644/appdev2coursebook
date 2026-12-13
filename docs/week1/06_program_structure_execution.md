@@ -66,42 +66,40 @@ The most common way to run JavaScript in a browser is via the `<script>` tag emb
 
 The **placement and attributes** of `<script>` tags dramatically affect both performance and correctness:
 
-```
-HTML Parsing:    ██████░░░░░░░░░░░██████████████████████████
-                        ↑
-                  Hits <script>
-                  without defer/async
+| Script tag | What happens | Verdict |
+|---|---|---|
+| `<script src>` in `<head>` | HTML parsing **stops** while the script downloads and runs; the page stays blank | Avoid |
+| `<script src>` at the end of `<body>` | The page appears first; the script starts downloading only at the end | The old best practice |
+| `<script defer src>` | Downloads in parallel with parsing; runs after the HTML is parsed, in order | Best for most scripts |
+| `<script async src>` | Downloads in parallel; runs as soon as it arrives, interrupting parsing, in any order | Independent scripts such as analytics |
 
-No attribute (in <head>):
-  HTML Parse: ████│                              │████████
-                  │ Script download + execute   │
-                  └─────────────────────────────┘
-  ❌ Blocks HTML parsing — page appears blank until script loads
-
-No attribute (at end of <body>) — Legacy best practice:
-  HTML Parse: ████████████████████████████████│
-                                              │ Script download + execute
-  ✅ Page content visible first, but script loads last
-
-defer (anywhere):
-  HTML Parse: ██████████████████████████████████│
-  Script DL:  ████████████████│                 │ Execute
-                               (Downloaded in   │ (After DOM ready)
-                                parallel)
-  ✅ Best for most scripts — parallel download, executes after DOM is ready
-
-async (anywhere):
-  HTML Parse: ████│        │███████████████████
-  Script DL:  ████│███████ Execute (immediately when downloaded)
-  ✅ Good for independent scripts (analytics, ads) — order not guaranteed
+```mermaid
+%%{init: {"themeVariables": {"titleColor": "#8a8a8a", "sectionBkgColor": "transparent", "altSectionBkgColor": "transparent", "sectionBkgColor2": "transparent", "gridColor": "#8a8a8a55"}}}%%
+gantt
+    title When each script runs
+    dateFormat HH:mm:ss
+    axisFormat %S s
+    section No attribute, in head
+    Parse HTML        :t1, 00:00:00, 2s
+    Download and run  :crit, t2, 00:00:02, 3s
+    Parse the rest    :t3, 00:00:05, 4s
+    section defer
+    Parse HTML        :t4, 00:00:00, 8s
+    Download          :t5, 00:00:00, 4s
+    Run               :t6, 00:00:08, 1s
+    section async
+    Parse HTML        :t7, 00:00:00, 4s
+    Download          :t8, 00:00:00, 4s
+    Run               :crit, t9, 00:00:04, 1s
+    Parse the rest    :t10, 00:00:05, 4s
 ```
 
 | Attribute | Download | Execute When | Blocks HTML? | Order Preserved? |
 |---|---|---|---|---|
-| None (in `<head>`) | Immediate | Immediately | ✅ Yes | ✅ Yes |
-| None (end of `<body>`) | After HTML | Immediately | ❌ No | ✅ Yes |
-| `defer` | Parallel | After DOM ready | ❌ No | ✅ Yes |
-| `async` | Parallel | When downloaded | ❌ No | ❌ No |
+| None (in `<head>`) | Immediate | Immediately | Yes | Yes |
+| None (end of `<body>`) | After HTML | Immediately | No | Yes |
+| `defer` | Parallel | After DOM ready | No | Yes |
+| `async` | Parallel | When downloaded | No | No |
 
 #### ES6 Modules in the Browser
 
@@ -190,7 +188,7 @@ Node.js replaces browser APIs with server/OS-oriented APIs:
 
 | Browser API | Node.js Equivalent | Purpose |
 |---|---|---|
-| `document`, `window` | ❌ Not available | No DOM in Node.js |
+| `document`, `window` | Not available | No DOM in Node.js |
 | `fetch` | `https` module / `node-fetch` | HTTP requests |
 | `localStorage` | `fs` module (file system) | Persistent storage |
 | — | `fs` (File System) | Read/write files |
@@ -235,7 +233,7 @@ The global object differs between environments — `globalThis` is the modern un
 | Browser | `window` | `window.setTimeout`, `window.fetch` |
 | Node.js | `global` | `global.setTimeout`, `global.process` |
 | Web Workers | `self` | `self.postMessage` |
-| **Any (ES2020+)** | `globalThis` | ✅ Works everywhere |
+| **Any (ES2020+)** | `globalThis` | Works everywhere |
 
 ```javascript
 // Safe global access — works in browser, Node.js, Web Workers, and Deno:
@@ -388,7 +386,7 @@ IDEs like VS Code read JSDoc comments and show them in autocomplete tooltips —
 
 #### Comment Best Practices
 
-| ✅ Good Comments | ❌ Bad Comments |
+| Good Comments | Bad Comments |
 |---|---|
 | Explain *why* a decision was made | Restate what the code obviously does |
 | Document non-obvious side effects | Comment every single line |
@@ -397,16 +395,16 @@ IDEs like VS Code read JSDoc comments and show them in autocomplete tooltips —
 | JSDoc for public API functions | Use comments to compensate for unclear variable names |
 
 ```javascript
-// ❌ Bad — states the obvious:
+// Wrong: states the obvious:
 let count = 0; // set count to zero
 
-// ✅ Good — explains WHY:
+// Right: explains WHY:
 let count = 0; // Start at 0, not 1, because the API uses 0-based pagination
 
-// ❌ Bad — compensates for bad naming:
+// Wrong: compensates for bad naming:
 let x = 86400; // seconds in a day
 
-// ✅ Good — name says it all, no comment needed:
+// Right: name says it all, no comment needed:
 const SECONDS_PER_DAY = 86400;
 ```
 
@@ -420,52 +418,14 @@ const SECONDS_PER_DAY = 86400;
     - A script in `<head>` runs before the body exists. Use `defer` or put scripts at the end of `<body>` when they touch the DOM.
 
 ??? abstract "Recap card"
-    ```text
-    JAVASCRIPT PROGRAM STRUCTURE & EXECUTION
-
-    6.1 EXECUTION CONTEXTS
-      │
-      ├── FRONTEND: Browser / <script> tag
-      │     ├── Inline: <script>...</script>
-      │     ├── External: <script src="app.js"></script>
-      │     ├── Loading strategies:
-      │     │     ├── No attr in <head> → BLOCKS HTML parsing ❌
-      │     │     ├── No attr at end of <body> → Legacy safe ✅
-      │     │     ├── defer → Parallel download, execute after DOM ✅ (preferred)
-      │     │     └── async → Parallel download, execute immediately on load
-      │     ├── type="module" → Auto-defer, auto-strict, own scope
-      │     └── Browser APIs: document, window, fetch, localStorage, navigator...
-      │
-      ├── BACKEND: Node.js (CLI / Server)
-      │     ├── Run: node app.js
-      │     ├── REPL: node (interactive shell)
-      │     ├── Node.js APIs: fs, path, http, os, child_process
-      │     └── No DOM, no window — different global object ("global")
-      │
-      ├── OTHER ENVIRONMENTS: Replit, Browser DevTools, Deno, Bun, CodePen
-      │
-      └── GLOBAL OBJECT
-            ├── Browser: window
-            ├── Node.js: global
-            ├── Workers: self
-            └── Universal (ES2020+): globalThis ✅
-
-    6.2 PROGRAM STRUCTURE
-      │
-      ├── NO MANDATORY ENTRY POINT
-      │     ├── No main() required (unlike Java, C)
-      │     ├── No class wrapping required
-      │     └── Top-to-bottom scripting execution model
-      │
-      ├── CONVENTIONAL STRUCTURE (not enforced):
-      │     imports → constants → helpers → main logic → kickoff call
-      │
-      └── COMMENTS
-            ├── Single-line: // comment text
-            ├── Multi-line:  /* comment block */
-            └── JSDoc:       /** @param, @returns, @example */
-                  └── IDE tooltip documentation for functions
-    ```
+    | Topic | Key points |
+    |---|---|
+    | **In the browser** | Inline or `src` scripts; prefer `defer`; `async` for independent scripts; `type="module"` defers automatically and is strict |
+    | **In Node.js** | `node app.js` or the `node` REPL; `fs`, `path`, `http`; no DOM or `window` |
+    | **Global object** | `window` in browsers, `global` in Node, `self` in workers; `globalThis` works everywhere |
+    | **No entry point** | No `main()` or class needed; code runs top to bottom |
+    | **Usual order** | imports, constants, helpers, main logic, then the call that starts it |
+    | **Comments** | `//` one line, `/* */` a block, `/** */` JSDoc that editors show as tooltips |
 
 ## Check yourself
 

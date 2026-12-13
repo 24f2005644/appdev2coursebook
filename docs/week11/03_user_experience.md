@@ -50,7 +50,8 @@ These two terms are often confused or used interchangeably. They are related but
 | **Measured by** | Aesthetics, consistency | Task completion, satisfaction, retention |
 | **Performance role** | Indirect (loading states) | **Direct** — slow = bad UX |
 
-> 💡 **Key Insight:** You can have a beautiful UI with terrible UX. A stunning homepage that takes 8 seconds to load has an excellent UI and a poor UX.
+!!! tip "Key insight"
+    You can have a beautiful UI with terrible UX. A stunning homepage that takes 8 seconds to load has an excellent UI and a poor UX.
 
 ---
 
@@ -97,13 +98,21 @@ Performance affects UX across multiple dimensions:
 
 A critical UX concept: **how fast something feels** is not the same as how fast it actually is.
 
+```mermaid
+%%{init: {"themeVariables": {"titleColor": "#8a8a8a", "sectionBkgColor": "transparent", "altSectionBkgColor": "transparent", "sectionBkgColor2": "transparent", "gridColor": "#8a8a8a55"}}}%%
+gantt
+    title Same 3-second load, two experiences
+    dateFormat HH:mm:ss
+    axisFormat %S s
+    section Blank until done
+    Blank screen         :t1, 00:00:00, 3s
+    section Feedback first
+    Skeleton shown       :t2, 00:00:00, 1s
+    Text and layout      :t3, 00:00:01, 1s
+    Images               :t4, 00:00:02, 1s
 ```
-Actual Performance  ──────────────────────────────────────────────────►
-                    [loading...]            [content appears]   [done]
 
-Perceived Performance ────────────────────────────────────────────────►
-                    [something is happening][meaningful content][done]
-```
+Both pages finish at the same moment, but the second one shows something useful almost at once.
 
 The goal of perceived performance optimization is to **compress the gap** between "page request made" and "user feels they have something useful."
 
@@ -114,29 +123,26 @@ The goal of perceived performance optimization is to **compress the gap** betwee
 - The user sees that *something* is there and loading — this reduces anxiety.
 - Used by: LinkedIn, Facebook, YouTube, Slack.
 
-```
-Without skeleton:          With skeleton:
-┌─────────────────┐        ┌─────────────────┐
-│                 │        │ ░░░░░░░░░░░░░░░ │  ← placeholder for image
-│   (blank)       │        │ ░░░░░░░░        │  ← placeholder for title
-│                 │        │ ░░░░░░░░░░░░    │  ← placeholder for text
-└─────────────────┘        └─────────────────┘
-   Feels: broken               Feels: loading
-```
+| Without a skeleton | With a skeleton |
+|---|---|
+| A blank area until everything arrives | Grey bars in the shape of the image, title and text, replaced as data arrives |
+| Feels broken | Feels like it's loading |
+
+In Vue 2, the pattern is a `loading` flag in `data` and a `v-if`/`v-else` in the template: the skeleton while `loading` is true, the real content after the `fetch` resolves.
 
 #### Optimistic UI
 - Apply the effect of an action in the UI **immediately**, before the server confirms it.
 - If the server fails, roll back and show an error.
 - Examples:
-  - ❤️ Liking a post instantly highlights the heart, before the API responds.
-  - ✅ Checking off a to-do item immediately, syncing in the background.
-  - 💬 Showing a message in a chat instantly, before delivery confirmation.
+  - Liking a post instantly highlights the heart, before the API responds.
+  - Checking off a to-do item immediately, syncing in the background.
+  - Showing a message in a chat instantly, before delivery confirmation.
 - Makes interactions feel **instantaneous** even on slow networks.
 
 #### Progressive Rendering / Loading
 - **Render content as it arrives** rather than waiting for the full response.
 - HTML streams from the server — browsers render text and structure before images and JS load.
-- Stream server responses using chunked transfer encoding or React's streaming SSR.
+- Servers can stream a response in chunks, so the browser starts rendering before the whole page has arrived.
 
 #### Above-the-Fold Priority (Critical Path)
 - Load only the resources needed to render the **visible viewport** first.
@@ -206,25 +212,17 @@ UX quality is harder to measure than raw performance, but several approaches exi
 
 Performance and UX form a **virtuous or vicious cycle**:
 
-```
-Good Performance
-      │
-      ▼
-Better UX  ──────────────────────────────────────────┐
-      │                                               │
-      ▼                                               │
-Lower Bounce Rate                                     │
-      │                                               │
-      ▼                                               │
-More Engagement → Better SEO → More Users → More Revenue
-      │                                               │
-      └──────── Invest in further performance ────────┘
+```mermaid
+flowchart LR
+    A["Fast pages"] --> B["Better experience"]
+    B --> C["Fewer people leave"]
+    C --> D["More use, better search ranking"]
+    D --> E["More users and revenue"]
+    E --> F["Money to invest in performance"]
+    F --> A
 ```
 
-Conversely:
-```
-Poor Performance → Bad UX → High Bounce Rate → Lower SEO → Fewer Users
-```
+It works in reverse too: slow pages mean more people leave, a lower search ranking and fewer users.
 
 ---
 

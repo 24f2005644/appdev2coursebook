@@ -69,16 +69,13 @@ Not all state is created equal. State exists at different **scopes and lifetimes
 
 There are three distinct levels, from broadest to most transient:
 
-```
-┌─────────────────────────────────────┐
-│           System State              │  ← Broadest (entire database)
-│  ┌──────────────────────────────┐   │
-│  │      Application State       │   │  ← Per-user / per-session
-│  │  ┌───────────────────────┐   │   │
-│  │  │      UI State         │   │   │  ← Per-component / ephemeral
-│  │  └───────────────────────┘   │   │
-│  └──────────────────────────────┘   │
-└─────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph sys ["System state: the whole database, shared by everyone"]
+        subgraph app ["Application state: one user's session, such as who is logged in or the cart"]
+            ui["UI state: one component, short-lived, such as an open menu"]
+        end
+    end
 ```
 
 ---

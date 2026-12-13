@@ -30,17 +30,11 @@ In this pattern, Flask remains the primary server — it renders **Jinja2 HTML t
 
 **Architecture:**
 
-```
-Browser
-  │
-  ▼ HTTP Request
-Flask Server
-  │  Renders HTML template using Jinja2
-  ▼
-Jinja2 Template (HTML + Vue CDN script)
-  │
-  ▼ Browser receives full HTML
-Vue.js initialises on the client and enhances specific elements
+```mermaid
+flowchart TD
+    B["Browser"] -->|"HTTP request"| F["Flask"]
+    F -->|"renders a Jinja2 template<br>(HTML + the Vue script from a CDN)"| H["The browser receives full HTML"]
+    H --> V["Vue starts in the browser and enhances parts of the page"]
 ```
 
 **Minimal Example:**
@@ -520,12 +514,12 @@ await axios.delete(`/api/students/${id}`)
 
 | Feature | `fetch()` | `axios` |
 |---|---|---|
-| Auto JSON parsing | ✅ (need `.json()`) | ✅ (automatic) |
-| Throws on error status | ❌ (must check `response.ok`) | ✅ (auto throws on 4xx/5xx) |
-| Request interceptors | ❌ | ✅ (add auth headers globally) |
-| Response interceptors | ❌ | ✅ (handle errors globally) |
-| Request cancellation | ✅ (AbortController) | ✅ (CancelToken / AbortController) |
-| Upload progress | ❌ | ✅ |
+| Auto JSON parsing | (need `.json()`) | (automatic) |
+| Throws on error status | (must check `response.ok`) | (auto throws on 4xx/5xx) |
+| Request interceptors | No | (add auth headers globally) |
+| Response interceptors | No | (handle errors globally) |
+| Request cancellation | (AbortController) | (CancelToken / AbortController) |
+| Upload progress | No | Yes |
 | Bundle size | 0 KB (native) | ~14 KB gzipped |
 
 **Creating a reusable Axios instance with base URL:**
@@ -626,22 +620,15 @@ export default {
 
 **Lifecycle hook timing:**
 
-```
-created()       ← Data is reactive; a good place to START fetching
-      │
-      ▼
-beforeMount()   ← DOM not yet available; avoid DOM manipulation here
-      │
-      ▼
-mounted()       ← DOM is ready; fetch here if you also need the DOM
-      │
-      ▼  (on prop/data change)
-updated()       ← Re-renders complete
-      │
-      ▼  (component removed)
-beforeDestroy() ← Clean up: cancel pending requests, remove event listeners
-                  (Vue 3: onMounted / onUpdated / onBeforeUnmount)
-```
+| Hook | When it runs | Use it to |
+|---|---|---|
+| `created()` | Data is reactive; no DOM yet | Start fetching data |
+| `beforeMount()` | Just before the DOM is created | Rarely needed; don't touch the DOM |
+| `mounted()` | The DOM is ready | Fetch here if you also need the DOM |
+| `updated()` | After a re-render caused by changed data or props | Read the new DOM |
+| `beforeDestroy()` | Just before the component is removed | Cancel requests, remove listeners |
+
+In Vue 3's Composition API these become `onMounted`, `onUpdated` and `onBeforeUnmount`.
 
 **Cancelling in-flight requests on unmount (best practice):**
 

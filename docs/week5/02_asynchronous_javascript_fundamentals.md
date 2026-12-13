@@ -49,7 +49,7 @@ There is no second thread to offload work to (within the main JS runtime itself)
 Imagine JavaScript had a hypothetical `fetchSync()` that waited for the response before returning:
 
 ```js
-// ⚠️ Hypothetical blocking example — this is NOT how real fetch() works
+// Careful: Hypothetical blocking example — this is NOT how real fetch() works
 const data = fetchSync('https://api.example.com/data');  // Takes 2 seconds
 console.log(data);  // Only runs after the 2-second wait
 ```
@@ -76,15 +76,22 @@ Instead of waiting, JavaScript uses a **non-blocking** approach:
 4. **Continue executing** — the main thread processes other events, renders frames, handles clicks
 5. **Handle the result** — when the data arrives, the registered callback is executed to update the UI
 
+```mermaid
+%%{init: {"themeVariables": {"titleColor": "#8a8a8a", "sectionBkgColor": "transparent", "altSectionBkgColor": "transparent", "sectionBkgColor2": "transparent", "gridColor": "#8a8a8a55"}}}%%
+gantt
+    title The same 2-second request, blocking and non-blocking
+    dateFormat HH:mm:ss
+    axisFormat %S s
+    section Blocking
+    Wait for the response (page frozen) :crit, t1, 00:00:00, 2s
+    Process data                         :t2, 00:00:02, 1s
+    section Non-blocking
+    Start request                        :t3, 00:00:00, 1s
+    Handle clicks, render UI             :t4, 00:00:01, 1s
+    Process data when it arrives         :t5, 00:00:02, 1s
 ```
-❌ Blocking (Synchronous):
-  Main Thread: [Start fetch]────────────────────────[Wait 2s]────────────────[Process data]
-  User Input:  ─────────────────────────[FROZEN - clicks ignored]────────────►
 
-✅ Non-Blocking (Asynchronous):
-  Main Thread: [Start fetch][Other code][Handle clicks][Render UI]...[Process data when ready]
-  Background:              [──────────── Network I/O (2s) ───────────► callback queued]
-```
+With a blocking call, the page ignores clicks until the response arrives. With a non-blocking one, the network waits in the background while the page stays usable.
 
 ---
 
@@ -159,12 +166,15 @@ PARALLELISM — multiple baristas each making their own coffee:
 
 JavaScript is **single-threaded** — it achieves concurrency through **interleaving** via the Event Loop, not through parallelism:
 
-```
-JS Main Thread (single core):
-  [Code A] [Start fetch] [Code B] [Handle click] [Code C] ... [HTTP response callback]
-              ↓
-  Browser Network Thread (parallel, C++):
-  [──────────────── actual HTTP I/O ────────────────► queues callback when done]
+```mermaid
+sequenceDiagram
+    participant M as JavaScript main thread
+    participant N as Browser network code
+    M->>N: start fetch
+    Note over M: runs code B, handles a click, runs code C
+    Note over N: does the actual HTTP work in parallel
+    N-->>M: queues the callback when the response arrives
+    Note over M: runs the callback when it's free
 ```
 
 The JavaScript code itself runs one piece at a time (no parallelism within JS code), but the **browser as a whole is multithreaded** — the network thread, timer thread, and rendering thread all run in parallel with the JS thread. Only the callbacks registered with those APIs get queued back onto the single JS thread.
@@ -210,26 +220,14 @@ self.onmessage = function(event) {
     - **Concurrency** = juggling many tasks over time (JavaScript does this). **Parallelism** = running at the same instant on several cores (Web Workers, or several servers).
 
 ??? abstract "Recap card"
-    ```text
-    Topic 2: Asynchronous JavaScript Fundamentals
-    │
-    ├── 2.1 Why Async Is Needed
-    │     ├── Unpredictable factors  ──► latency, disruptions, server load
-    │     ├── Single-threaded JS     ──► blocking = frozen UI, unresponsive page
-    │     └── Non-blocking model     ──► hand off I/O, continue running, handle callback later
-    │
-    ├── 2.2 Execution Model
-    │     ├── Call Stack       ──► LIFO, one execution at a time, current synchronous code
-    │     ├── Web APIs         ──► Browser background threads (network, timers, DOM events)
-    │     ├── Callback Queue   ──► Completed callbacks wait here (Macrotask Queue)
-    │     └── Event Loop       ──► Drains Microtasks → picks Macrotask → repeat, when stack is empty
-    │
-    └── 2.3 Concurrency vs. Parallelism
-          ├── Concurrency  ──► multiple tasks in progress, interleaved (can be single-core)
-          ├── Parallelism  ──► multiple tasks executing simultaneously (requires multiple cores)
-          ├── Law          ──► Parallelism ⊂ Concurrency (not the other way around)
-          └── JS Reality   ──► Event loop = concurrent; Web Workers = parallel
-    ```
+    | Idea | Key points |
+    |---|---|
+    | **Why async** | Networks are slow and unpredictable; blocking the one JS thread freezes the page |
+    | **Call stack** | Runs the current synchronous code, one frame at a time |
+    | **Web APIs** | The browser runs timers, network requests and events outside the JS thread |
+    | **Queues** | Finished callbacks wait in the task queue; promise callbacks in the microtask queue |
+    | **Event loop** | When the stack is empty, run all microtasks, then the next task, and repeat |
+    | **Concurrency vs parallelism** | Concurrency interleaves tasks (one core is enough); parallelism runs them at the same time. The event loop is concurrent; Web Workers are parallel |
 
 ## Check yourself
 

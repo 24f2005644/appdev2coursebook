@@ -207,22 +207,32 @@ These are **completely different concepts** that happen to share the word "async
 - **Frontend async** is about keeping the browser UI responsive while waiting for an HTTP response (which completes in seconds).
 - **Backend async tasks** are about offloading work that takes too long to complete within a single HTTP request-response cycle.
 
-```
-Frontend async:
-User clicks "Submit"
-    │
-    ▼ (non-blocking JS fetch)
-Browser UI stays responsive ←──────────────────────── HTTP response arrives (~200ms)
+=== "Frontend async"
 
-Backend async task:
-HTTP request arrives at server
-    │
-    ▼ Task enqueued (fast, ~5ms)
-HTTP 202 Accepted ──────────────────────────────────► Response to browser
-    │
-    ▼ (separately, on worker)
-[====== Heavy task runs for 3 minutes ======] ──► Result stored / notification sent
-```
+    ```mermaid
+    sequenceDiagram
+        participant U as User
+        participant B as Browser
+        participant S as Server
+        U->>B: clicks Submit
+        B->>S: fetch (doesn't block)
+        Note over B: the page stays usable
+        S-->>B: response (about 200 ms)
+    ```
+
+=== "Backend async task"
+
+    ```mermaid
+    sequenceDiagram
+        participant B as Browser
+        participant S as Flask
+        participant W as Celery worker
+        B->>S: POST /reports
+        S->>W: enqueue the task (about 5 ms)
+        S-->>B: 202 Accepted
+        Note over W: the heavy task runs for 3 minutes
+        W->>W: store the result / send a notification
+    ```
 
 ---
 
@@ -253,14 +263,12 @@ Responsible for **transmitting task definitions and their arguments** from the d
 - Must be separate from the broker because result lookup patterns differ from message queue patterns.
 - Examples: **Redis**, **Memcached**, **Database (SQLAlchemy)**, **Amazon S3**
 
-```
-Web Server                Message Broker           Result Backend
-──────────                ──────────────           ──────────────
-Dispatch task ──────────► [Queue: tasks]           [Redis / DB]
-                                  │                     ▲
-                                  ▼                     │
-                          Worker picks up task          │
-                          Executes task ───────────────►│ stores result
+```mermaid
+flowchart LR
+    WS["Web server"] -->|"dispatch task"| Q[("Broker queue")]
+    Q --> W["Worker runs the task"]
+    W -->|"stores the result"| RB[("Result backend<br>Redis or a database")]
+    WS -.->|"checks the result later"| RB
 ```
 
 ### Component 2: Execution System (Workers)
@@ -278,14 +286,15 @@ Workers can be implemented using different concurrency primitives:
 | **Separate Runtimes** | Workers on entirely different machines | Large-scale distributed systems |
 
 Workers typically run in a **worker pool**:
+```mermaid
+flowchart LR
+    Q[("Broker queue")] --> W1["Worker 1"]
+    Q --> W2["Worker 2"]
+    Q --> W3["Worker 3"]
+    Q --> WN["Worker N"]
 ```
-                         ┌─────────────┐
-                         │  Worker 1   │ ← picks task from queue
-Message Broker ──────────│  Worker 2   │ ← picks task from queue
-   [Queue]               │  Worker 3   │ ← picks task from queue
-                         │  Worker N   │ ← picks task from queue
-                         └─────────────┘
-```
+
+Each worker takes the next task from the queue when it's free.
 
 Multiple workers process tasks **concurrently** — the queue provides work; workers consume it.
 
@@ -293,15 +302,11 @@ Multiple workers process tasks **concurrently** — the queue provides work; wor
 
 **Celery** is the most widely used async task framework for Python. It provides both components:
 
-```
-Your Flask/Django App
-       │
-       │ .delay() / .apply_async()
-       ▼
-   [Celery] ──► Message Broker (RabbitMQ or Redis) ──► Celery Workers
-                                                              │
-                                                              ▼
-                                                      Result Backend (Redis/DB)
+```mermaid
+flowchart LR
+    A["Your Flask app"] -->|".delay() / .apply_async()"| B[("Broker<br>RabbitMQ or Redis")]
+    B --> W["Celery workers"]
+    W --> R[("Result backend<br>Redis or a database")]
 ```
 
 - **Celery** handles task definition, serialization, dispatch, routing, retries, and result storage.

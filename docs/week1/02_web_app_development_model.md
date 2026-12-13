@@ -194,13 +194,12 @@ Client Request → Server → Query DB → Render HTML → Send HTML page
 ```
 
 **API-based (Decoupled):**
-```
-Client Request → Server → Query DB → Return JSON
-                                         │
-                          ┌──────────────┼──────────────┐
-                          ▼              ▼               ▼
-                     Browser JS      Mobile App     Another API
-                     (renders UI)    (renders UI)   (processes data)
+```mermaid
+flowchart LR
+    R["Request"] --> S["Server queries the database"] --> J["Returns JSON"]
+    J --> B["Browser JavaScript<br>renders the UI"]
+    J --> M["Mobile app<br>renders the UI"]
+    J --> A["Another service<br>processes the data"]
 ```
 
 #### Benefits of Decoupling
@@ -264,15 +263,17 @@ These are often confused but are distinct concepts:
 - Roles are granted **permissions** (e.g., `can_delete_post`, `can_view_analytics`)
 - Users inherit all permissions of their assigned role(s)
 
+```mermaid
+flowchart LR
+    U["User"] -->|"is assigned"| R["Role"]
+    R -->|"has"| P["Permissions"]
 ```
-USER ──── assigned to ────► ROLE ──── has ────► PERMISSIONS
-                             │
-                    (Admin, Editor, Viewer)
-                             │
-                    Admin: [read, write, delete, manage_users]
-                    Editor: [read, write]
-                    Viewer: [read]
-```
+
+| Role | Permissions |
+|---|---|
+| Admin | read, write, delete, manage users |
+| Editor | read, write |
+| Viewer | read |
 
 **Benefits of RBAC:**
 - Scalable: Add new users to existing roles rather than configuring per-user permissions
@@ -341,37 +342,15 @@ Choosing the right frontend technology involves trade-offs:
     - Always validate input on the server. Client-side checks only improve the user experience.
 
 ??? abstract "Recap card"
-    ```text
-    WEB APP DEVELOPMENT MODEL
-    │
-    ├── PRESENTATION LAYER (Frontend)
-    │     ├── HTML: Semantic markup (structure & meaning)
-    │     └── CSS: Layout, styling, responsiveness
-    │
-    ├── LOGIC LAYER (Backend - Flask/Python)
-    │     ├── Routing (URLs → Functions)
-    │     ├── Request/Response handling
-    │     └── Database interaction
-    │
-    ├── ARCHITECTURE: MVC
-    │     ├── Model → Data + Business Logic
-    │     ├── View → Rendering (HTML Templates / JSON)
-    │     └── Controller → Orchestration (Route Handlers)
-    │
-    ├── SYSTEM & API ARCHITECTURE
-    │     ├── HTTP Statelessness → Solved by Sessions & Cookies
-    │     ├── REST Principles (Stateless, Resource-based, Uniform Interface)
-    │     ├── APIs: Decouple data (JSON) from presentation
-    │     └── Pragmatic REST (practical > dogmatic)
-    │
-    └── SUPPORTING CONCERNS
-          ├── Authentication ("Who are you?") vs Authorization ("What can you do?")
-          ├── RBAC: Users → Roles → Permissions
-          ├── Security: SQL Injection, XSS, CSRF mitigation
-          ├── Input Validation: Client-side (UX) + Server-side (Security)
-          ├── Database Schema: Normalization, indexes, constraints, migrations
-          └── Frontend Stack Selection (Vanilla JS → Vue.js → JAMStack)
-    ```
+    | Area | Key points |
+    |---|---|
+    | **Presentation** | HTML for structure and meaning; CSS for layout and responsiveness |
+    | **Logic** (Flask) | Routing URLs to functions, handling requests and responses, talking to the database |
+    | **MVC** | Model: data and rules. View: HTML templates or JSON. Controller: the route handlers |
+    | **HTTP and REST** | HTTP is stateless, so sessions and cookies add state; REST is stateless, resource-based, uniform; APIs separate JSON data from presentation; be pragmatic |
+    | **Auth** | Authentication is "who are you?"; authorization is "what may you do?"; RBAC maps users to roles to permissions |
+    | **Security** | Guard against SQL injection, XSS and CSRF; validate on the client for UX and on the server for safety |
+    | **Database** | Normalise, index, add constraints, use migrations |
 
 ## Check yourself
 

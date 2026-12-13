@@ -193,25 +193,21 @@ A **Single File Component** is a custom file format (`.vue`) that co-locates the
 
 ### The Three-Block Architecture
 
-```
-┌─────────────────────────────────────────────┐
-│                                             │
-│   <template>                                │
-│     HTML markup + Vue directives            │
-│   </template>                               │
-│                                             │
-│   <script>                                  │
-│     export default {                        │
-│       name, props, data, computed,          │
-│       methods, watch, lifecycle hooks       │
-│     }                                       │
-│   </script>                                 │
-│                                             │
-│   <style scoped>                            │
-│     /* CSS scoped to this component only */ │
-│   </style>                                  │
-│                                             │
-└─────────────────────────────────────────────┘
+```vue
+<template>
+  <!-- HTML markup and Vue directives -->
+</template>
+
+<script>
+export default {
+  name: 'CourseCard',
+  // props, data, computed, methods, watch, lifecycle hooks
+};
+</script>
+
+<style scoped>
+/* CSS that applies to this component only */
+</style>
 ```
 
 ### Complete Annotated Example
@@ -350,12 +346,12 @@ export default {
     In a component (as opposed to the root Vue instance), `data` **must always be a function** that returns a **new object**, never a plain object literal.
 
 ```javascript
-// ❌ WRONG — plain object (only valid for the root Vue instance)
+// Wrong: plain object (only valid for the root Vue instance)
 data: {
   count: 0
 }
 
-// ✅ CORRECT — function returning new object
+// Right: function returning new object
 data() {
   return {
     count: 0
@@ -756,7 +752,7 @@ const routes = [
   {
     path: '/about',
     name: 'about',
-    // ✅ Lazy-loaded: About.vue is NOT in the main bundle.
+    // Right: Lazy-loaded: About.vue is NOT in the main bundle.
     // It downloads as a separate chunk only when user navigates to /about.
     component: () => import(/* webpackChunkName: "about" */ '../views/About.vue')
   },

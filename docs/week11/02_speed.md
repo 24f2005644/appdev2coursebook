@@ -7,7 +7,7 @@
     - Analyse how latency, request count and response size affect load time.
     - Explain how HTTP/2 and compression help.
 
-This page covers single-user experience — how fast does *one* user get a usable response?.
+This page is about one user: how quickly does *one* person get a usable page? Serving many people at once is [Scaling](05_scaling.md).
 
 !!! question "Start with a problem"
     Your server answers each request in 20 ms, yet on a phone the page takes 6 seconds to appear. It makes 87 requests and downloads 4 MB.
@@ -16,54 +16,35 @@ This page covers single-user experience — how fast does *one* user get a usabl
 
 ---
 
-## What is Speed?
+## Why speed matters
 
-Speed in web development is the measure of **how quickly a web page loads and becomes usable** for a single user. It is distinct from scaling (which deals with many users simultaneously).
+Slow pages lose people. Users leave before a slow page finishes loading, a slow site feels low-quality even when the product is good, and Google uses page-experience measurements, the [Core Web Vitals](04_tools_and_measurement.md), as one of its search ranking signals. Large shops have repeatedly measured that small delays reduce sales.
 
-### Why Speed Matters
+### What counts as fast
 
-- **User attention is finite.** Research by Google shows:
-  - 53% of mobile users abandon a page that takes **more than 3 seconds** to load.
-  - A **1-second delay** in page load time can result in a **7% reduction** in conversions.
-- **SEO impact.** Google uses Core Web Vitals (speed-related metrics) as a **direct ranking signal**.
-- **First impressions.** A slow page signals low quality, even if the product itself is great.
-- **Revenue.** Amazon estimated that **every 100ms of latency costs ~1% in sales**.
+How people perceive waiting is well studied:
 
----
-
-## Quick Response
-
-"Quick response" is the user-facing goal — the user clicks something and gets feedback **immediately**.
-
-### What counts as "quick"?
-
-Human perception has well-studied thresholds for response time:
-
-| Delay | Perception |
+| Delay | How it feels |
 |---|---|
-| **< 100ms** | Feels instantaneous — no feedback needed |
-| **100ms – 1s** | User notices but flow isn't disrupted; a spinner may not be needed |
-| **1s – 10s** | User's attention drifts; a loading indicator is essential |
-| **> 10s** | User is likely to leave or give up entirely |
+| Under 0.1 s | Instant |
+| 0.1 to 1 s | Noticeable, but the user stays focused |
+| 1 to 10 s | Attention drifts; show progress |
+| Over 10 s | Many people give up |
 
-### Perceived vs Actual Performance
+### Perceived and actual speed
 
-The *feeling* of speed matters as much as raw numbers:
+**Actual** speed is what you measure in milliseconds; **perceived** speed is how fast the page feels. You can improve the second without changing the first:
 
-- **Perceived performance** = how fast the site *feels*.
-- **Actual performance** = how fast it *is* (measured in ms).
-
-Techniques to improve perceived performance (without changing actual speed):
-- **Skeleton screens** — Show a placeholder layout while content loads.
-- **Optimistic UI** — Apply changes in the UI before the server confirms them.
-- **Progressive rendering** — Show content as it arrives rather than waiting for everything.
-- **Above-the-fold priority** — Load visible content first, defer off-screen content.
+- **Skeleton screens:** show the page's layout in grey blocks at once, and fill it in as data arrives.
+- **Optimistic updates:** show the result of a click (a ticked checkbox, a sent message) before the server confirms it, and undo it if the server refuses.
+- **Show what's visible first:** load the content at the top of the page first and the rest later.
+- **Show partial results:** render each section when its data arrives instead of waiting for everything.
 
 ---
 
-## Contributing Factors to Speed
+## Where the time goes
 
-Speed is not controlled by a single switch — it is the product of several interacting factors.
+Loading a page is a chain of steps, and your server code is only one of them:
 
 ```mermaid
 flowchart TD
@@ -86,321 +67,190 @@ flowchart TD
 
 *Blue steps depend on the **network**, orange on **HTTP version, number of requests, size and compression**, green on **your server code**.*
 
----
-
-### Network
-
-The network is the **physical and protocol layer** between the user and the server. It is often the factor developers have the *least* control over, but understanding it helps make smarter decisions.
-
-#### Key Concepts
-
-**Latency**
-- The time for a packet to travel from the client to the server and back (round-trip time / RTT).
-- Measured in milliseconds.
-- Affected by: physical distance, number of network hops, congestion.
-- Example: A server in the US and a user in India might have 150–200ms RTT. A CDN node in India might reduce that to 10–20ms.
-
-**Bandwidth**
-- The maximum data transfer rate of a network connection.
-- Measured in Mbps or Gbps.
-- High bandwidth ≠ low latency. You can have fast download speeds but high latency (e.g., satellite internet).
-
-**Network Types and Their Impact**
-
-| Network Type | Typical Bandwidth | Typical Latency | Notes |
-|---|---|---|---|
-| Broadband (Fiber) | 100–1000 Mbps | 5–20ms | Excellent for web |
-| 4G LTE | 10–50 Mbps | 30–70ms | Good, but variable |
-| 5G | 100–500 Mbps | 1–10ms | Best mobile option |
-| 3G | 1–5 Mbps | 100–500ms | Significant bottleneck |
-| Satellite | 25–100 Mbps | 500–600ms | High latency, bad for real-time |
-
-#### What Developers Can Do
-- **Use a CDN** (Content Delivery Network) to serve assets from geographically closer servers.
-- **Reduce DNS lookup time** by minimizing the number of unique domains assets are served from.
-- **Enable Keep-Alive** connections to reuse TCP connections across requests.
-- **Preconnect** to third-party origins the browser will need:
-  ```html
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  ```
+The rest of this page looks at each factor in turn.
 
 ---
 
-### Number of Requests
+## The network
 
-Every resource a page needs triggers a separate HTTP request. Each request incurs:
-1. A DNS lookup (if new domain)
-2. A TCP handshake (if new connection)
-3. A TLS handshake (if HTTPS and new connection)
-4. The actual request/response round trip
+Two numbers describe a connection:
 
-#### The Problem: Request Overhead
+- **Latency** (round-trip time, RTT) is how long a message takes to reach the server and come back. It depends mostly on distance and the number of network hops: India to a server in the US is roughly 200 ms; to a nearby server, 10 to 20 ms.
+- **Bandwidth** is how much data per second the connection can carry.
 
-Even on a fast network, **request overhead adds up**:
-- A page with 100 resources might have 100 individual round trips on HTTP/1.1.
-- Even at 50ms latency each, that's 5 seconds just in overhead — before a single byte of content is counted.
+They're independent: satellite internet can have plenty of bandwidth and terrible latency. For web pages, made of many smallish files, **latency usually matters more**, because every new connection and every request costs at least one round trip.
 
-#### Typical Resources That Generate Requests
+| Connection | Bandwidth | Latency |
+|---|---|---|
+| Fibre broadband | 100 to 1,000 Mbit/s | 5 to 20 ms |
+| 4G | 10 to 50 Mbit/s | 30 to 70 ms |
+| 5G | 100+ Mbit/s | 10 to 30 ms |
+| Weak or congested mobile | 1 to 5 Mbit/s | 100 to 500 ms |
+| Geostationary satellite | 25 to 100 Mbit/s | about 600 ms |
 
-```
+You can't change the user's network, but you can:
+
+- **Move content closer** with a [CDN](07_server_architecture.md#cdns), which serves files from a location near each user.
+- **Use fewer domains.** Each new domain costs a DNS lookup and a new connection.
+- **Reuse connections**: keep-alive is on by default in HTTP/1.1 and later; make sure nothing turns it off.
+- **Connect early** to other sites you'll need: `<link rel="preconnect" href="https://fonts.googleapis.com">`.
+
+---
+
+## The number of requests
+
+Every file the page needs is a request, and each request costs at least a round trip, plus a DNS lookup and TCP and TLS handshakes if it's to a new server. A simple page:
+
+```text
 index.html
-  ├── style.css          (1 request)
-  ├── reset.css          (1 request)
-  ├── app.js             (1 request)
-  ├── vendor.js          (1 request)
-  ├── logo.png           (1 request)
-  ├── hero-image.jpg     (1 request)
-  ├── font.woff2         (1 request)
-  ├── analytics.js       (1 request — 3rd party)
-  └── /api/user          (1 request — API call)
-                         = 9 requests + the HTML itself = 10 total
+├── style.css
+├── app.js
+├── vendor.js
+├── logo.png
+├── hero.jpg
+├── font.woff2
+├── analytics.js      (another company's server)
+└── /api/user         (an API call)
 ```
 
-A complex real-world page can easily have **100–300 requests**.
+That's 9 requests; real pages often make 100 or more. Ways to need fewer:
 
-#### Strategies to Reduce Request Count
-
-| Strategy | How It Helps |
+| Technique | How it helps |
 |---|---|
-| **Bundle JS/CSS** | Combine many files into one (webpack, Vite, Rollup) |
-| **CSS/JS Sprites** | Combine multiple small images into one image, use CSS to clip |
-| **Inline Critical CSS** | Embed above-the-fold CSS directly in `<style>` tags |
-| **Lazy Loading** | Defer loading of off-screen images/components until needed |
-| **Icon Fonts / SVG Sprites** | Serve all icons in one request instead of many PNGs |
-| **Reduce 3rd-party scripts** | Each external script = a new domain = DNS + TCP + TLS overhead |
-| **HTTP/2 Multiplexing** | Mitigates the problem (see [HTTP/1 vs HTTP/2](#http1-vs-http2)) but doesn't eliminate it |
+| **Bundling** | The build tool (Vue CLI's webpack, Vite) combines many JS and CSS files into a few |
+| **Lazy loading** | Off-screen images and rarely used components load only when needed |
+| **SVG sprites or icon fonts** | One file for all icons instead of one per icon |
+| **Inlining critical CSS** | The CSS for the top of the page goes straight into the HTML |
+| **Fewer third-party scripts** | Each one is a new server, often with its own further requests |
+| **HTTP/2** | Makes many requests much cheaper (see below), though not free |
 
 ---
 
-### Size of Response
+## The size of each response
 
-Larger files take longer to transfer. **Reducing the size of assets** is one of the highest-impact optimizations available.
+Bigger files take longer to arrive, especially on slow mobile connections.
 
-#### Categories of Assets and Optimization Approaches
+- **JavaScript** is usually the costliest: it has to be downloaded and then parsed and run. **Minify** it (the build does this), let the build **tree-shake** away unused code, and **code-split** so each page loads only what it needs. In Vue Router, a lazy route `component: () => import('./views/Reports.vue')` puts that page in its own file. Load scripts with `defer` so they don't block the HTML.
+- **CSS:** minify it, and remove unused rules (for example, with PurgeCSS) if you use a large framework such as Bootstrap.
+- **Images** are often most of a page's bytes:
+    - Use **WebP** or **AVIF**, which are much smaller than JPEG and PNG for the same quality; SVG for icons and logos; video instead of large GIFs.
+    - Don't send a 4000-pixel photo to show it 400 pixels wide. `srcset` lets the browser pick a suitable size:
 
-**HTML**
-- Remove unnecessary whitespace, comments (minification).
-- Tools: `html-minifier`, build pipeline plugins.
-- Typical savings: 10–20%.
+        ```html
+        <img src="hero-800.jpg"
+             srcset="hero-400.jpg 400w, hero-800.jpg 800w, hero-1600.jpg 1600w"
+             sizes="(max-width: 600px) 400px, 800px"
+             alt="Students in the library">
+        ```
 
-**CSS**
-- **Minify:** Remove whitespace and comments.
-- **Remove unused CSS:** Use PurgeCSS or built-in tree-shaking to eliminate styles not used in the HTML.
-- **Avoid large frameworks** if only a fraction is used (e.g., loading all of Bootstrap for 2 components).
-- Typical savings: 20–60% (minification + purging).
-
-**JavaScript**
-- **Minify:** Shorten variable names, remove whitespace (Terser, esbuild).
-- **Tree-shake:** Only include code that is actually imported/used.
-- **Code-split:** Don't send all JS upfront — load chunks on demand (dynamic `import()`).
-- **Defer/Async:** Don't block HTML parsing.
-  ```html
-  <script src="app.js" defer></script>
-  <script src="analytics.js" async></script>
-  ```
-- Typical savings: 30–70%.
-
-**Images (often the biggest offender)**
-
-| Format | Best For | Notes |
-|---|---|---|
-| JPEG | Photos | Lossy compression, small sizes |
-| PNG | Transparency, diagrams | Lossless, larger than JPEG |
-| **WebP** | Both | 25–35% smaller than JPEG/PNG |
-| **AVIF** | Both | 50% smaller than JPEG, newer |
-| SVG | Icons, logos, illustrations | Vector — scales infinitely, tiny file |
-| GIF | Animations | Very inefficient — use video instead |
-
-- **Resize images** to the display size — don't serve a 4000×3000px image for a 400×300px thumbnail.
-- **Use `srcset`** to serve different sizes for different screen resolutions:
-  ```html
-  <img src="hero-400.jpg"
-       srcset="hero-400.jpg 400w, hero-800.jpg 800w, hero-1600.jpg 1600w"
-       sizes="(max-width: 600px) 400px, 800px">
-  ```
-- **Lazy load** images below the fold:
-  ```html
-  <img src="photo.jpg" loading="lazy" alt="...">
-  ```
-
-**Fonts**
-- Only load font weights/styles you actually use.
-- Use `font-display: swap` to avoid invisible text while font loads.
-- Subset fonts to include only characters used (e.g., Latin subset vs. full Unicode).
+    - Add `loading="lazy"` to images further down the page.
+- **Fonts:** load only the weights and characters you use, and set `font-display: swap` so text shows in a fallback font while the web font loads.
 
 ---
 
-### HTTP/1 vs HTTP/2
+## HTTP/1.1, HTTP/2 and HTTP/3
 
-The version of HTTP used has a **dramatic effect** on how efficiently multiple resources are fetched.
+**HTTP/1.1** sends one request at a time on each connection: the next request waits for the previous response. Browsers open about **6 connections per domain** to work around this, so a page with 60 files fetches them in about 10 rounds. Headers, including cookies, are repeated in full with every request.
 
-#### HTTP/1.1 — The Problem
+**HTTP/2** sends all requests at once over **one connection**, interleaved, so responses arrive as soon as each is ready (**multiplexing**). It also compresses headers (HPACK) and lets the browser say which files matter most. HTTP/2 also had a "server push" feature, but browsers have dropped it.
 
-- **One request per TCP connection** (by default).
-- Browsers open **6–8 parallel connections** per domain to work around this — but this is still limited.
-- **Head-of-line blocking:** If one request in a connection is slow, all subsequent requests on that connection wait.
-- **No header compression:** Every request sends full headers (cookies, user-agent, etc.) repeatedly — wasteful for many small requests.
+=== "HTTP/1.1"
 
-```
-HTTP/1.1 timeline (simplified):
+    ```mermaid
+    sequenceDiagram
+        participant B as Browser
+        participant S as Server
+        B->>S: GET style.css
+        S-->>B: style.css
+        B->>S: GET app.js
+        S-->>B: app.js
+        B->>S: GET logo.png
+        S-->>B: logo.png
+        Note over B,S: one at a time per connection (about 6 connections in parallel)
+    ```
 
-Connection 1:  [request1]→[response1]  [request4]→[response4]
-Connection 2:  [request2]→[response2]  [request5]→[response5]
-Connection 3:  [request3]→[response3]  [request6]→[response6]
-               ← sequential within each connection →
-```
+=== "HTTP/2"
 
-#### HTTP/2 — The Solution
+    ```mermaid
+    sequenceDiagram
+        participant B as Browser
+        participant S as Server
+        B->>S: GET style.css
+        B->>S: GET app.js
+        B->>S: GET logo.png
+        S-->>B: logo.png
+        S-->>B: style.css
+        S-->>B: app.js
+        Note over B,S: all at once on one connection
+    ```
 
-- **Multiplexing:** Multiple requests and responses are sent **simultaneously over a single TCP connection**.
-- **Header compression (HPACK):** Headers are compressed and deduplicated across requests.
-- **Stream prioritization:** The server can prioritize which resources to send first.
-- **Server Push:** The server can proactively send resources the client will need before it asks.
+**HTTP/3** runs over **QUIC**, built on UDP instead of TCP. With TCP, one lost packet holds up everything behind it on the connection, even other files; QUIC keeps the files independent. It also sets up connections with fewer round trips and copes better with phones switching networks.
 
-```
-HTTP/2 timeline (simplified):
-
-Single Connection:
-  ─── [req1] [req2] [req3] [req4] [req5] [req6] ──▶
-  ◀── [res3] [res1] [res5] [res2] [res6] [res4] ───
-       (responses can arrive out of order — all simultaneous)
-```
-
-#### HTTP/3 (Bonus — Modern Context)
-- Built on **QUIC** (UDP-based) instead of TCP.
-- Eliminates TCP-level head-of-line blocking.
-- Faster connection establishment (0-RTT or 1-RTT).
-- Better performance on lossy networks (mobile).
-
-#### Comparison Table
-
-| Feature | HTTP/1.1 | HTTP/2 | HTTP/3 |
+| | HTTP/1.1 | HTTP/2 | HTTP/3 |
 |---|---|---|---|
-| Transport | TCP | TCP | QUIC (UDP) |
-| Multiplexing | ❌ No | ✅ Yes | ✅ Yes |
-| Header Compression | ❌ No | ✅ HPACK | ✅ QPACK |
-| Server Push | ❌ No | ✅ Yes | ✅ Yes |
-| Head-of-line Blocking | ❌ TCP + App level | ❌ TCP level only | ✅ Eliminated |
-| Connection Setup | Slow (TCP + TLS) | Slow (TCP + TLS) | Fast (0-RTT) |
+| Runs over | TCP | TCP | QUIC (UDP) |
+| Requests per connection at once | One | Many | Many |
+| Header compression | No | HPACK | QPACK |
+| One lost packet delays | That connection | Everything on the connection | Only its own file |
+| New connection setup | TCP + TLS round trips | TCP + TLS round trips | Fewer round trips |
 
-#### Developer Implications
-- Most modern hosting (Nginx, Apache, cloud providers) supports HTTP/2 — **enable it**.
-- HTTP/2 makes domain sharding (splitting assets across domains) **counterproductive** — it hurts header compression.
-- Test what version your server uses: Chrome DevTools → Network tab → Protocol column.
+In practice: most hosting, CDNs and reverse proxies such as Nginx support HTTP/2, and many support HTTP/3, so **turn them on**. You can see which version each request used in DevTools → Network, in the Protocol column (right-click the column headers to show it). Old HTTP/1.1 tricks such as spreading files across several domains ("sharding") make HTTP/2 slower.
 
 ---
 
-### Compression
+## Compression
 
-Compression reduces the **number of bytes transferred** by encoding the response more efficiently. The browser decompresses it before use — this is transparent to the user.
+Text compresses very well. The browser says which formats it understands, and the server compresses the response accordingly:
 
-#### How It Works
-
-```
-Server                          Browser
-  │                                │
-  │  ← GET /app.js ─────────────── │
-  │    Accept-Encoding: gzip, br   │
-  │                                │
-  │  ─── HTTP 200 ───────────────► │
-  │    Content-Encoding: br        │
-  │    [compressed body: 23KB]     │  ← Browser decompresses
-  │                                │    Original: 120KB
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant S as Server
+    B->>S: GET /js/app.js (Accept-Encoding: gzip, br, zstd)
+    S-->>B: 200, Content-Encoding: br, 23 KB (120 KB uncompressed)
+    Note over B: decompresses it before use
 ```
 
-#### Compression Algorithms
-
-**gzip**
-- Available since the mid-1990s.
-- Universally supported by all browsers and servers.
-- Typically achieves **60–70% compression** on text content.
-- Default choice when broad compatibility is needed.
-
-**Brotli (br)**
-- Developed by Google, released in 2015.
-- **10–25% better compression** than gzip for the same quality.
-- Supported by all modern browsers (Chrome, Firefox, Safari, Edge).
-- Slightly more CPU-intensive to compress (but decompression is fast).
-- **Recommended for production** — most CDNs support it.
-
-**Comparison**
-
-| Algorithm | Compression Ratio | Browser Support | CPU to Compress |
-|---|---|---|---|
-| **gzip** | Good (~65%) | Universal | Low |
-| **Brotli** | Better (~75%) | Modern browsers | Medium |
-| **zstd** | Best (emerging) | Limited | Low |
-
-#### What Compresses Well vs. Poorly
-
-| Asset Type | Compresses Well? | Notes |
+| Format | Compression | Support |
 |---|---|---|
-| HTML | ✅ Yes | Text is highly compressible |
-| CSS | ✅ Yes | Lots of repetitive patterns |
-| JavaScript | ✅ Yes | Even after minification |
-| JSON / XML | ✅ Yes | Very repetitive structures |
-| SVG | ✅ Yes | It's XML |
-| JPEG / PNG / WebP | ❌ No | Already compressed internally |
-| MP4 / WebM | ❌ No | Already compressed |
-| ZIP / GZ files | ❌ No | Already compressed |
+| **gzip** | Good; text typically shrinks by about two-thirds | Everywhere |
+| **Brotli** (`br`) | Usually noticeably smaller than gzip | All modern browsers; most CDNs |
+| **Zstandard** (`zstd`) | Similar to Brotli, faster to compress | Newer; Chrome and Firefox |
 
-#### Enabling Compression
+Compress **text**: HTML, CSS, JavaScript, JSON, SVG. Don't bother compressing JPEG, PNG, WebP, video or ZIP files: they're already compressed, so it costs CPU and saves nothing.
 
-**Nginx:**
-```nginx
-gzip on;
-gzip_types text/plain text/css application/javascript application/json;
+In Flask, the Flask-Compress extension compresses responses for you:
 
-# For Brotli (requires ngx_brotli module):
-brotli on;
-brotli_types text/plain text/css application/javascript application/json;
-```
-
-**Apache:**
-```apache
-# In .htaccess or httpd.conf:
-AddOutputFilterByType DEFLATE text/html text/css application/javascript
-```
-
-**Express.js (Node):**
-```javascript
-const compression = require('compression');
-app.use(compression()); // automatically compresses responses
-```
-
-**Flask (Python):**
 ```python
 from flask_compress import Compress
-Compress(app)  # automatically compresses responses
+
+Compress(app)
+```
+
+In production, it's more common to let Nginx or the CDN do it:
+
+```nginx
+gzip on;
+gzip_types text/css application/javascript application/json image/svg+xml;
 ```
 
 ---
 
-## How These Factors Interact
+## Back to the 6-second page
 
-Real-world speed is a product of **all these factors simultaneously**:
+Rough numbers for the opening problem, on a 4G phone with about 10 Mbit/s and 100 ms of latency:
 
-```
-Total Load Time ≈
-    DNS Lookup Time
-  + TCP Handshake (× number of new connections)
-  + TLS Handshake (× number of new connections)
-  + (Request + Response time × number of requests) / HTTP2 parallelism
-  + (Response bytes / bandwidth) after compression
-  + Browser parse & render time
-```
+| Cost | Estimate |
+|---|---|
+| DNS, TCP and TLS to the first server | 3 round trips, about 0.3 s |
+| 87 requests over HTTP/1.1, 6 at a time | about 15 rounds × 0.1 s = 1.5 s, plus handshakes to other servers |
+| 4 MB of data at 10 Mbit/s | 32 Mbit ÷ 10 Mbit/s ≈ 3.2 s |
+| Parsing and running the JavaScript on a phone | often 1 s or more |
 
-**Example optimization cascade:**
+That's about 6 seconds, and the 20 ms of server time hardly appears. The fixes follow directly: turn on HTTP/2 and remove unnecessary requests; shrink the 4 MB with modern image formats, `srcset`, lazy loading, code-splitting and compression; and add a skeleton screen so something appears at once. Then measure again with [Lighthouse and DevTools](04_tools_and_measurement.md).
 
-| Step | Before | After | Saving |
-|---|---|---|---|
-| Enable HTTP/2 | 100 sequential requests | 100 parallel requests | ~70% time reduction |
-| Enable Brotli | 500KB JS | 125KB JS | 75% bytes saved |
-| Lazy-load images | 50 images at load | 5 images at load | 45 fewer requests |
-| Use WebP | 2MB images | 1.3MB images | 35% bytes saved |
-| Bundle JS | 40 JS files | 2 JS files | 38 fewer requests |
-
----
+!!! mistake "Common mistake: optimising the server first"
+    When a page is slow, it's tempting to tune database queries. Check the DevTools **Network** tab first: if the server's own response takes 20 ms and the page takes 6 seconds, the time is in the network, the number of requests and the bytes, and that's where to work.
 
 ## Summary
 
@@ -429,3 +279,9 @@ Try to answer before opening each answer.
 
     ??? success "Show answer"
         Show a skeleton or placeholder right away, render cached data first and refresh it in the background, update optimistically on clicks, or lazy-load content below the fold.
+
+!!! quiz "Question 3"
+    You enable Brotli on your server, but the page's 3 MB of photos is still 3 MB. Why, and what would shrink it?
+
+    ??? success "Show answer"
+        JPEG and PNG files are already compressed, so Brotli can't make them smaller; compression only helps text such as HTML, CSS, JavaScript and JSON. To shrink images, convert them to WebP or AVIF, resize them to the size they're shown at (with `srcset`), and lazy-load the ones further down.

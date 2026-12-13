@@ -35,7 +35,7 @@ When registering components globally (e.g., `Vue.component('my-button', {...})`)
 // Traditional global registration — name collisions are likely in large projects
 Vue.component('Button', { template: '<button>Click</button>' });
 // Somewhere else in the codebase...
-Vue.component('Button', { template: '<button>Submit</button>' }); // ⚠️ Silently overwritten!
+Vue.component('Button', { template: '<button>Submit</button>' }); // Careful: Silently overwritten!
 ```
 
 ---
@@ -207,10 +207,15 @@ project/
 └── app.js        ← Behaviour (JavaScript)
 ```
 
-- ✅ Clean separation of *file types*.
-- ❌ A single **logical feature** (e.g., a "Login Form") is **scattered across 3 files**.
-- ❌ As the app grows, files become massive and harder to navigate.
-- ❌ Changing one component's appearance requires jumping between files.
+Good:
+
+- Clean separation of *file types*.
+
+Limits:
+
+- A single **logical feature** (e.g., a "Login Form") is **scattered across 3 files**.
+- As the app grows, files become massive and harder to navigate.
+- Changing one component's appearance requires jumping between files.
 
 ### Component-Based Cohesion (SFC Approach)
 SFCs flip the philosophy: organize by **logical concern (feature/component)**, not by file type.
@@ -336,27 +341,14 @@ This generates a fully configured project with:
     - Vue CLI commands: `vue create app`, `npm run serve` (dev), `npm run build` (production into `dist/`).
 
 ??? abstract "Recap card"
-    ```text
-    The Case for SFCs
-    ├── Problems with traditional components
-    │   ├── Global name collisions       → Solved by local component registration in SFC <script>
-    │   ├── String templates / no IDE    → Solved by dedicated <template> block (IDE-aware)
-    │   ├── Global CSS leakage           → Solved by <style scoped>
-    │   └── No build step                → SFCs require (and embrace) a build pipeline
-    │
-    ├── SFC Structure (.vue file)
-    │   ├── <template>   → HTML + Vue directives (compiles to render function)
-    │   ├── <script>     → ES Module logic (data, methods, computed, imports)
-    │   └── <style scoped> → CSS scoped to this component only
-    │
-    ├── Separation of Concerns
-    │   └── Organize by FEATURE (component), not by file type
-    │
-    └── Tooling Ecosystem
-        ├── Build tools:  Vue CLI + Webpack (Vue 2, this course) · Vite (Vue 3)
-        ├── Package mgr:  npm (package.json, node_modules)
-        └── CLI scaffold: npm create vue@latest
-    ```
+    | Problem with `Vue.component` + string templates | How single-file components fix it |
+    |---|---|
+    | Global names can collide | Register components locally in `<script>` |
+    | Templates are strings, with no editor support | A real `<template>` block with highlighting and checks |
+    | CSS leaks across the app | `<style scoped>` |
+    | No build step | A build step (Vue CLI with webpack for Vue 2; Vite for Vue 3) compiles `.vue` files |
+
+    Organise by feature (one component per file), not by file type.
 
 ## Check yourself
 

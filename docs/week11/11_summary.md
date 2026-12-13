@@ -287,7 +287,7 @@ Browser → CDN/ISP Proxy → Reverse Proxy → App Cache (Redis) → DB Cache �
 ### Analytics Impact
 - Cached requests never reach the server → access logs **undercount** real traffic
 - Use **JavaScript-based analytics** (Google Analytics, Plausible) → fires in browser, unaffected by cache
-- `Vary: Cookie` on high-traffic pages breaks CDN caching (every cookie = unique cache entry) ⚠️
+- Careful: `Vary: Cookie` on high-traffic pages defeats CDN caching, because every different cookie becomes a separate cache entry
 
 ---
 
@@ -337,9 +337,9 @@ cache.delete_memoized(get_user, user_id)  # invalidate on write
 | Backend | Speed | Shared? | Persistent? | Use When |
 |---|---|---|---|---|
 | **NullCache** | — | — | — | Testing / disable cache |
-| **SimpleCache** | Fastest | ❌ Single process | ❌ | Dev, single worker |
-| **FileSystemCache** | Medium | ✅ Same server | ✅ | Single server, survives restart |
-| **RedisCache** | Very fast | ✅ All servers | ✅ configurable | **All production deployments** |
+| **SimpleCache** | Fastest | No: one process | No | Dev, single worker |
+| **FileSystemCache** | Medium | Same server only | Yes | Single server, survives restart |
+| **RedisCache** | Very fast | All servers | Configurable | All production deployments |
 
 ---
 
@@ -379,43 +379,13 @@ cache.delete_memoized(get_user, user_id)  # invalidate on write
     - Backend: stateless servers that scale out, a database tuned for reads, Redis caching, background jobs.
     - Operations: logs, metrics and alerts, so you know before users complain.
 
-### Quick Reference Card
-
-```
-SPEED WINS:
-  ✅ Enable HTTP/2 on your server
-  ✅ Enable Brotli/gzip compression
-  ✅ Use a CDN for all static assets
-  ✅ Set long Cache-Control headers on hashed static files
-  ✅ Use WebP/AVIF for images with srcset
-  ✅ Lazy-load images below the fold
-  ✅ Code-split JavaScript — don't send it all at once
-  ✅ Inline critical CSS
-
-SCALING WINS:
-  ✅ Put a load balancer in front of multiple app servers
-  ✅ Separate DB server from app server
-  ✅ Add read replicas for read-heavy apps
-  ✅ Use Redis for session storage and app-level cache
-  ✅ Use async I/O (asyncio/Node.js) for I/O-bound Flask apps
-  ✅ Fix N+1 queries before they reach production
-
-CACHING WINS:
-  ✅ Cache DB query results with @cache.memoize()
-  ✅ Cache view responses with @cache.cached()
-  ✅ Use RedisCache backend in production
-  ✅ Invalidate cache on writes (delete_memoized)
-  ✅ Set correct Cache-Control headers on all responses
-  ✅ Use ETag for frequently-revalidated resources
-
-MONITORING WINS:
-  ✅ Centralize logs (ELK or similar)
-  ✅ Track the 4 Golden Signals (Latency/Traffic/Errors/Saturation)
-  ✅ Set up alerts BEFORE problems occur
-  ✅ Monitor p95/p99 latency — not just averages
-  ✅ Check slow query log regularly
-  ✅ Track cache hit rate — low hit rate = cache is ineffective
-```
+??? abstract "Quick reference card"
+    | Area | Checklist |
+    |---|---|
+    | Speed | HTTP/2 on; Brotli or gzip on; static files on a CDN with long `Cache-Control` on hashed names; WebP/AVIF with `srcset`; lazy-load images below the fold; code-split the JavaScript; inline critical CSS |
+    | Scaling | A load balancer in front of several stateless app servers; the database on its own server; read replicas for read-heavy apps; sessions and shared cache in Redis; slow work in Celery; N+1 queries fixed before launch |
+    | Caching | `@cache.memoize()` for query results; `@cache.cached()` for whole views; RedisCache in production; delete cached entries when data changes; correct `Cache-Control` on every response; ETags for resources that are checked often |
+    | Monitoring | Logs collected in one place; the four golden signals (latency, traffic, errors, saturation); alerts set up before problems; p95/p99 latency, not averages; the slow-query log checked regularly; the cache hit rate tracked |
 
 ## Check yourself
 

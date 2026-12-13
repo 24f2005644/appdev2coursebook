@@ -177,25 +177,13 @@ There are many possible platforms for building apps (desktop, mobile, embedded s
     - The web wins on reach (any device with a browser), low cost to start, and flexibility.
 
 ??? abstract "Recap card"
-    ```text
-    APP = Program + Computing System Interaction + Useful User Tasks
-             │
-             ├── BACKEND (Server-side)
-             │     ├── Data Storage (DB: SQL/NoSQL, Files, Cache)
-             │     ├── Business Logic (Rules & Processing)
-             │     └── Data Relations (Foreign keys, Joins, References)
-             │
-             └── FRONTEND (Client-side / Browser)
-                   ├── User-Facing Views (HTML, CSS, JS)
-                   └── Abstraction Layer (Human → Machine interface)
-
-    Communication: Client-Server / Request-Response over HTTP
-
-    WHY WEB?
-      ✓ Universal Platform (all devices, standardized)
-      ✓ Low barrier to entry (rapid prototyping)
-      ✓ High flexibility (simple pages → complex systems)
-    ```
+    | Part | What it covers |
+    |---|---|
+    | **App** | A program that works with a computer system to do useful tasks for users |
+    | **Backend** (server) | Data storage (SQL, NoSQL, files, cache), business rules, data relations (foreign keys, joins) |
+    | **Frontend** (browser) | The views users see (HTML, CSS, JS), hiding the machine behind a human interface |
+    | **Communication** | Client and server, request and response, over HTTP |
+    | **Why the web** | Runs on every device, easy to start, scales from simple pages to complex systems |
 
 ## Check yourself
 

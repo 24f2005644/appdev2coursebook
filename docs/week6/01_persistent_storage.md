@@ -35,10 +35,10 @@ By default, Vue (like any JavaScript framework) stores application data **in mem
 | Aspect | Server-side | Client-side |
 |---|---|---|
 | **Storage location** | Remote database (PostgreSQL, MongoDB, etc.) | User's browser (localStorage, IndexedDB, cookies) |
-| **Requires network?** | ✅ Yes — always needs a connection | ❌ No — works fully offline |
+| **Requires network?** | Yes — always needs a connection | No — works fully offline |
 | **Latency** | Higher (network roundtrip) | None (instant read/write) |
 | **Security** | More secure (data on your servers) | Less secure (user can inspect/modify) |
-| **Data shared across devices?** | ✅ Yes | ❌ No (device-local only) |
+| **Data shared across devices?** | Yes | No (device-local only) |
 | **Suitable for** | Multi-user apps, sensitive data | Preferences, caches, light local state |
 
 ### When to Use Client-Side Persistence
@@ -70,7 +70,7 @@ There are **three primary client-side storage mechanisms** available in the brow
   ```
 - **Lifespan**: Can be session-bound (expires on browser close) or set with an expiry date (`max-age` / `expires`).
 - **Capacity**: Very small — typically **~4KB** per cookie.
-- **Sent to server**: ⚠️ Automatically included in every HTTP request header — adds overhead and can be a security concern.
+- **Sent to server**: automatically included in every HTTP request header — adds overhead and can be a security concern.
 - **Best for**: Authentication tokens, session IDs (things the server needs to see).
 - **Not ideal for**: Large data, pure client-side state.
 
@@ -117,7 +117,7 @@ Introduced in HTML5 as a cleaner, more capable alternative to cookies for client
 | **Lifespan** | Permanent (until cleared) | Tab/session lifetime |
 | **Scope** | All tabs on the same origin | Single tab only |
 | **Capacity** | ~5MB | ~5MB |
-| **Auto-sent to server?** | ❌ No | ❌ No |
+| **Auto-sent to server?** | No | No |
 
 ---
 
@@ -265,7 +265,7 @@ export default {
 !!! mistake "Common mistake: storing objects without `JSON.stringify`"
     `localStorage` stores **strings only**. `localStorage.setItem('settings', {theme: 'dark'})` saves the useless string `"[object Object]"`. Always `JSON.stringify` when saving and `JSON.parse` when loading. Also wrap the `JSON.parse` in `try/catch`, because a corrupted value would otherwise crash your app on startup.
 
-> 📖 **See also**: [Vue 2 Cookbook — Client-Side Storage](https://v2.vuejs.org/v2/cookbook/client-side-storage.html) — official patterns for working with browser storage in Vue 2 apps.
+> **See also**: [Vue 2 Cookbook — Client-Side Storage](https://v2.vuejs.org/v2/cookbook/client-side-storage.html) — official patterns for working with browser storage in Vue 2 apps.
 
 ---
 

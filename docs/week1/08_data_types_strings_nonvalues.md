@@ -78,9 +78,9 @@ Number.isNaN(NaN)  // true  ← correct way to check for NaN
 // Checking for NaN (common gotcha):
 const result = "hello" * 2;   // NaN
 if (result !== result) { }    // Old trick — NaN !== NaN
-Number.isNaN(result);         // Modern, correct approach ✅
+Number.isNaN(result);         // Modern, correct approach
 isNaN("hello");               // true — but isNaN() coerces! Avoid
-Number.isNaN("hello");        // false — doesn't coerce ✅
+Number.isNaN("hello");        // false — doesn't coerce
 ```
 
 **Floating-point precision gotcha:**
@@ -243,7 +243,7 @@ const safe = 9007199254740991 + 1;     // 9007199254740992 — may lose precisio
 
 // Cannot mix BigInt and Number directly:
 42n + 1       // TypeError: Cannot mix BigInt and other types
-42n + 1n      // 43n ✅
+42n + 1n      // 43n
 Number(42n)   // 42 — explicit conversion needed
 ```
 
@@ -443,7 +443,7 @@ JavaScript strings are internally represented as sequences of **UTF-16 code unit
 ```javascript
 // BMP character — 1 code unit, .length = 1 as expected:
 const a = "A";          // U+0041
-a.length                // 1 ✅
+a.length                // 1
 
 // Supplementary character (emoji) — 2 code units, .length = 2 unexpectedly:
 const emoji = "😀";     // U+1F600 — requires a surrogate pair
@@ -451,7 +451,7 @@ emoji.length            // 2 (!) — NOT 1 as a human would expect
 
 // Chinese/Japanese/Korean (CJK) — BMP, so length = 1 per character:
 const cjk = "日";       // U+65E5 — BMP character
-cjk.length              // 1 ✅
+cjk.length              // 1
 
 // Emoji string with multiple emoji:
 const faces = "😀😂🎉";
@@ -467,16 +467,16 @@ const text = "Hello, 世界! 🌍";
 text.length    // 13 (not 11 as you might expect — 🌍 counts as 2)
 
 // Correct character count using spread (ES6):
-[...text].length    // 11 ✅ — spread correctly handles surrogate pairs
+[...text].length    // 11 — spread correctly handles surrogate pairs
 
 // Iterating correctly over characters including emoji:
 for (const char of text) {
-  console.log(char);   // ✅ for...of handles surrogate pairs correctly
+  console.log(char);   // Right: for...of handles surrogate pairs correctly
 }
 
 // Wrong way to iterate — breaks surrogate pairs:
 for (let i = 0; i < text.length; i++) {
-  console.log(text[i]);  // ❌ May print half of a surrogate pair (gibberish)
+  console.log(text[i]);  // Wrong: May print half of a surrogate pair (gibberish)
 }
 ```
 
@@ -670,7 +670,7 @@ const label = "" ?? "Default";          // "" ← empty string is NOT null/undef
 
 // Compare with || (which replaces falsy values — 0, "", false too):
 const count2 = 0 || 42;    // 42 ← WRONG if 0 is a valid value!
-const count3 = 0 ?? 42;    // 0  ← CORRECT ✅
+const count3 = 0 ?? 42;    // 0  ← CORRECT
 ```
 
 #### Optional Chaining `?.`
@@ -720,53 +720,16 @@ const city = user?.address?.city ?? "Unknown City";
     - `a?.b?.c` returns `undefined` instead of throwing when part of the chain is missing.
 
 ??? abstract "Recap card"
-    ```text
-    DATA TYPES, STRINGS & NON-VALUES
-
-    8.1 PRIMITIVE TYPES (7 total — immutable, by value)
-      ├── Number: Single type for int + float (IEEE 754 64-bit)
-      │     ├── Special: Infinity, -Infinity, NaN
-      │     ├── Safe range: ±(2⁵³ - 1) → use BigInt beyond that
-      │     └── Gotcha: 0.1 + 0.2 ≠ 0.3 (floating point precision)
-      ├── String: UTF-16 sequence, immutable, 3 delimiters (", ', `)
-      │     └── Template literals: `${expr}` — preferred modern form
-      ├── Boolean: true / false
-      ├── Undefined: System-assigned absence (uninitialized/missing)
-      ├── Null: Developer-assigned absence (intentional empty)
-      ├── Symbol (ES6): Guaranteed unique identifier
-      │     └── Use: unique object keys, well-known Symbols
-      └── BigInt (ES2020): Arbitrary-precision integers (suffix n: 42n)
-
-    8.2 OBJECTS & FUNCTIONS
-      ├── Objects: Keyed collections of properties (key-value pairs)
-      │     ├── Compared by REFERENCE (not value like primitives)
-      │     ├── Mutable — properties can be added/changed/deleted
-      │     └── Operations: keys(), values(), entries(), spread {...obj}
-      └── Functions: First-class citizens (objects with a () call ability)
-            ├── Assignable to variables
-            ├── Passable as arguments (callbacks)
-            ├── Returnable from other functions (higher-order functions)
-            ├── Storable in arrays and object properties (methods)
-            └── Can have properties attached directly
-
-    8.3 STRINGS & UNICODE
-      ├── Internally UTF-16 code units (16-bit)
-      ├── BMP chars (U+0000–U+FFFF): 1 code unit, .length = 1 ✅
-      ├── Supplementary chars (emoji, etc.): 2 code units (surrogate pair)
-      │     └── Gotcha: "😀".length === 2, not 1!
-      ├── Correct iteration: for...of or spread [...str] handles surrogates
-      └── ES6 Unicode: "\u{1F600}" (curly brace syntax for any code point)
-
-    8.4 NULL vs. UNDEFINED
-      ├── undefined: System-assigned (uninitialized var, missing arg, no return)
-      ├── null: Developer-assigned (intentional empty — you set this!)
-      ├── typeof null === "object" ← famous historical bug (never fixed)
-      ├── null == undefined → true (loose equality special case — useful!)
-      ├── null === undefined → false (strict equality)
-      └── Modern operators:
-            ├── ?? (nullish coalescing): right side if left is null/undefined
-            └── ?. (optional chaining): safe deep access, returns undefined
-    ```
+    | Type | Key points |
+    |---|---|
+    | **Number** | One type for integers and decimals; `Infinity`, `NaN`; safe up to 2⁵³ − 1; `0.1 + 0.2 !== 0.3` |
+    | **BigInt** | Integers of any size: `42n` |
+    | **String** | Immutable UTF-16; prefer template literals; emoji take two code units, so `"😀".length === 2`; iterate with `for...of` or `[...str]` |
+    | **Boolean, Symbol** | `true`/`false`; Symbols are guaranteed-unique keys |
+    | **undefined vs null** | `undefined`: the system says "nothing here"; `null`: you set "empty" on purpose; `null == undefined` but not `===`; `typeof null` is `"object"` (an old bug) |
+    | **Objects** | Compared by reference; mutable; `Object.keys/values/entries`, spread `{...obj}` |
+    | **Functions** | First-class values: store, pass, return them, and attach properties |
+    | **Safe access** | `??` uses the right side only for `null`/`undefined`; `?.` stops at a missing value |
 
 ## Check yourself
 

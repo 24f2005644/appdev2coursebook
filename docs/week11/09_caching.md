@@ -24,18 +24,23 @@
 
 ### The Core Idea
 
-```
-Without Cache:
-  Request ──▶ App Server ──▶ Database (100ms) ──▶ Process ──▶ Response
-  Request ──▶ App Server ──▶ Database (100ms) ──▶ Process ──▶ Response
-  Request ──▶ App Server ──▶ Database (100ms) ──▶ Process ──▶ Response
-  (every request does the full work)
-
-With Cache:
-  Request 1 ──▶ App Server ──▶ Cache MISS ──▶ Database (100ms) ──▶ Store in cache
-  Request 2 ──▶ App Server ──▶ Cache HIT  ──▶ Return cached result (1ms) ✅
-  Request 3 ──▶ App Server ──▶ Cache HIT  ──▶ Return cached result (1ms) ✅
-  (subsequent requests skip the expensive work)
+```mermaid
+sequenceDiagram
+    participant U as Users
+    participant A as Flask
+    participant C as Cache
+    participant D as Database
+    U->>A: request 1
+    A->>C: get "courses"
+    C-->>A: miss
+    A->>D: query (100 ms)
+    D-->>A: rows
+    A->>C: store "courses"
+    A-->>U: response
+    U->>A: requests 2, 3, 4…
+    A->>C: get "courses"
+    C-->>A: hit (about 1 ms)
+    A-->>U: response, without touching the database
 ```
 
 ### Why Cache?
@@ -339,7 +344,7 @@ HTTP/1.1 304 Not Modified
 | **Granularity** | Exact content match | 1-second resolution |
 | **Server cost** | Must compute hash | Just check mtime |
 | **Reliability** | High — detects any change | Lower — same-second changes missed |
-| **Preferred** | ✅ Yes (more accurate) | Fallback |
+| **Preferred** | Yes (more accurate) | As a fallback |
 
 ---
 
@@ -354,21 +359,14 @@ When a CDN or browser cache serves a request, **the origin server never sees tha
 - Analytics tools that rely on server logs (AWStats, GoAccess) undercount actual traffic.
 - Page view counts, visitor counts, and popular content rankings are skewed.
 
-```
-Reality: 10,000 users viewed /api/products today
-
-Server access log shows:
-  /api/products — 800 requests
-  (9,200 were served from CDN/browser cache — never hit the server)
-```
+For example, if 10,000 people viewed `/api/products` today but 9,200 of those views were answered by the CDN or the browser's cache, your server's access log shows only 800 requests.
 
 ### The Solutions
 
 **Client-side analytics (JavaScript-based):**
 - Tools like Google Analytics, Plausible, Mixpanel inject a JavaScript snippet that fires in the user's browser.
 - Runs **after** the cache has served the page — counts every real user, regardless of caching.
-- ✅ Accurate for user counts and page views
-- ❌ Blocked by ad blockers; doesn't work in browsers with JS disabled
+- It counts every real view, cached or not, but ad blockers and privacy settings block many of these scripts.
 
 ```html
 <!-- Fires in the browser on every page view, even if page came from cache -->
@@ -383,7 +381,7 @@ Cache-Control: no-store
 
 **CDN real-user metrics:**
 - Most CDNs (Cloudflare, Fastly) provide their own analytics that count all edge requests — including cached ones.
-- ✅ Shows full traffic picture including cache hits
+- These count every request the CDN answered, cached or not.
 
 **`Vary` header considerations:**
 - The `Vary` header tells shared caches that responses vary based on certain request headers.

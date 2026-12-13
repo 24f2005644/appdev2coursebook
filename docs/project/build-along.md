@@ -161,7 +161,7 @@ The list item becomes a reusable `<book-card>`. The card doesn't change the book
 ```
 
 !!! tip "Your turn"
-    Add a default slot to `book-card` so the parent can put extra content, such as a "⭐ Staff pick" badge, inside one particular card.
+    Add a default slot to `book-card` so the parent can put extra content, such as a "Staff pick" badge, inside one particular card.
 
 ---
 

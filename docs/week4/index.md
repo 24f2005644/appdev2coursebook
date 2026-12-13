@@ -25,13 +25,13 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 
 | # | Topic | Reading time |
 |---|---|---|
-| 1 | [Declarative rendering](01_declarative_rendering.md) | ~20 min |
-| 2 | [The ViewModel pattern and Vue](02_viewmodel_and_vue.md) | ~23 min |
+| 1 | [Declarative rendering](01_declarative_rendering.md) | ~19 min |
+| 2 | [The ViewModel pattern and Vue](02_viewmodel_and_vue.md) | ~15 min |
 | 3 | [Vue components](03_vue_components.md) | ~15 min |
-| 4 | [Templates, render functions and slots](04_templates_render_functions_and_slots.md) | ~14 min |
-| 5 | [Reactivity under the hood](05_reactivity_under_the_hood.md) | ~20 min |
+| 4 | [Templates, render functions and slots](04_templates_render_functions_and_slots.md) | ~15 min |
+| 5 | [Reactivity under the hood](05_reactivity_under_the_hood.md) | ~19 min |
 
-**Total: about 92 minutes** of core reading, plus time to try the examples.
+**Total: about 83 minutes** of core reading, plus time to try the examples.
 
 
 ## Revision sheet

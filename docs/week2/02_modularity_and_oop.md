@@ -98,7 +98,7 @@ console.log(add(2, 3));  // 5
 | **Environment** | Node.js (server-side) |
 | **Loading** | **Synchronous** — blocks until file is loaded |
 | **Syntax** | `require()` / `module.exports` |
-| **Works in browser?** | ❌ Not natively (needs bundling) |
+| **Works in browser?** | Not natively (needs bundling) |
 
 > **Why synchronous is fine on the server**: On the server, files are loaded from local disk (fast). In the browser, files are fetched over a network — synchronous loading would freeze the page.
 
@@ -154,7 +154,7 @@ MathUtils.square(4);  // 16
 | **Environment** | Browser + Node.js |
 | **Loading** | **Asynchronous** (browser) |
 | **Syntax** | `import` / `export` (native keywords) |
-| **Static analysis** | ✅ Imports resolved at parse time (enables tree-shaking) |
+| **Static analysis** | Imports resolved at parse time (enables tree-shaking) |
 | **Use in HTML** | `<script type="module" src="app.js">` |
 
 ---
@@ -165,9 +165,9 @@ MathUtils.square(4);  // 16
 |---------|-----------|----------|-----|-------------|
 | Environment | Browser | Node.js | Browser | Both |
 | Loading | Synchronous | Synchronous | Asynchronous | Asynchronous |
-| Scope isolation | ❌ Global | ✅ | ✅ | ✅ |
-| Static analysis | ❌ | ❌ | ❌ | ✅ |
-| Native to JS | ❌ | ❌ | ❌ | ✅ |
+| Scope isolation | Global | Yes | Yes | Yes |
+| Static analysis | No | No | No | Yes |
+| Native to JS | No | No | No | Yes |
 
 ---
 
@@ -302,7 +302,7 @@ const obj = {
   name: "Alice",
   greet() {
     const inner = () => {
-      console.log(this.name);  // inherits "this" from greet() → "Alice" ✅
+      console.log(this.name);  // inherits "this" from greet() → "Alice"
     };
     inner();
   }

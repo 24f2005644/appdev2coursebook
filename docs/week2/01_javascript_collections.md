@@ -98,7 +98,7 @@ const b = [1, undefined, 3];
 b.forEach(x => console.log(x));  // logs: 1, undefined, 3
 ```
 
-> ⚠️ Avoid creating sparse arrays intentionally — their behavior across iteration methods is inconsistent and error-prone.
+> Avoid creating sparse arrays intentionally — their behavior across iteration methods is inconsistent and error-prone.
 
 ---
 

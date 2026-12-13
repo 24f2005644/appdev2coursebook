@@ -266,17 +266,17 @@ await axios.post('/api/users', { name: 'Alice' });      // Object passed directl
 
 | Feature | `fetch()` | `axios` |
 |---|---|---|
-| **Built into browser?** | ✅ Yes — no installation needed | ❌ No — must `npm install axios` |
-| **Node.js support** | ⚠️ Only Node 18+ natively | ✅ All versions (uses http/https module) |
-| **JSON auto-parsing** | ❌ Must call `response.json()` | ✅ Auto-parsed into `response.data` |
-| **JSON auto-serialization** | ❌ Must `JSON.stringify()` + set header | ✅ Automatic |
-| **HTTP error handling** | ❌ Only rejects on network failure, not HTTP errors | ✅ Rejects on HTTP error status codes (4xx, 5xx) |
+| **Built into browser?** | Yes — no installation needed | No — must `npm install axios` |
+| **Node.js support** | Built in from Node 18 | All versions (uses http/https module) |
+| **JSON auto-parsing** | Must call `response.json()` | Auto-parsed into `response.data` |
+| **JSON auto-serialization** | Must `JSON.stringify()` + set header | Automatic |
+| **HTTP error handling** | Only rejects on network failure, not HTTP errors | Rejects on HTTP error status codes (4xx, 5xx) |
 | **Request cancellation** | `AbortController` API | `AbortSignal` / `CancelToken` (deprecated) |
-| **Request interceptors** | ❌ Not built-in | ✅ `axios.interceptors.request.use()` |
-| **Response interceptors** | ❌ Not built-in | ✅ `axios.interceptors.response.use()` |
-| **Download/Upload progress** | ❌ Limited | ✅ `onUploadProgress`, `onDownloadProgress` |
+| **Request interceptors** | Not built-in | `axios.interceptors.request.use()` |
+| **Response interceptors** | Not built-in | `axios.interceptors.response.use()` |
+| **Download/Upload progress** | Limited | `onUploadProgress`, `onDownloadProgress` |
 | **Bundle size** | Zero (native) | ~14KB (minified + gzipped) |
-| **Legacy browser support** | Needs polyfill for IE11 | ✅ Built-in |
+| **Legacy browser support** | Needs polyfill for IE11 | Built-in |
 
 ---
 
@@ -431,7 +431,7 @@ async function searchWikipedia(query) {
 
     const results = res.data.query.search;
     results.forEach(article => {
-        console.log(`📄 ${article.title}: ${article.snippet.replace(/<[^>]+>/g, '')}`);
+        console.log(`${article.title}: ${article.snippet.replace(/<[^>]+>/g, '')}`);
     });
 }
 
@@ -450,13 +450,13 @@ async function getUserRepos(username) {
     });
 
     res.data.forEach(repo => {
-        console.log(`⭐ ${repo.stargazers_count} — ${repo.full_name}: ${repo.description}`);
+        console.log(`${repo.stargazers_count} stars: ${repo.full_name}: ${repo.description}`);
     });
 }
 
 getUserRepos('vuejs');
-// ⭐ 206000 — vuejs/vue: The Progressive JavaScript Framework
-// ⭐ 43000  — vuejs/core: 🖖 Vue.js is a progressive, ...
+// 206000 stars: vuejs/vue: The Progressive JavaScript Framework
+// 43000 stars: vuejs/core: Vue.js is a progressive, ...
 ```
 
 ---
@@ -479,7 +479,7 @@ This is a complete, practical Vue component that fetches GitHub user data on loa
       <img :src="user.avatar_url" :alt="user.login" width="80" />
       <h2>{{ user.name }}</h2>
       <p>{{ user.bio }}</p>
-      <p>📦 {{ user.public_repos }} public repos &nbsp; ⭐ {{ user.followers }} followers</p>
+      <p>{{ user.public_repos }} public repos · {{ user.followers }} followers</p>
     </div>
   </div>
 </template>
@@ -532,7 +532,7 @@ export default {
       <img :src="user.avatar_url" :alt="user.login" width="80">
       <h2>{{ user.name || user.login }}</h2>
       <p>{{ user.bio }}</p>
-      <p>📦 {{ user.public_repos }} public repos &nbsp; ⭐ {{ user.followers }} followers</p>
+      <p>{{ user.public_repos }} public repos · {{ user.followers }} followers</p>
     </div>
   </div>
   <script>
@@ -580,33 +580,14 @@ The three-state pattern (`isLoading`, `error`, `data`) ensures the UI always has
     - Every data-loading component needs three states: `isLoading`, `error`, and the data itself.
 
 ??? abstract "Recap card"
-    ```text
-    Topic 4: Client-Side Data Fetching — Fetch API & Axios
-    │
-    ├── 4.1 Fetch API
-    │     ├── Why async     ──► Network round-trips are unpredictable; blocking freezes the UI
-    │     ├── What it is    ──► Native browser standard (ES6); globally available as window.fetch()
-    │     ├── Interface     ──► Returns Promise<Response>; body must be parsed with .json(), .text(), etc.
-    │     ├── Error gotcha  ──► Only rejects on network failure; must manually check response.ok for HTTP errors
-    │     ├── HTTP methods  ──► GET (default), POST/PUT/DELETE via options object
-    │     └── Polyfills     ──► whatwg-fetch / cross-fetch for IE11 / older environments
-    │
-    ├── 4.2 Axios Library
-    │     ├── What it is    ──► Third-party HTTP client; npm install axios
-    │     ├── Isomorphic    ──► Same code runs in browser AND Node.js (all versions)
-    │     ├── Auto JSON     ──► Serializes requests + parses responses automatically (response.data)
-    │     ├── Error model   ──► Rejects on 4xx/5xx HTTP errors (unlike fetch)
-    │     ├── Interceptors  ──► Global request/response hooks (auth tokens, 401 redirects)
-    │     └── vs fetch      ──► More features, more convenience; fetch is lighter, native
-    │
-    └── 4.3 Third-Party APIs
-          ├── Concept      ──► Build rich apps using public APIs without writing a backend
-          ├── OpenWeatherMap ─► Weather data by city, units, forecast
-          ├── HackerNews   ──► Tech news, no auth required, Firebase-hosted
-          ├── Wikipedia    ──► Article search, summaries in any language (CORS via origin=*)
-          ├── GitHub       ──► Repos, users, stars, issues — rich public data
-          └── Vue Pattern  ──► isLoading / error / data 3-state pattern in created() hook
-    ```
+    | | fetch | Axios |
+    |---|---|---|
+    | **What** | Built into browsers and Node 18+ | A library: `npm install axios` |
+    | **JSON** | Call `await res.json()` yourself | Parsed automatically into `response.data` |
+    | **HTTP errors** | Rejects only on network failure; check `res.ok` | Rejects on 4xx and 5xx |
+    | **Extras** | Small and standard | Interceptors for adding tokens or handling 401s globally |
+
+    Public APIs such as GitHub, Wikipedia and Hacker News let you build apps without a backend. In Vue, fetch in `created()` and track three states: `isLoading`, `error` and the data.
 
 ## Check yourself
 

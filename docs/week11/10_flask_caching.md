@@ -111,7 +111,7 @@ def get_products():
 
 # Cache key: view/get_products//api/products
 # Same key regardless of ?category=shoes or ?category=bags!
-# First request caches shoes, next user asking for bags gets shoes ❌
+# First request caches shoes, next user asking for bags gets shoes (wrong!)
 ```
 
 **Solution: Custom cache key function:**
@@ -245,12 +245,12 @@ compute_tax(1000, 0.28)  # Different args → computed → 280.0
 - All arguments must be **hashable** (no lists or dicts as arguments — use tuples instead).
 
 ```python
-# ❌ This won't work — list is not hashable
+# Wrong: a list is not hashable, so it fails
 @lru_cache(maxsize=128)
 def process(items: list):  # Error!
     ...
 
-# ✅ Convert to tuple
+# Right: convert it to a tuple
 @lru_cache(maxsize=128)
 def process(items: tuple):
     ...
@@ -447,11 +447,16 @@ _cache = {
 ```
 
 **Characteristics:**
-- ✅ Zero setup — no external services needed
-- ✅ Fastest possible (in-process memory access)
-- ❌ **NOT shared between worker processes** — each Gunicorn worker has its own cache
-- ❌ **Lost on server restart**
-- ❌ **Not suitable for multi-server deployments** — Server A's cache is invisible to Server B
+Good:
+
+- Zero setup — no external services needed
+- Fastest possible (in-process memory access)
+
+Limits:
+
+- NOT shared between worker processes — each Gunicorn worker has its own cache
+- Lost on server restart
+- Not suitable for multi-server deployments — Server A's cache is invisible to Server B
 
 **When to use:**
 - Single-process development and simple deployments
@@ -473,23 +478,28 @@ app.config['CACHE_THRESHOLD'] = 1000           # Max number of files before clea
 ```
 
 **How it works:**
-```
+```text
 /tmp/flask_cache/
-  ├── a3f9b2c1d4e5f6a7b8c9d0e1f2a3b4c5   ← cache file for "view/get_products/..."
-  ├── b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9   ← cache file for "get_user_profile:4521"
-  └── c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0   ← cache file for "featured_products"
+├── a3f9b2c1d4e5f6a7b8c9d0e1f2a3b4c5    (the entry for "view//api/products")
+├── b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9    (the entry for "get_user_profile:4521")
+└── c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0    (the entry for "featured_products")
 ```
 
 Each file contains a pickled Python object with the value and expiry timestamp.
 
 **Characteristics:**
-- ✅ **Survives server restarts** (data on disk)
-- ✅ No external services
-- ✅ Can be shared across processes on the same machine (all read/write same files)
-- ❌ **Disk I/O** — slower than in-memory (SimpleCache/Redis)
-- ❌ **Not suitable for multi-server deployments** — each server has its own disk
-- ❌ Disk space usage — large cached objects can fill disk
-- ❌ File system race conditions possible with many concurrent writes
+Good:
+
+- Survives server restarts (data on disk)
+- No external services
+- Can be shared across processes on the same machine (all read/write same files)
+
+Limits:
+
+- Disk I/O — slower than in-memory (SimpleCache/Redis)
+- Not suitable for multi-server deployments — each server has its own disk
+- Disk space usage — large cached objects can fill disk
+- File system race conditions possible with many concurrent writes
 
 **When to use:**
 - Single-server deployments where data must survive restarts
@@ -526,17 +536,22 @@ Redis Key-Value Store:
 ```
 
 **Characteristics:**
-- ✅ **Extremely fast** — in-memory, microsecond response times
-- ✅ **Shared across all worker processes** on the same server
-- ✅ **Shared across multiple servers** — all app servers connect to the same Redis
-- ✅ **Configurable persistence** (RDB snapshots, AOF log)
-- ✅ **Atomic operations** — no race conditions
-- ✅ **Rich data types** (strings, hashes, lists, sets, sorted sets)
-- ✅ **TTL support** built in at the protocol level
-- ✅ **Production ready** — used by Twitter, GitHub, Stack Overflow
-- ❌ **External service** — must be installed, configured, and maintained
-- ❌ **Data must fit in RAM** — Redis stores everything in memory
-- ❌ **Additional cost** in cloud environments
+Good:
+
+- Extremely fast — in-memory, microsecond response times
+- Shared across all worker processes on the same server
+- Shared across multiple servers — all app servers connect to the same Redis
+- Configurable persistence (RDB snapshots, AOF log)
+- Atomic operations — no race conditions
+- Rich data types (strings, hashes, lists, sets, sorted sets)
+- TTL support built in at the protocol level
+- Production ready — used by Twitter, GitHub, Stack Overflow
+
+Limits:
+
+- External service — must be installed, configured, and maintained
+- Data must fit in RAM — Redis stores everything in memory
+- Additional cost in cloud environments
 
 **When to use:**
 - Any **multi-process or multi-server production deployment**
@@ -562,7 +577,7 @@ GET flask_cache_view/get_products//api/products
 DEL flask_cache_get_user_profile:4521
 
 # Flush all cache entries (equivalent to cache.clear())
-FLUSHDB  ⚠️ Deletes ALL Redis keys in the database
+FLUSHDB    # careful: deletes EVERY key in this Redis database, not just the cache
 ```
 
 ---
@@ -572,9 +587,9 @@ FLUSHDB  ⚠️ Deletes ALL Redis keys in the database
 | Backend | Speed | Shared? | Persistent? | Setup | Best For |
 |---|---|---|---|---|---|
 | **NullCache** | N/A | N/A | N/A | None | Testing, disabling cache |
-| **SimpleCache** | Fastest | ❌ Single process | ❌ Lost on restart | None | Development, single-worker |
-| **FileSystemCache** | Medium | ✅ Same machine | ✅ Survives restart | None | Single server, large objects |
-| **RedisCache** | Very Fast | ✅ Any server | ✅ Configurable | Redis service | All production deployments |
+| **SimpleCache** | Fastest | No: one process only | No: lost on restart | None | Development, single-worker |
+| **FileSystemCache** | Medium | Yes, on the same machine | Yes: survives restarts | None | Single server, large objects |
+| **RedisCache** | Very fast | Yes, across all servers | Configurable | A Redis server | All production deployments |
 
 ---
 

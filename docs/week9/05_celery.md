@@ -79,17 +79,11 @@ Using the same Redis instance for both is fine (common in dev/small-scale), but 
 
 Celery workers are **stateless and symmetric** — any worker can handle any task:
 
-```
-             ┌─────────────────────────────────────────┐
-             │          Message Broker                  │
-             │   [task1] [task2] [task3] [task4] ...   │
-             └────────────────┬────────────────────────┘
-                              │
-              ┌───────────────┼───────────────┐
-              ▼               ▼               ▼
-         Worker 1         Worker 2         Worker 3
-         picks task1      picks task2      picks task3
-         executes         executes         executes
+```mermaid
+flowchart TD
+    B[("Broker: task1, task2, task3, task4…")] --> W1["Worker 1 runs task1"]
+    B --> W2["Worker 2 runs task2"]
+    B --> W3["Worker 3 runs task3"]
 ```
 
 - All workers connect to the **same broker** and consume from the **same queue(s)**.
@@ -268,28 +262,14 @@ celery -A tasks worker --loglevel=info --pool=gevent --concurrency=100
 
 A production Celery deployment involves at minimum **4 separate running services**:
 
-```
-┌──────────────────────────────────────────────────────┐
-│                PRODUCTION CELERY STACK               │
-│                                                      │
-│  1. Web Application (Flask/Django)  ← your app       │
-│     └─ talks to: Broker, Result Backend              │
-│                                                      │
-│  2. Message Broker (RabbitMQ / Redis)                │
-│     └─ must be: running, reachable, healthy          │
-│                                                      │
-│  3. Result Backend (Redis / DB)                      │
-│     └─ must be: running, reachable, healthy          │
-│                                                      │
-│  4. Celery Worker(s) (1 to N processes)              │
-│     └─ must be: running, consuming, healthy          │
-│                                                      │
-│  5. (Optional) Celery Beat — scheduler               │
-│     └─ for periodic/cron tasks                       │
-│                                                      │
-│  6. (Optional) Flower — monitoring dashboard         │
-└──────────────────────────────────────────────────────┘
-```
+| # | Service | Notes |
+|---|---|---|
+| 1 | Your web app (Flask) | Sends tasks to the broker; reads results |
+| 2 | Message broker (Redis or RabbitMQ) | Must be running and reachable |
+| 3 | Result backend (Redis or a database) | Must be running and reachable |
+| 4 | Celery workers (1 or more processes) | Must be running and consuming tasks |
+| 5 | Celery Beat (optional) | The scheduler for periodic tasks; run exactly one |
+| 6 | Flower (optional) | A web dashboard for monitoring workers and tasks |
 
 Every one of these must be:
 - Deployed and started (separate process/container)
@@ -420,12 +400,12 @@ Flower shows:
 With `task_acks_late = True` (above), Celery delivers **at least once**: if a worker crashes mid-task, the task is redelivered and may run again. Retries can repeat a task too. So tasks must be **idempotent**: running them more than once must be safe.
 
 ```python
-# ❌ NOT idempotent — may charge user twice if task runs twice
+# Wrong: NOT idempotent — may charge user twice if task runs twice
 @celery_app.task
 def charge_user(user_id, amount):
     payment_gateway.charge(user_id, amount)
 
-# ✅ Idempotent — uses idempotency key to prevent duplicate charges
+# Right: Idempotent — uses idempotency key to prevent duplicate charges
 @celery_app.task
 def charge_user(user_id, amount, idempotency_key):
     if already_processed(idempotency_key):
@@ -437,14 +417,14 @@ def charge_user(user_id, amount, idempotency_key):
 #### Never Call `.get()` Inside a Task (Deadlock Risk)
 
 ```python
-# ❌ DANGEROUS — can deadlock
+# Wrong: DANGEROUS — can deadlock
 @celery_app.task
 def parent_task():
     child = child_task.delay()
     return child.get()   # blocks waiting for child
                          # but child can't start if worker pool is full with parent tasks!
 
-# ✅ SAFE — use callbacks / chains instead
+# Right: SAFE — use callbacks / chains instead
 from celery import chain
 
 chain(parent_task.s(), child_task.s())()
@@ -504,7 +484,7 @@ beat_schedule = {
 celery -A tasks beat --loglevel=info
 ```
 
-> ⚠️ **Only run ONE instance of Celery Beat** — running multiple Beat processes will trigger duplicate task scheduling!
+> **Only run ONE instance of Celery Beat** — running multiple Beat processes will trigger duplicate task scheduling!
 
 #### Practical Platform Constraints
 

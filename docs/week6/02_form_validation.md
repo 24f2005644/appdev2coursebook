@@ -45,12 +45,12 @@ This is one of the most important trade-offs in web development:
 | Aspect | Client-side | Server-side |
 |---|---|---|
 | **Where it runs** | In the browser (JavaScript) | On the server (Python, Node.js, etc.) |
-| **Speed / UX** | ✅ Instant feedback — no network wait | ❌ Requires a round-trip request |
-| **Security** | ⚠️ **NOT secure** — can be bypassed by the user | ✅ **Authoritative** — cannot be bypassed |
-| **Can be skipped?** | ✅ Yes — users can disable JS or send raw HTTP | ❌ No — always enforced |
+| **Speed / UX** | Instant feedback — no network wait | Requires a round-trip request |
+| **Security** | **Not secure**: the user can bypass it | **Authoritative** — cannot be bypassed |
+| **Can be skipped?** | Yes — users can disable JS or send raw HTTP | No — always enforced |
 | **Purpose** | Improving user experience | Enforcing data integrity and security |
 
-> ⚠️ **Critical Rule**: **Never rely solely on client-side validation for security.** A malicious user can bypass JavaScript entirely using browser dev tools or tools like `curl`. Always re-validate on the server.
+> **Critical rule**: **Never rely solely on client-side validation for security.** A malicious user can bypass JavaScript entirely using browser dev tools or tools like `curl`. Always re-validate on the server.
 
 **Best practice**: Use **both**. Client-side for fast UX; server-side as the authoritative safety net.
 
@@ -130,7 +130,7 @@ export default {
 | **DOM behavior** | Adds/removes the element entirely | Always in DOM; toggles `display: none` |
 | **Performance** | Higher toggle cost (DOM manipulation) | Higher initial cost (renders element early) |
 | **Best for** | Elements rarely shown | Elements toggled frequently |
-| **Recommendation for errors** | ✅ Preferred — errors are infrequent |  |
+| **Recommendation for errors** | Preferred — errors are infrequent |  |
 
 ---
 
@@ -346,7 +346,7 @@ export default {
       <p v-if="(touched.password || submitted) && passwordError" class="error">{{ passwordError }}</p>
 
       <p><button type="submit">Register</button></p>
-      <p v-if="done" class="ok">✅ Valid! In a real app you'd now POST this to your Flask API.</p>
+      <p v-if="done" class="ok">Valid! In a real app you'd now POST this to your Flask API.</p>
     </form>
   </div>
   <script>

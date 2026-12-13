@@ -69,18 +69,18 @@ The browser cannot directly compute styles, layout, or user clicks on a raw text
 
 Every tag, attribute, and text snippet becomes a JavaScript-accessible **Node object**:
 
-```
-                 document (HTMLDocument)
-                            │
-                         <html>
-                   ┌────────┴────────┐
-                <head>             <body>
-                   │                 │
-                <title>            <main>
-                   │           ┌─────┴─────┐
-                "App"        <h1>         <p>
-                               │           │
-                          "Welcome"   "Hello world"
+```mermaid
+flowchart TD
+    D["document"] --> H["&lt;html&gt;"]
+    H --> HE["&lt;head&gt;"]
+    H --> BO["&lt;body&gt;"]
+    HE --> T["&lt;title&gt;"]
+    T --> T1["'App'"]
+    BO --> M["&lt;main&gt;"]
+    M --> H1["&lt;h1&gt;"]
+    M --> P["&lt;p&gt;"]
+    H1 --> H1T["'Welcome'"]
+    P --> PT["'Hello world'"]
 ```
 
 - In this tree, `<html>` is the parent of `<head>` and `<body>`.

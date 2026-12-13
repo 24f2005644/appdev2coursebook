@@ -103,10 +103,10 @@ A plain `<a>` tag sends a real HTTP GET request to the server, causing a full pa
 
 | Feature | `<a href="...">` | `<router-link to="...">` |
 | :--- | :--- | :--- |
-| Triggers page reload | ✅ Yes | ❌ No |
-| Works with Vue Router history | ❌ No | ✅ Yes |
-| Adds `router-link-active` class | ❌ No | ✅ Yes (automatic) |
-| Supports named routes / params | ❌ No | ✅ Yes |
+| Triggers page reload | Yes | No |
+| Works with Vue Router history | No | Yes |
+| Adds `router-link-active` class | No | Yes (automatic) |
+| Supports named routes / params | No | Yes |
 
 **`router-link-exact-active`**: Vue Router automatically adds this CSS class to the `<router-link>` whose path **exactly** matches the current URL. Useful for highlighting the active nav item.
 
@@ -289,16 +289,10 @@ this.$route.fullPath  // '/user/42?tab=posts#section-3'
 
 ### Zero Full-Page Reloads
 
-```
-MPA Navigation:          SPA Navigation (Vue Router):
-  ~800ms - 3000ms              ~0ms - 50ms
-  ┌───────────┐                ┌───────────┐
-  │  request  │                │  JS runs  │
-  │  latency  │   vs           │  in RAM   │
-  │  parse    │                │  patches  │
-  │  render   │                │  DOM only │
-  └───────────┘                └───────────┘
-```
+| | Multi-page app | Single-page app (Vue Router) |
+|---|---|---|
+| On each click | A request to the server, wait, download, parse and render a whole new page | JavaScript swaps the component and patches the DOM |
+| Typical time | Often around a second or more | Usually tens of milliseconds |
 
 Navigation feels **instantaneous** because no network request is made for HTML — the component is already in JavaScript memory (or is lazily loaded as a small chunk).
 
@@ -345,9 +339,8 @@ Since Vue controls exactly when old and new components mount/unmount, it is triv
 
 ### The Problem Dynamic Routes Solve
 
-A social network has millions of users. You don't create a separate route for each one:
-```
-❌ Wrong:
+A social network has millions of users. You can't create a separate route for each one:
+```text
 /user/alice   → AliceProfileComponent
 /user/bob     → BobProfileComponent
 /user/charlie → CharlieProfileComponent
@@ -356,7 +349,6 @@ A social network has millions of users. You don't create a separate route for ea
 Instead, you define **one route with a dynamic segment** that captures the variable part:
 
 ```javascript
-✅ Correct:
 { path: '/user/:username', component: UserProfile }
 // Matches: /user/alice, /user/bob, /user/charlie, /user/any-name-at-all
 ```
@@ -441,8 +433,8 @@ Because the component is **reused** (not recreated), its lifecycle hooks **do no
 export default {
   name: 'UserProfile',
   created() {
-    // ⚠️  This runs ONCE when first mounting at /user/alice
-    // ⚠️  It does NOT run again when navigating to /user/bob
+    // Careful:  This runs ONCE when first mounting at /user/alice
+    // Careful:  It does NOT run again when navigating to /user/bob
     this.fetchUser(this.$route.params.id);
   }
 }
@@ -596,11 +588,11 @@ const routes = [
 **Why named routes?**
 
 ```javascript
-// ❌ Fragile: hardcoded string paths everywhere
+// Wrong: Fragile: hardcoded string paths everywhere
 <router-link to="/user/42">Profile</router-link>
 this.$router.push('/user/' + this.userId)
 
-// ✅ Robust: if the path changes from /user/:id to /profile/:id,
+// Right: Robust: if the path changes from /user/:id to /profile/:id,
 //    you only update the routes table — nothing else breaks
 <router-link :to="{ name: 'user-profile', params: { id: 42 } }">Profile</router-link>
 this.$router.push({ name: 'user-profile', params: { id: this.userId } })
@@ -665,9 +657,9 @@ Vue Router supports two URL modes. The choice affects how URLs look and whether 
 
 #### Hash Mode (Default)
 
-```
-URL:  https://example.com/#/user/42
-      └──────────────────────────────── everything after # is the hash
+```text
+https://example.com/#/user/42
+                    ^^^^^^^^^ everything after # is the hash; it is never sent to the server
 ```
 
 - The `#` and everything after it is called the **fragment identifier** or hash.
@@ -683,9 +675,8 @@ const router = new VueRouter({ mode: 'hash', routes })
 
 #### HTML5 History Mode
 
-```
-URL:  https://example.com/user/42
-      └──────────────────────────── clean URL, no hash
+```text
+https://example.com/user/42      (a clean URL, with no hash)
 ```
 
 - Uses the HTML5 `history.pushState()` API to update the URL without triggering a browser reload.

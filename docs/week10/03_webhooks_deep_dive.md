@@ -18,196 +18,96 @@
 
 ---
 
-## What Is a Webhook? — Definition & Origin
+## What a webhook is
 
-### The Official Definition
-> *"A webhook is a way for an app to provide other apps with real-time information."*
+A **webhook** is an **HTTP callback**: you give another service a URL, and it sends an HTTP request to that URL whenever a particular event happens. The term was coined by Jeff Lindsay in 2007. You'll also see it called a *web callback*, an *HTTP push API* or a **reverse API**.
 
-More precisely, a webhook is an **HTTP callback** — a user-defined HTTP endpoint that an external service calls ("hooks into") when a specific event occurs.
+"Reverse", because the usual roles swap. With a normal API **you** are the client and pull data when you want it. With a webhook the other service is the client, and **your app is the server** that receives the data:
 
-### Alternative Names
-The concept is known by several synonymous names across the industry:
+=== "Normal API (you pull)"
 
-| Term | Why It's Used |
-| :--- | :--- |
-| **Webhook** | Most common; "web" (HTTP-based) + "hook" (triggered by an event) |
-| **Web Callback** | Emphasises that the external service "calls back" your URL |
-| **HTTP Push API** | Contrasts with pull-based APIs; data is *pushed* to your endpoint |
-| **Reverse API** | Your server exposes an endpoint for another service to call — the *opposite* of typical client-server |
+    ```mermaid
+    sequenceDiagram
+        participant App as Your app
+        participant GH as GitHub
+        App->>GH: GET /repos/me/project/commits
+        GH-->>App: [{"sha": "abc", "message": "fix bug"}, …]
+    ```
 
-### Historical Background
-- The term "webhook" was coined by **Jeff Lindsay** in 2007 in a blog post titled *"Web Hooks to revolutionize the web"*.
-- The core idea: instead of apps polling each other, let HTTP itself carry event notifications — using infrastructure that already exists everywhere.
+=== "Webhook (they push)"
 
----
+    ```mermaid
+    sequenceDiagram
+        participant GH as GitHub
+        participant App as Your app
+        GH->>App: POST /webhooks/github {"ref": "refs/heads/main", "commits": […]}
+        App-->>GH: 200 OK
+    ```
 
-## The "Reverse API" Mental Model
+## How a webhook delivery works
 
-Understanding webhooks is easiest by contrasting them with a traditional REST API call:
-
-### Traditional REST API (Pull / Client-Initiated):
-```
-Your App ──── GET /repos/vinay/project/commits ───────────────► GitHub
-Your App ◄─── [ { "sha": "abc", "message": "fix bug" }, ... ] ─ GitHub
-```
-- *You* initiate the request.
-- *You* pull data *from* GitHub *on demand*.
-
-### Webhook (Push / Server-Initiated — "Reverse API"):
-```
-GitHub ──────── POST https://yourapp.com/webhook/github ──────► Your App
-                Body: { "event": "push", "commits": [...] }
-GitHub ◄──────── 200 OK ──────────────────────────────────────── Your App
-```
-- *GitHub* initiates the request.
-- *GitHub* pushes event data *to you* the moment it happens.
-- You are the **server**; GitHub is acting as the **client**.
-
-This inversion of roles is why it's called a **Reverse API**.
-
----
-
-## How Webhooks Work — The Execution Model
-
-### Step-by-Step Lifecycle
-
-```
-Step 1: Register
-  Your App ──── "Notify me at https://yourapp.com/hooks/github on push events" ──► GitHub (via GitHub UI/API settings)
-
-Step 2: Event Occurs
-  Developer ──── git push ──────────────────────────────────────────────────────► GitHub
-
-Step 3: Webhook Triggered
-  GitHub ──────── POST https://yourapp.com/hooks/github ───────────────────────► Your App
-                  Headers: { X-GitHub-Event: "push", X-Hub-Signature-256: "sha256=..." }
-                  Body:    { "ref": "refs/heads/main", "commits": [...], "pusher": {...} }
-
-Step 4: Immediate Acknowledge
-  Your App ◄───── 200 OK ──────────────────────────────────────────────────────── Your App
-                  (Return immediately — do NOT do heavy processing before responding)
-
-Step 5: Background Processing
-  Your App ──── (enqueue task to internal queue: log commit, trigger CI/CD, post to Slack) ──► Internal Worker
+```mermaid
+sequenceDiagram
+    participant Dev as Developer
+    participant GH as GitHub
+    participant App as Your Flask app
+    participant W as Celery worker
+    App->>GH: 1. Register https://myapp.com/webhooks/github for "push" (once, in settings)
+    Dev->>GH: 2. git push
+    GH->>App: 3. POST /webhooks/github (event headers + JSON body)
+    App->>W: 4. Queue the slow work
+    App-->>GH: 5. 200 OK, within a few seconds
+    W->>W: 6. Run tests, post to chat, update the database
 ```
 
-### Critical Execution Rule: Respond First, Process Later
+### Respond first, process later
 
-This is one of the most important practical details about webhooks:
-
-> **You MUST return an HTTP response immediately — before doing any significant processing.**
-
-**Why?**
-- The calling service (e.g., GitHub, Twilio) typically has a **response timeout** of a few seconds (commonly 5–30 seconds).
-- If your endpoint takes too long to respond, the sender marks the delivery as **failed** and may retry — causing **duplicate processing**.
-- Heavy work (database writes, API calls, notifications) must be handed off to a **background task/worker queue** before returning `200 OK`.
+The sender waits only a short time for your reply; GitHub, for example, gives up after 10 seconds. If you're slower, it records the delivery as failed and may **send it again**, so slow work causes duplicates. So the handler should check the request, queue the real work, and return straight away:
 
 ```python
-# Example: Flask webhook endpoint — correct pattern
-@app.route('/webhook/github', methods=['POST'])
-def handle_github_push():
+@app.post("/webhooks/github")
+def github_push():
     payload = request.get_json()
-
-    # 1. Immediately enqueue for background processing
-    task_queue.enqueue(process_github_push, payload)
-
-    # 2. Return 200 immediately — don't block!
-    return '', 200
-
-def process_github_push(payload):
-    # This runs asynchronously in a worker
-    commits = payload['commits']
-    notify_slack(commits)
-    trigger_ci_pipeline(commits)
-    log_to_database(commits)
+    process_push.delay(payload)    # a Celery task does the slow part
+    return "", 204
 ```
 
-**Contrast with traditional message queues**: A message broker provides built-in persistence/retry. With webhooks, if you fail to respond in time and the sender doesn't retry, **the message is lost** — making the "respond immediately" rule even more critical.
+If your server is down and the sender stops retrying, the event is simply lost: unlike a message broker, no one stores it for you. Most providers let you see and redeliver failed deliveries in their dashboard, and their normal API lets you catch up on anything you missed.
 
----
+## The payload
 
-## Webhook Payload — Message Contents
+There is no standard format: GitHub, Stripe and Twilio each define their own. What they have in common:
 
-### Key Characteristics:
+- It's in the request **body**, usually as JSON (`application/json`), sometimes as form data (`application/x-www-form-urlencoded`, as Twilio uses).
+- It describes **what happened**, with IDs, rather than sending everything. If you need more, such as a full diff, call the provider's normal API with those IDs.
 
-1. **Entirely Application-Defined**: There is no universal webhook payload standard. Each service (GitHub, Stripe, Twilio, etc.) defines its own JSON or form-encoded schema.
+A shortened GitHub `push` payload:
 
-2. **Kept Minimal — Notification, Not Data Transfer**:
-   - The payload carries *identifiers and event metadata*, not full data dumps.
-   - If you need full details (e.g., full user profile), you make a **follow-up REST API call** using the ID from the payload.
-
-3. **Delivered in the HTTP Request Body**:
-   - `Content-Type: application/json` for modern services (most common).
-   - `Content-Type: application/x-www-form-urlencoded` for older/simpler services.
-
-### Anatomy of a Real Webhook Payload (GitHub Push Event):
 ```json
 {
   "ref": "refs/heads/main",
-  "before": "a1b2c3d4",
-  "after":  "e5f6g7h8",
-  "repository": {
-    "id": 123456,
-    "name": "my-project",
-    "full_name": "vinay/my-project"
-  },
-  "pusher": {
-    "name": "vinay",
-    "email": "vinay@example.com"
-  },
+  "repository": { "id": 123456, "full_name": "vinay/my-project" },
+  "pusher": { "name": "vinay" },
   "commits": [
-    {
-      "id": "e5f6g7h8",
-      "message": "Fix login bug",
-      "timestamp": "2026-09-04T12:00:00Z",
-      "author": { "name": "Vinay", "email": "vinay@example.com" }
-    }
+    { "id": "e5f6a7b8", "message": "Fix login bug", "timestamp": "2026-09-04T12:00:00Z" }
   ]
 }
 ```
 
-Notice: this tells your app *what happened* and *who did it* — but it doesn't include every piece of related data. You'd call the GitHub REST API to fetch full diffs, PR details, etc.
+## What to reply
 
----
+The sender only looks at the **status code**; the body of your reply is ignored, so leave it empty or send `{"status": "ok"}`.
 
-## Webhook Responses — What Your Endpoint Should Return
+| Your reply | What the sender does |
+|---|---|
+| `200`, `201` or `204` | Treats it as delivered |
+| `4xx` (400, 401, 403…) | Treats it as rejected; many providers don't retry, some do |
+| `5xx` (500, 503…) | Retries later, waiting longer each time |
+| No reply in time | Treats it as failed and retries |
 
-Since webhooks are **machine-to-machine** (server calling server), the response semantics are different from browser-facing APIs:
+## No new infrastructure
 
-### Response Status Codes:
-
-| Code | Meaning | Sender's Action |
-| :--- | :--- | :--- |
-| `200 OK` | Successfully received and acknowledged | No retry needed |
-| `201 Created` | Accepted and a resource was created | No retry needed |
-| `204 No Content` | Received, no response body | No retry needed |
-| `4xx` (e.g., 400, 401, 403) | Your endpoint rejected the request | Sender may log error; usually **no retry** (client error) |
-| `5xx` (e.g., 500, 503) | Your server failed to process it | Sender will typically **retry** with exponential backoff |
-| **Timeout (no response)** | Your server took too long | Sender treats as failure, **will retry** |
-
-### Response Body:
-- **Completely ignored by the sender** in nearly all webhook implementations.
-- Your response body is **discarded** — the sender only cares about the status code.
-- Keep the body empty (`''`) or minimal (`{"status": "ok"}`).
-
-This contrasts sharply with REST APIs where the response body is the primary value delivered.
-
----
-
-## Webhooks Using Existing Web Infrastructure
-
-A key advantage of webhooks over dedicated message queue systems:
-
-### No New Infrastructure Required:
-- Webhooks run over **standard HTTPS** — the same infrastructure your web app already uses.
-- Your webhook receiver is just a **regular HTTP route** in your existing web framework (Flask, Django, Express, FastAPI, etc.).
-- **No special broker software** to install, configure, or maintain.
-- **Firewall-friendly**: Works over port 443 (HTTPS), which is almost always open.
-
-### This Means:
-- Any service with a public HTTPS endpoint can receive webhooks.
-- Any service that can make HTTP POST requests can send webhooks.
-- The "integration" is just sharing a URL — as simple as it gets.
+A webhook receiver is just another route in the Flask app you already run. It uses ordinary HTTPS on port 443, which firewalls allow, and there's no broker to install. Setting up an integration is as simple as pasting a URL into the provider's settings page. The catch is that the URL must be reachable from the internet; see the [next pages](05_webhook_implementation_debugging_security.md) for testing locally and keeping strangers out.
 
 ---
 
@@ -266,34 +166,18 @@ attempt 2: 200 {'status': 'duplicate ignored'}
     - Non-2xx responses or timeouts usually trigger **retries**, so handle duplicate events idempotently, for example by event id.
     - It's just an HTTP endpoint on your existing Flask app.
 
-### Webhooks at a Glance
-
 ??? abstract "Recap card"
-    ```text
-    ┌─────────────────────────────────────────────────────────────────────┐
-    │                        WEBHOOK SUMMARY                              │
-    ├─────────────────┬───────────────────────────────────────────────────┤
-    │ Definition      │ HTTP callback triggered by events in an external  │
-    │                 │ service; data is pushed to your endpoint          │
-    ├─────────────────┼───────────────────────────────────────────────────┤
-    │ Also Called     │ Web Callback, HTTP Push API, Reverse API          │
-    ├─────────────────┼───────────────────────────────────────────────────┤
-    │ Transport       │ Standard HTTP/HTTPS (usually POST)                │
-    ├─────────────────┼───────────────────────────────────────────────────┤
-    │ Payload         │ Minimal JSON/form-encoded event data in body      │
-    ├─────────────────┼───────────────────────────────────────────────────┤
-    │ Response        │ Status code only (200/204); body is ignored       │
-    ├─────────────────┼───────────────────────────────────────────────────┤
-    │ Critical Rule   │ Respond immediately; offload processing to        │
-    │                 │ background workers                                │
-    ├─────────────────┼───────────────────────────────────────────────────┤
-    │ Infrastructure  │ No broker needed — uses existing web stack        │
-    ├─────────────────┼───────────────────────────────────────────────────┤
-    │ Direction       │ Server → Server (external service calls your app) │
-    └─────────────────┴───────────────────────────────────────────────────┘
-    ```
+    | | |
+    |---|---|
+    | What | An HTTP callback: a service POSTs to your URL when an event happens |
+    | Also called | Web callback, HTTP push API, reverse API |
+    | Transport | Ordinary HTTPS, usually `POST` |
+    | Payload | A small JSON or form-encoded event in the body |
+    | Your reply | A 2xx status, fast; the body is ignored |
+    | Golden rule | Reply immediately; do slow work in a background task |
+    | Infrastructure | None new: a route in your existing app |
 
-> **Next up:** How do webhooks compare to WebSockets, Pub/Sub, Polling, and REST APIs? → [Webhooks and alternative architectures](04_webhooks_vs_alternative_architectures.md).
+Next: how webhooks compare with polling, WebSockets and pub/sub, in [Webhooks and alternative architectures](04_webhooks_vs_alternative_architectures.md).
 
 ## Check yourself
 

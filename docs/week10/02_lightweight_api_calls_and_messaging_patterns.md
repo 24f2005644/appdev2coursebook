@@ -17,178 +17,146 @@
 
 ---
 
-## The Problem: Cross-Organization Async Communication
+## Messaging between companies
 
-From [Inter-service messaging and message queues](01_inter_service_messaging_and_message_queues_recap.md), we established that traditional message queues work well **within** a private infrastructure. But what happens when:
-- Your app needs **GitHub** to notify you whenever someone pushes a commit?
-- You want **Twilio** to tell you when a bulk SMS campaign finishes sending?
-- **Stripe** needs to inform your app when a payment has been processed?
+A message queue such as RabbitMQ or Redis works well **inside** your own system, where every service can reach the same broker. It doesn't help when the other side is a different company:
 
-In all these cases, there is no shared message broker. Instead, both parties are on the **public internet** — and communication must happen over the **universal protocol**: **HTTP**.
+- GitHub should tell you when someone pushes a commit.
+- An SMS provider such as Twilio should tell you when a message is delivered.
+- A payment provider such as Stripe should tell you when a payment succeeds.
 
-> The solution: **Lightweight API Calls** — one party exposes a simple HTTP endpoint, and the other party calls it to "push" a notification.
+There's no shared broker here; the only thing both sides have is the public internet and **HTTP**. So one side exposes a small HTTP endpoint, and the other side calls it when something happens. That call is a **lightweight API call**.
 
----
+## Pull versus push
 
-## What Is a Lightweight API Call (for Messaging)?
+Normally your app **pulls** data: it sends a request and gets data back. A messaging call turns this round: the other service **pushes** a notification to you, and you only reply "got it".
 
-In the traditional mental model of APIs (e.g., REST), a client **pulls** data from a server:
-
-```
-Client ───── GET /users/123 ────────────► Server
-Client ◄──── { "id": 123, "name": "..." } ── Server
-```
-
-A **lightweight API call for messaging** flips this pattern. The purpose is not to *fetch* data but to *deliver a notification or event* from one server to another:
-
-```
-Service A ──── POST /your-webhook-endpoint ────► Service B
-Service A ◄─── 200 OK (acknowledge receipt) ──── Service B
+```mermaid
+sequenceDiagram
+    participant A as Your app
+    participant B as Other service
+    Note over A,B: Pull: you ask for data
+    A->>B: GET /users/123
+    B-->>A: 200 {"id": 123, "name": "…"}
+    Note over A,B: Push: they tell you something happened
+    B->>A: POST /your-endpoint {"event": "…"}
+    A-->>B: 200 OK
 ```
 
-### Key Properties
+Such a call is:
 
-| Property | Description |
-| :--- | :--- |
-| **Purpose** | PUSH a message / event to another service — not data retrieval |
-| **HTTP Method** | Usually `POST` (occasionally `GET` for simple pings) |
-| **Payload** | Minimal or nearly empty — just enough to identify the event |
-| **Response** | A simple status code acknowledging receipt (`200 OK`) |
-| **Direction** | Server → Server (machine-to-machine, no human in the loop) |
+- **A `POST`**, because it delivers data and makes the receiver do something. `GET` should never change anything, and it may be cached or retried freely.
+- **Small**: just enough to say what happened and to which object, such as an ID and a status. If the receiver needs more, it can call the sender's normal API.
+- **Answered quickly** with a `2xx` status. Anything else tells the sender to try again later.
+- **Machine to machine**: no person clicks anything.
 
-### Why `POST` and not `GET`?
-- `GET` is semantically designed for *reading/requesting* data; it should be **idempotent** and **side-effect-free**.
-- `POST` is designed for *sending data* that will cause an action or state change on the receiver.
-- Webhook payloads are sent in the **request body**, which `GET` requests technically should not have.
-- Convention: use `POST` to push event data; use `GET` only for simple "ping" liveness checks.
+## Why not just poll?
 
----
+Suppose you start an SMS campaign of 50,000 messages and want to know when it finishes. You could **poll**, asking every 5 seconds:
 
-## Core Motivation: Event-Driven Notification Without Polling
-
-The fundamental reason for lightweight API call messaging is **eliminating polling**.
-
-### The Problem With Polling
-
-Imagine you use Twilio to send 50,000 SMS messages as part of a campaign. How does your app know when it's finished?
-
-**Option A — Polling (Bad):**
-```
-Your App ── GET /campaign/status ─────► Twilio  (every 5 seconds)
-Your App ◄── { "status": "in_progress" } ─ Twilio  (2000 wasted requests later)
-Your App ◄── { "status": "completed" }  ─ Twilio  (finally!)
+```mermaid
+sequenceDiagram
+    participant App as Your app
+    participant T as SMS provider
+    App->>T: POST /campaigns (start)
+    loop every 5 seconds
+        App->>T: GET /campaigns/abc123
+        T-->>App: {"status": "in_progress"}
+    end
+    App->>T: GET /campaigns/abc123
+    T-->>App: {"status": "completed"}
 ```
 
-Problems:
-- Wastes bandwidth, CPU, and API rate limits.
-- Introduces latency (you only find out at the next poll interval).
-- Doesn't scale: 10,000 apps polling Twilio simultaneously = service meltdown.
+Most of those requests get "nothing new", which wastes your quota and the provider's servers, and you still find out up to 5 seconds late. Multiply that by thousands of customers and the provider has a real load problem.
 
-**Option B — Lightweight API Call / Webhook (Good):**
-```
-Your App ── "Call me back at https://yourapp.com/twilio-done" ──► Twilio
-...Twilio processes campaign in background...
-Twilio ──── POST https://yourapp.com/twilio-done ─────────────► Your App
-Your App ◄── 200 OK ────────────────────────────────────────── Your App
-```
+Instead, you give the provider a **callback URL** when you start, and it calls you once when the work is done:
 
-Result:
-- Zero wasted requests.
-- Notification arrives the **instant** the event completes.
-- Twilio only makes **one** HTTP call per completed campaign.
-
----
-
-## Real-World Examples & Scenarios
-
-### Example A: GitHub Commits → Google Chat Notification
-
-**Workflow:**
-1. A developer pushes code to a GitHub repository.
-2. GitHub detects the `push` event.
-3. GitHub makes a `POST` request to a pre-configured webhook URL (e.g., a Google Chat Incoming Webhook URL).
-4. Google Chat receives the payload, formats it, and posts a message to the team's chat room.
-
-```
-Developer ──── git push ─────────────────────────────────────────► GitHub
-GitHub ──────── POST https://chat.googleapis.com/v1/spaces/.../messages ──► Google Chat
-Payload: { "text": "Vinay pushed 3 commits to main: fix login bug, add tests..." }
+```mermaid
+sequenceDiagram
+    participant App as Your app
+    participant T as SMS provider
+    App->>T: POST /campaigns {…, "statusCallback": "https://myapp.com/sms-status"}
+    Note right of T: sends 50,000 messages
+    T->>App: POST /sms-status {"campaign": "abc123", "status": "completed"}
+    App-->>T: 204 No Content
 ```
 
-**Why this is a "lightweight" API call:**
-- GitHub is calling Google Chat's generic "post a message" endpoint.
-- The payload is a small JSON object — no database dumps or large transfers.
-- Google Chat just responds `200 OK`; no complex reply data needed.
+One request, sent the moment it's needed. The key detail is that **you register your own URL** with the other service. That's the idea behind webhooks, covered on the [next page](03_webhooks_deep_dive.md).
 
----
+## Worked example: SMS delivery updates in Flask
 
-### Example B: Twilio Bulk Messaging → Async Completion Callback
+Back to the opening problem. When your app sends a reminder SMS through Twilio, it passes a `StatusCallback` URL. As the message moves from `queued` to `sent` to `delivered` (or `failed`), Twilio sends a form-encoded `POST` to that URL. The receiver in Flask:
 
-**Without callback (polling anti-pattern):**
+```python
+from flask import Flask, request
+
+app = Flask(__name__)
+deliveries = {}          # message id -> latest status (use your database)
+
+@app.post("/twilio/sms-status")
+def sms_status():
+    message_id = request.form["MessageSid"]
+    status = request.form["MessageStatus"]   # queued, sent, delivered, failed…
+    deliveries[message_id] = status
+    return "", 204                           # acknowledge quickly
+
+if __name__ == "__main__":
+    client = app.test_client()
+    for status in ["sent", "delivered"]:
+        r = client.post("/twilio/sms-status",
+                        data={"MessageSid": "SM123", "MessageStatus": status})
+        print(r.status_code, deliveries)
 ```
-Your App ──── POST /messages/bulk ────────────────────────────► Twilio (start campaign)
-Your App ──── GET /campaigns/abc123 ──────────────────────────► Twilio (check every 5s)
-Your App ──── GET /campaigns/abc123 ──────────────────────────► Twilio (still pending...)
-... repeated many times ...
-Your App ◄─── { "status": "completed" } ─────────────────────── Twilio (finally)
+
+```text
+204 {'SM123': 'sent'}
+204 {'SM123': 'delivered'}
 ```
 
-**With lightweight API callback (webhook):**
-```
-Your App ──── POST /messages/bulk ─────────────────────────────► Twilio
-              Body: { ..., "statusCallback": "https://myapp.com/twilio/callback" }
-Twilio ──────── (processes 50,000 SMS in background) ...
-Twilio ──────── POST https://myapp.com/twilio/callback ─────────► Your App
-                Body: { "campaignId": "abc123", "status": "completed", "sent": 49982 }
-Your App ◄───── 200 OK ──────────────────────────────────────── Your App
-```
+!!! tip "What to notice"
+    - The handler only records the status and returns. Slow work, such as emailing the student that the reminder failed, belongs in a background task ([Celery](../week9/05_celery.md)).
+    - Anyone on the internet can call this URL. Real receivers check a **signature** to prove the call came from Twilio. See [webhook security](05_webhook_implementation_debugging_security.md).
+    - Twilio can't reach `localhost`. During development, use a tunnel such as ngrok to give your laptop a public URL.
 
-The key detail: **your app registers its own callback URL** as part of the initial request to Twilio. This is the essence of the webhook pattern.
+## What the request looks like
 
----
-
-## The Anatomy of a Lightweight Messaging API Call
-
-```
-POST /webhook-receiver HTTP/1.1
-Host: yourapp.com
+```http
+POST /webhooks/github HTTP/1.1
+Host: myapp.com
 Content-Type: application/json
-X-Source-Service: github          ← optional: identifies sender
-X-Signature-256: sha256=abc123    ← optional: for security verification
+X-GitHub-Event: push
+X-Hub-Signature-256: sha256=5d61605c3feea9799210ddcb71307d4b…
 
 {
-  "event": "push",
   "ref": "refs/heads/main",
   "pusher": { "name": "vinay" },
-  "commits": [ ... ]
+  "commits": [ … ]
 }
 ```
 
-### Components Breakdown:
+| Part | What it carries |
+|---|---|
+| URL | A public HTTPS endpoint on the receiver, registered with the sender |
+| Method | `POST` |
+| Headers | The content type, often the event type, and a signature for security |
+| Body | The event, as JSON or form data |
+| Response | `200` or `204` means "received". Errors or timeouts make the sender retry |
 
-| Component | Role |
-| :--- | :--- |
-| **Endpoint URL** | A simple, publicly accessible HTTPS endpoint on the receiver's server |
-| **HTTP Method** | `POST` (payload in body) or `GET` (for simple ping events) |
-| **Headers** | Content-Type, optional security tokens/signatures |
-| **Payload (Body)** | Event data in JSON or form-encoded format — kept minimal |
-| **Response** | `200 OK` or `204 No Content` = success; `4xx`/`5xx` = error/retry |
+Another common case: a GitHub repository can be set to `POST` to a chat app's **incoming webhook** URL on every push, so the team sees "3 new commits on main" in their chat room without anyone writing a server.
 
----
+## Compared with a message queue
 
-## Lightweight vs. Heavy Messaging: At a Glance
+| | Lightweight API call (webhook) | Message queue |
+|---|---|---|
+| Infrastructure | Plain HTTP; nothing shared | A broker both sides can reach (RabbitMQ, Redis, Kafka) |
+| Who can use it | Anyone who can send or receive HTTP | Services inside one organisation |
+| Delivery | The sender retries on failure, so you may get the **same event twice** | The broker stores messages until they're processed |
+| Order | Not guaranteed | Can be kept in order |
+| Payload | Small events | Can be larger |
+| Best for | Notifications between companies | Work inside your own system |
 
-| Dimension | Lightweight API Call / Webhook | Traditional Message Queue |
-| :--- | :--- | :--- |
-| **Infrastructure** | Standard HTTP — no shared broker needed | Requires shared broker (RabbitMQ, Kafka) |
-| **Delivery Model** | Immediate synchronous HTTP push | Asynchronous queue-based |
-| **Payload Size** | Small notification / event data | Can support large payloads |
-| **Delivery Guarantee** | Best-effort (sender retries on non-200) | At-least-once / exactly-once semantics |
-| **Ordering** | Not guaranteed | Can be guaranteed (FIFO queues) |
-| **Who Can Use** | Any service that can make/receive HTTP | Must share infrastructure / trust model |
-| **Best For** | Cross-org event notifications | Internal microservice workflows |
-
----
+!!! mistake "Common mistake: assuming each event arrives once"
+    Because senders retry when they don't get a quick `2xx`, the same event can arrive twice. Make the handler safe to repeat: store the event ID and skip ones you've already processed. Here, setting the status again is harmless, which is why the example needs no extra check.
 
 ## Summary
 
@@ -197,13 +165,6 @@ X-Signature-256: sha256=abc123    ← optional: for security verification
     - `POST`, because the call delivers data and triggers an action, which `GET` must not do.
     - Polling another company's API every few seconds wastes resources on both sides and still adds delay.
     - This pattern is the basis of webhooks.
-
-- Lightweight API calls solve the fundamental problem of **pushing event notifications** across organizational boundaries over the public internet.
-- The key insight is: **you expose an HTTP endpoint** and register it with the third-party service. The third-party **calls your endpoint** when the event occurs — this is the "reverse API" / webhook concept.
-- The payload is deliberately **minimal** — just enough to identify the event and relevant IDs. Your app can then make a subsequent API call to fetch full details if needed.
-- This pattern eliminates **polling** entirely, resulting in real-time responsiveness with zero wasted requests.
-
-> This sets the foundation for understanding **Webhooks** ([Webhooks](03_webhooks_deep_dive.md)), which is the formalized, industry-standard implementation of this lightweight messaging pattern.
 
 ## Check yourself
 
@@ -220,3 +181,9 @@ Try to answer before opening each answer.
 
     ??? success "Show answer"
         That's 100 requests per second, mostly getting "no change". It wastes quota and still delays updates by up to 10 s. Register a webhook so the provider calls you once when each payment changes.
+
+!!! quiz "Question 3"
+    Your SMS status handler sends the student an email and then returns `204`. Sending email sometimes takes 20 seconds. What goes wrong?
+
+    ??? success "Show answer"
+        The provider gives up waiting (times out) and retries, so the handler runs again and the student may get duplicate emails. Record the status, return straight away, and send the email from a background task.

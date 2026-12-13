@@ -91,8 +91,8 @@ Vue.component('course-card', {
 !!! mistake "Common mistake: `<CourseCard />` in an HTML page"
     When the template is written directly in your `.html` file (the CDN setup), the **browser** parses it before Vue does. Browsers lowercase tag names and don't understand self-closing custom tags. So:
 
-    - ✅ `<course-card ...></course-card>` — kebab-case with a closing tag
-    - ❌ `<CourseCard ... />` — works only inside `template:` strings and `.vue` files
+    - Works: `<course-card ...></course-card>`, kebab-case with a closing tag
+    - Fails here: `<CourseCard ... />`, which works only inside `template:` strings and `.vue` files
 
     Later in the course (Weeks 6–7) you'll move this component into its own `CourseCard.vue` file, where `<CourseCard />` is fine.
 
@@ -149,20 +149,12 @@ App.vue
 
 A Vue component is a **self-contained, reusable unit** that bundles together:
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        Vue Component                            │
-│                                                                 │
-│  ┌─────────────┐    ┌──────────────────┐    ┌───────────────┐  │
-│  │   PROPS     │    │      DATA        │    │   TEMPLATE    │  │
-│  │             │    │                  │    │               │  │
-│  │  Inputs     │    │  Private state   │    │  HTML markup  │  │
-│  │  from       │───►│  + computed      │───►│  rendered to  │  │
-│  │  parent     │    │  + methods       │    │  the DOM      │  │
-│  │             │    │  + watchers      │    │               │  │
-│  └─────────────┘    └──────────────────┘    └───────────────┘  │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph comp ["A Vue component"]
+        P["Props<br>inputs from the parent"] --> D["Data, computed, methods, watchers<br>its own state and logic"]
+        D --> T["Template<br>HTML rendered to the page"]
+    end
 ```
 
 ---
@@ -225,10 +217,10 @@ export default {
 
 **Critical rule — Props are read-only in the child**:
 ```javascript
-// ❌ NEVER mutate a prop directly in the child
+// Wrong: mutate a prop directly in the child
 this.title = "New Title";  // Vue will warn about this
 
-// ✅ If you need to modify it locally, copy it into local data
+// Right: If you need to modify it locally, copy it into local data
 data() {
   return {
     localTitle: this.title  // copy prop → local data
@@ -285,12 +277,12 @@ export default {
 **Why `data` must be a function (not a plain object)**:
 
 ```javascript
-// ❌ WRONG — plain object (shared between ALL instances)
+// Wrong: plain object (shared between ALL instances)
 data: {
   isWishlisted: false   // all 20 cards share the same object!
 }
 
-// ✅ CORRECT — factory function (each instance gets its own copy)
+// Right: factory function (each instance gets its own copy)
 data() {
   return {
     isWishlisted: false   // each card has its own independent copy
@@ -498,17 +490,10 @@ Click the 🤍 on one card: only that card changes, because each instance gets i
 
 Components communicate through a well-defined system:
 
-```
-        Parent
-          │
-          │  Props (data flows DOWN ↓)
-          ▼
-        Child
-          │
-          │  $emit (events flow UP ↑)
-          ▼
-        Parent
-
+```mermaid
+flowchart TD
+    P["Parent"] -->|"props: data flows down"| C["Child"]
+    C -.->|"$emit: events flow up"| P
 ```
 
 **Child emitting events to parent**:

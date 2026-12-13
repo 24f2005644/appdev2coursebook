@@ -48,13 +48,13 @@ There are **three primary levels** of testing for Vue applications, each with a 
 | Props rendering | Does the component display the correct `title` prop? |
 
 **Advantages:**
-- ✅ Very fast to run (no browser, no network).
-- ✅ Pinpoints exactly which unit is broken.
-- ✅ Easiest to write and maintain.
+- Very fast to run (no browser, no network).
+- Pinpoints exactly which unit is broken.
+- Easiest to write and maintain.
 
 **Disadvantages:**
-- ❌ Doesn't test how components integrate with each other.
-- ❌ Mocked dependencies may not reflect real behaviour.
+- Doesn't test how components integrate with each other.
+- Mocked dependencies may not reflect real behaviour.
 
 ---
 
@@ -74,15 +74,15 @@ There are **three primary levels** of testing for Vue applications, each with a 
 - Authentication and authorization flows work.
 
 **Advantages:**
-- ✅ Tests the system exactly as a user experiences it.
-- ✅ Catches integration bugs that unit tests miss.
-- ✅ High confidence that the whole system works together.
+- Tests the system exactly as a user experiences it.
+- Catches integration bugs that unit tests miss.
+- High confidence that the whole system works together.
 
 **Disadvantages:**
-- ❌ Slow — can take minutes to run a full suite.
-- ❌ Brittle — minor UI changes (e.g., renaming a button) break tests.
-- ❌ Requires a running backend and test database.
-- ❌ Harder to debug when they fail.
+- Slow — can take minutes to run a full suite.
+- Brittle — minor UI changes (e.g., renaming a button) break tests.
+- Requires a running backend and test database.
+- Harder to debug when they fail.
 
 ---
 
@@ -99,11 +99,11 @@ This is a key exam concept — there's a diminishing returns curve:
 
 | Browser Coverage | Value | Cost |
 |---|---|---|
-| Testing in Chrome + Firefox | ✅ High — covers ~75%+ of users | Low |
-| Adding Safari | ✅ Good — adds iOS/macOS users | Moderate |
-| Adding Edge | ✅ Reasonable | Low |
-| Adding IE11 | ⚠️ Very low — tiny user base today | Very High (major compatibility work) |
-| Testing every version of every browser | ❌ Effectively zero marginal gain | Enormous |
+| Testing in Chrome + Firefox | High — covers ~75%+ of users | Low |
+| Adding Safari | Good — adds iOS/macOS users | Moderate |
+| Adding Edge | Reasonable | Low |
+| Adding IE11 | Very low — tiny user base today | Very High (major compatibility work) |
+| Testing every version of every browser | Effectively zero marginal gain | Enormous |
 
 > **Practical rule**: Focus cross-browser testing on browsers that represent a meaningful share of your user base. Use analytics data to make this decision. Don't spend engineering time supporting browsers used by <1% of your users.
 
@@ -428,28 +428,13 @@ describe('Counter.vue', () => {
     - `shallowMount` stubs child components to test one component in isolation.
 
 ??? abstract "Recap card"
-    ```text
-    Testing Vue Applications
-    ├── 4.1 Testing Levels
-    │   ├── Unit Testing        → Single component/function in isolation; mock DOM; fast
-    │   ├── E2E Testing         → Full stack, real browser automation; slow but high confidence
-    │   └── Cross-browser       → Diminishing returns; focus on browser market share
-    │
-    ├── 4.2 Core Concepts
-    │   ├── Fixtures            → Pre-built mock data/state for deterministic tests
-    │   ├── Test Suites         → describe() groupings of related it() test cases
-    │   ├── Assertions          → expect(actual).toBe(expected) — did we get what we wanted?
-    │   └── Simulated Events    → trigger('click'), setValue() — no real browser needed
-    │
-    └── 4.3 Tools
-        ├── Mocha               → Flexible test runner (needs Chai for assertions)
-        ├── Chai                → Assertion library (assert / expect / should styles)
-        ├── Jest                → All-in-one runner + assertions + mocking (popular)
-        ├── Vitest              → Vite-native, Jest-compatible, fastest (recommended new)
-        └── Vue Test Utils      → Mount components, query DOM, simulate events
-            ├── mount()         → Full render including child components
-            └── shallowMount()  → Render component; stub children (true unit isolation)
-    ```
+    | Idea | Key points |
+    |---|---|
+    | **Unit tests** | One component or function in isolation; fast; pinpoint failures |
+    | **End-to-end tests** | The whole stack in a real browser; slow but high confidence |
+    | **Cross-browser** | Diminishing returns; cover the browsers your users actually use |
+    | **Building blocks** | Fixtures (fixed test data), suites (`describe`), assertions (`expect(x).toBe(y)`), simulated events (`trigger('click')`, `setValue()`) |
+    | **Tools** | Jest or Vitest (runner and assertions); Mocha with Chai; Vue Test Utils for `mount()` (with children) and `shallowMount()` (children stubbed) |
 
 ## Check yourself
 

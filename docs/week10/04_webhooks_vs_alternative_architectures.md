@@ -16,242 +16,154 @@
 
 ---
 
-## Overview
+## Four alternatives
 
-Webhooks are not the only mechanism for real-time data delivery between systems. Understanding when to use webhooks — and when *not* to — requires comparing them against four major alternatives:
+Webhooks are one way to tell another system that something happened. The alternatives:
 
-1. **WebSockets** — persistent full-duplex connections
-2. **Pub/Sub Systems** — broker-mediated fan-out messaging
-3. **Polling** — client-initiated periodic checks
-4. **Traditional REST APIs** — on-demand data retrieval
+- **WebSockets**: a connection that stays open, so both sides can send messages at any time.
+- **Pub/sub**: a broker that copies each message to everyone who subscribed.
+- **Polling**: the receiver asks again and again whether anything has changed.
+- **Plain REST calls**: the receiver asks once, when it needs the data.
 
----
-
-## Webhooks vs. WebSockets
-
-### What Are WebSockets?
-WebSockets provide a **persistent, full-duplex, bidirectional communication channel** between a client and a server over a single long-lived TCP connection.
-
-- Protocol: `ws://` (unencrypted) or `wss://` (encrypted over TLS)
-- Connection lifecycle: Initiated by the client with an HTTP Upgrade handshake, then the TCP connection remains **open indefinitely**
-- Both sides can send messages **at any time**, independently of each other
-
-### Side-by-Side Comparison
-
-| Dimension | Webhooks | WebSockets |
-| :--- | :--- | :--- |
-| **Communication Direction** | One-way (Server → Server) | Full-duplex (both sides simultaneously) |
-| **Who Initiates** | External server calls your endpoint | Client initiates; both communicate freely after |
-| **Connection Lifecycle** | Ephemeral (one HTTP request per event) | Persistent open connection (stays alive) |
-| **Protocol** | Standard HTTP/HTTPS | WebSocket protocol (`ws://` / `wss://`) |
-| **Participants** | Server-to-Server (machine-to-machine) | Typically Server-to-Client (browser/app) |
-| **Infrastructure** | Uses existing HTTP stack | Requires WebSocket-capable server & client |
-| **State** | Stateless per event | Stateful (connection is maintained) |
-| **Best For** | Asynchronous event notifications | Real-time interactive apps (chat, games, live feeds) |
-
-### Communication Flow Diagrams
-
-**Webhook (One-Way, Ephemeral):**
-```
-GitHub ──── POST /your-webhook ──────► Your App   ← single HTTP request, closes immediately
-GitHub ◄──── 200 OK ─────────────────── Your App
-                  (connection closed)
-
-...[later, another event]...
-
-GitHub ──── POST /your-webhook ──────► Your App   ← new HTTP request for each event
-```
-
-**WebSocket (Full-Duplex, Persistent):**
-```
-Browser ──── HTTP Upgrade: websocket ──► Server     ← handshake to establish connection
-Browser ◄─── 101 Switching Protocols ── Server
-
-──────── CONNECTION STAYS OPEN INDEFINITELY ────────
-
-Browser ──── "Hello!" ───────────────► Server     ← client sends
-Browser ◄─── "Hi back!" ──────────────── Server     ← server sends
-Browser ◄─── "New message from Bob" ─── Server     ← server pushes unprompted
-Browser ──── "Got it, thanks" ────────► Server     ← client responds
-```
-
-### When to Use Which:
-
-| Use Case | Right Tool |
-| :--- | :--- |
-| GitHub notifying your CI/CD pipeline of a push | ✅ **Webhook** |
-| Stripe notifying your app of a payment completion | ✅ **Webhook** |
-| Live chat application (users messaging each other) | ✅ **WebSocket** |
-| Collaborative document editing (Google Docs-style) | ✅ **WebSocket** |
-| Multiplayer game state synchronisation | ✅ **WebSocket** |
-| Stock ticker feed in a trading dashboard | ✅ **WebSocket** |
+The questions that decide between them: *who* is talking (two companies' servers, or a browser and your server), *how often* things change, and *whether a message may be lost*.
 
 ---
 
-## Webhooks vs. Pub/Sub Systems
+## Webhooks and WebSockets
 
-### What Is Pub/Sub?
-**Publish/Subscribe** is a messaging pattern mediated by a **central broker**:
-- **Publishers** push messages to named **topics** on the broker (without knowing who the receivers are).
-- **Subscribers** register interest in specific topics; the broker delivers messages to all matching subscribers.
-- The broker provides **persistence, replay, fan-out, ordering guarantees**, and **retry semantics**.
+A **WebSocket** starts as an HTTP request that asks to "upgrade" the connection. After the server agrees (status `101 Switching Protocols`), the same connection stays open, and either side can send a message at any moment. The URLs start with `ws://`, or `wss://` when encrypted.
 
-Examples: **Google Cloud Pub/Sub**, **Apache Kafka**, **AWS SNS/SQS**, **RabbitMQ (topic exchanges)**.
+=== "Webhook: one request per event"
 
-### Side-by-Side Comparison
+    ```mermaid
+    sequenceDiagram
+        participant GH as GitHub
+        participant App as Your app
+        GH->>App: POST /webhook (event 1)
+        App-->>GH: 200 OK
+        Note over GH,App: connection closed
+        GH->>App: POST /webhook (event 2, later)
+        App-->>GH: 200 OK
+    ```
 
-| Dimension | Webhooks | Pub/Sub |
-| :--- | :--- | :--- |
-| **Broker Requirement** | ❌ None — direct HTTP between parties | ✅ Requires a shared central broker |
-| **Infrastructure** | Existing HTTPS stack | Dedicated broker cluster (managed or self-hosted) |
-| **Fan-Out** | One endpoint per subscriber (configured manually) | Broker auto-delivers to all subscribers |
-| **Delivery Guarantee** | Best-effort (HTTP timeout, manual retry) | At-least-once or exactly-once with ACKs |
-| **Message Retention** | None — fire and forget | Messages stored/replayed for late subscribers |
-| **Ordering** | Not guaranteed | Configurable (partition-level ordering in Kafka) |
-| **Scale** | Hundreds to thousands of subscribers is complex | Millions of messages/sec natively |
-| **Best For** | Simple cross-org event notifications | High-volume internal event streaming & fan-out |
+=== "WebSocket: one long-lived connection"
 
-### Communication Flow Diagrams
+    ```mermaid
+    sequenceDiagram
+        participant B as Browser
+        participant S as Server
+        B->>S: GET /chat (Upgrade: websocket)
+        S-->>B: 101 Switching Protocols
+        Note over B,S: the connection stays open
+        B->>S: "Hello!"
+        S-->>B: "Hi back!"
+        S-->>B: "New message from Asha"
+    ```
 
-**Webhook (Direct Push, No Broker):**
-```
-GitHub ──── POST https://app1.com/hook ──────► App 1
-GitHub ──── POST https://app2.com/hook ──────► App 2
-GitHub ──── POST https://app3.com/hook ──────► App 3
-            (GitHub calls each registered URL individually)
-```
+| | Webhook | WebSocket |
+|---|---|---|
+| Direction | One way: sender to receiver | Both ways, at any time |
+| Connection | A new HTTP request per event | One connection kept open |
+| Usually between | Two servers | A browser and a server |
+| Needs | A public URL on the receiver | A server that can hold many open connections |
+| Good for | "This payment succeeded" | Chat, live dashboards, multiplayer games, shared editing |
 
-**Pub/Sub (Broker-Mediated Fan-Out):**
-```
-Publisher ──── publish("push-event", payload) ──► [ Broker / Topic ]
-                                                         │
-                                          ┌──────────────┼──────────────┐
-                                          ▼              ▼              ▼
-                                      Subscriber 1  Subscriber 2  Subscriber 3
-                                      (CI/CD)       (Slack Bot)   (Analytics)
-```
-
-### When to Use Which:
-
-| Use Case | Right Tool |
-| :--- | :--- |
-| GitHub notifying external apps of events | ✅ **Webhook** |
-| Internal microservices reacting to order events | ✅ **Pub/Sub** |
-| 1M+ events/sec (IoT sensor data processing) | ✅ **Pub/Sub (Kafka)** |
-| Replay old events for a new downstream service | ✅ **Pub/Sub** |
-| Simple Stripe → your app payment notification | ✅ **Webhook** |
+So GitHub telling your CI server about a push, or Stripe telling your shop about a payment, is a webhook. Students chatting in your app is a WebSocket job. WebSockets are covered with the other browser-update techniques in [Client-side updates](06_client_side_updates_and_push_to_client.md).
 
 ---
 
-## Webhooks vs. Polling
+## Webhooks and pub/sub
 
-### What Is Polling?
-**Polling** is the client-initiated pattern of periodically sending requests to a server to check whether new data or a status change is available.
+In **publish/subscribe**, a **publisher** sends each message to a named **topic** on a broker without knowing who's listening. The broker delivers it to every **subscriber** of that topic, keeps it until they confirm, and can often replay old messages. Examples are Kafka, Google Cloud Pub/Sub, AWS SNS with SQS, and RabbitMQ topic exchanges.
 
-- **Fixed-interval polling**: Client sends a request every N seconds regardless of whether new data exists.
-- **Long polling**: Client sends a request; server holds it open until data is available or a timeout occurs (covered in [Polling and long polling](07_client_update_strategies_polling_and_long_polling.md)).
+=== "Webhook: the sender calls each URL"
 
-### Side-by-Side Comparison
+    ```mermaid
+    flowchart LR
+        GH["GitHub"] -->|"POST"| A1["App 1"]
+        GH -->|"POST"| A2["App 2"]
+        GH -->|"POST"| A3["App 3"]
+    ```
 
-| Dimension | Webhooks (Push) | Polling (Pull) |
-| :--- | :--- | :--- |
-| **Initiation** | Server pushes to client when event occurs | Client pulls from server on a schedule |
-| **Latency** | ✅ Real-time (event-driven, immediate) | ❌ Delayed by poll interval |
-| **Wasted Requests** | ✅ Zero (only called on actual events) | ❌ Many empty responses between events |
-| **Server Load** | ✅ Low (proportional to actual events) | ❌ High (proportional to clients × poll frequency) |
-| **Client Complexity** | ❌ Requires a public HTTPS endpoint | ✅ Simple — just a timed HTTP request |
-| **Reliability** | ❌ Requires endpoint uptime | ✅ Client controls retry |
-| **Scalability** | ✅ Better at scale | ❌ Poor — N clients × M polls/sec overwhelms servers |
+=== "Pub/sub: the broker fans out"
 
-### The Scaling Problem With Polling
+    ```mermaid
+    flowchart LR
+        P["Order service"] -->|"publish order.paid"| T[("Broker topic")]
+        T --> S1["Email service"]
+        T --> S2["Invoice service"]
+        T --> S3["Analytics"]
+    ```
 
-Consider a scenario where **10,000 clients** each poll a status endpoint every **5 seconds**:
+| | Webhook | Pub/sub |
+|---|---|---|
+| Broker | None | A shared broker |
+| Fan-out | The sender calls every registered URL itself | The broker delivers to every subscriber |
+| If the receiver is down | The sender retries for a while, then gives up | The broker keeps the message |
+| Replay old messages | No | Often yes |
+| Order | Not guaranteed | Can be kept (for example, within a Kafka partition) |
+| Good for | Events between companies | High-volume events inside your own system |
 
-```
-Requests per second = 10,000 clients × (1 request / 5 seconds) = 2,000 req/s
-Empty responses (no new data 99% of the time) ≈ 1,980 wasted req/s
-```
-
-With webhooks, the server only makes requests when an actual event occurs — which might be **10 events per second** across all 10,000 clients. The efficiency ratio is enormous.
-
-### Visual Contrast:
-
-**Polling:**
-```
-Client ──── GET /status ──► Server   [empty: "pending"]   (t=0s)
-Client ──── GET /status ──► Server   [empty: "pending"]   (t=5s)
-Client ──── GET /status ──► Server   [empty: "pending"]   (t=10s)
-Client ──── GET /status ──► Server   [empty: "pending"]   (t=15s)
-...17 more wasted requests...
-Client ──── GET /status ──► Server   ["completed!"]       (t=100s)
-```
-
-**Webhook:**
-```
-...Silence (zero requests)...
-Server ──── POST /your-callback ──► Client   ["completed!"]    (t=100s, instantly)
-```
-
-### When to Use Which:
-
-| Use Case | Right Tool |
-| :--- | :--- |
-| Your app can expose a public HTTPS endpoint | ✅ **Webhook** |
-| You're querying a service that doesn't support webhooks | ✅ **Polling** |
-| Quick prototype / simple script checking a status once | ✅ **Polling** |
-| Production system with many clients needing real-time updates | ✅ **Webhook** |
-| Client is behind a NAT/firewall with no public endpoint | ✅ **Polling** |
+The rule of thumb: **webhooks between organisations, pub/sub inside one.** A payment provider can't publish to your Kafka cluster, but your own services can.
 
 ---
 
-## Webhooks vs. Traditional REST APIs
+## Webhooks and polling
 
-### What Is a Traditional REST API?
-A REST API is a request-response interface where a **client actively queries** a server to **retrieve data or trigger an action**. The client controls *when* to ask and *what* to ask for.
+**Polling** means asking on a timer: "anything new?". **Long polling** is a smarter variant where the server holds the request open until there's news; it's covered in [Polling and long polling](07_client_update_strategies_polling_and_long_polling.md).
 
-### Side-by-Side Comparison
+Polling's cost grows with the number of clients, not with the number of events. If 10,000 clients each check a status every 5 seconds, that's 2,000 requests a second, nearly all answered "nothing new". With a webhook, the server sends one request per real event, perhaps ten a second, and each arrives the moment it happens instead of up to 5 seconds late.
 
-| Dimension | Webhooks | Traditional REST API |
-| :--- | :--- | :--- |
-| **Who Initiates** | The data provider (server) pushes to you | You (the client) pull from the provider |
-| **Primary Goal** | Deliver event notifications in real-time | Retrieve or manipulate resources on demand |
-| **Timing** | Triggered by events asynchronously | Triggered by explicit client requests |
-| **Data Freshness** | Always current (event at the moment it happens) | As fresh as your last request |
-| **Response Body** | Ignored by sender | Core value delivered to the client |
-| **Use Case** | Asynchronous event-driven integrations | Synchronous data queries and CRUD operations |
+| | Webhook (push) | Polling (pull) |
+|---|---|---|
+| Delay | Immediate | Up to one polling interval |
+| Requests | One per event | One per client per interval, mostly empty |
+| Receiver needs | A public HTTPS endpoint that stays up | Nothing special: a timer and a request |
+| If the receiver is down | Events may be lost once retries run out | It simply catches up on the next check |
 
-### Complementary, Not Competing:
-Webhooks and REST APIs are almost always used **together**:
+Polling is still the right choice when:
 
-1. **Webhook** tells you that *something happened* (e.g., "payment completed").
-2. **REST API call** lets you *fetch full details* about what happened (e.g., `GET /payments/{id}`).
+- the other service doesn't offer webhooks,
+- your code can't be reached from the internet (a laptop script, or a server behind a firewall),
+- you only need to check now and then, and a delay is fine.
 
-```
-Stripe ──── POST /your-webhook ──────► Your App
-            Body: { "event": "payment_intent.succeeded", "id": "pi_abc123" }
-
-Your App ──── GET /v1/payment_intents/pi_abc123 ──────► Stripe REST API
-Your App ◄─── { "amount": 5000, "currency": "usd", "customer": {...} } ── Stripe
-```
+Many systems use **both**: webhooks for speed, plus an occasional poll to catch anything a missed webhook would have told you.
 
 ---
 
-## Master Comparison Table
+## Webhooks and REST calls work together
 
-| Criterion | Webhooks | WebSockets | Pub/Sub | Polling | REST API |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Real-time** | ✅ | ✅ | ✅ | ❌ | ❌ |
-| **Bidirectional** | ❌ | ✅ | Partial | ❌ | ❌ |
-| **Server-to-Server** | ✅ | ❌ | ✅ | ❌ | ❌ |
-| **Persistent Connection** | ❌ | ✅ | Varies | ❌ | ❌ |
-| **No Broker Needed** | ✅ | ✅ | ❌ | ✅ | ✅ |
-| **Delivery Guarantees** | ❌ | ❌ | ✅ | N/A | N/A |
-| **Message Replay** | ❌ | ❌ | ✅ | N/A | N/A |
-| **Client Needs Public URL** | ✅ | ❌ | ❌ | ❌ | ❌ |
-| **Complexity** | Low | Medium | High | Low | Low |
-| **Best Fit** | Cross-org event push | Real-time interactive | High-volume internal | Simple scripts | On-demand data |
+A REST call is you asking for data when you want it. A webhook is the provider telling you that something changed. They complement each other: the webhook says **that** something happened, and a REST call fetches **the details**.
+
+```mermaid
+sequenceDiagram
+    participant S as Stripe
+    participant App as Your app
+    S->>App: POST /webhooks/stripe {"type": "payment_intent.succeeded", "id": "pi_abc123"}
+    App-->>S: 200 OK
+    App->>S: GET /v1/payment_intents/pi_abc123
+    S-->>App: {"amount": 5000, "currency": "inr", "status": "succeeded", …}
+```
+
+Fetching the current state, rather than trusting the event, also protects you when events arrive late or out of order.
 
 ---
+
+## Choosing
+
+| | Webhook | WebSocket | Pub/sub | Polling | REST call |
+|---|---|---|---|---|---|
+| Updates arrive | Immediately | Immediately | Immediately | After a delay | When you ask |
+| Both directions | No | Yes | No | No | No |
+| Typical parties | Server to server | Browser and server | Services in one system | Anyone | Anyone |
+| Connection | Short | Long-lived | To the broker | Short | Short |
+| Needs a broker | No | No | Yes | No | No |
+| If the receiver is down | Retries, then lost | Messages missed | Kept by the broker | Caught up later | Not applicable |
+| Receiver needs a public URL | Yes | No | No | No | No |
+| Effort | Low | Medium | High | Lowest | Low |
+
+!!! mistake "Common mistake: using webhooks to update the browser"
+    A webhook goes to a **server**, never straight to a user's browser, because a browser has no public URL. To show "Payment received" on screen, the webhook updates your server, and your server tells the browser using SSE, WebSockets or polling. The rest of this week covers those.
 
 ## Summary
 
@@ -262,13 +174,7 @@ Your App ◄─── { "amount": 5000, "currency": "usd", "customer": {...} } �
     - **Polling**: simple, but wasteful and delayed. Fine when changes are rare and delays are acceptable.
     - REST and webhooks work together: the webhook says "something changed", and you call REST to fetch the details.
 
-- **Use webhooks** when you need real-time, server-initiated, cross-organization event notifications over standard HTTP — and when you can expose a public endpoint.
-- **Use WebSockets** when you need persistent, bidirectional, low-latency communication (e.g., chat, live collaboration, gaming).
-- **Use Pub/Sub** when you need high-volume, guaranteed, fan-out message delivery within internal infrastructure.
-- **Use polling** as a last resort — when the other party doesn't support webhooks, or you're behind a firewall without a public endpoint.
-- **REST APIs** complement webhooks — webhooks alert, REST APIs retrieve the full details.
-
-> **Next up:** How do you actually set up, debug, and secure a webhook integration? → [Webhook implementation, debugging, and security](05_webhook_implementation_debugging_security.md).
+Next: setting up, testing and securing a webhook, in [Webhook implementation, debugging, and security](05_webhook_implementation_debugging_security.md).
 
 ## Check yourself
 
@@ -285,3 +191,9 @@ Try to answer before opening each answer.
 
     ??? success "Show answer"
         Call the provider's REST API (`GET /orders/991`) to get the current, authoritative data. This also protects you if events arrive out of order.
+
+!!! quiz "Question 3"
+    A script on your laptop needs to know when a long export job on a SaaS service finishes. The service offers both webhooks and a status endpoint. Which do you use?
+
+    ??? success "Show answer"
+        Polling the status endpoint (every 30 seconds or so). A laptop has no public URL for the webhook to reach, and one job checked occasionally costs very little.

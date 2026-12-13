@@ -58,24 +58,22 @@ To achieve ease-of-use, JavaScript made decisions that hurt initial performance:
 
 The performance gap closed dramatically with the **V8 engine (2008)**, which introduced **JIT (Just-In-Time) compilation**:
 
-```
-Traditional Interpretation:          JIT Compilation:
-Source code                          Source code
-    │                                    │
-    ▼                                    ▼
-Execute line-by-line                Parse to AST (Abstract Syntax Tree)
-(slow — no optimization)                │
-                                        ▼
-                                   Identify "hot" code paths
-                                   (code run repeatedly)
-                                        │
-                                        ▼
-                                   Compile hot paths to
-                                   native machine code
-                                        │
-                                        ▼
-                                   Execute at near-native speed
-```
+=== "Interpreting"
+
+    ```mermaid
+    flowchart TD
+        A["Source code"] --> B["Run it line by line<br>(no optimisation)"]
+    ```
+
+=== "JIT compilation"
+
+    ```mermaid
+    flowchart TD
+        A["Source code"] --> B["Parse into a syntax tree (AST)"]
+        B --> C["Run, and spot 'hot' code that runs often"]
+        C --> D["Compile hot code to machine code"]
+        D --> E["Run it at near-native speed"]
+    ```
 
 > The V8 engine's JIT compilation was the key technical breakthrough that enabled **Node.js** and made JavaScript viable for server-side use. Today, JS performance is within 2–3x of C++ for many workloads.
 
@@ -440,51 +438,15 @@ console.log('2');
     - JavaScript itself has no I/O. The browser (DOM, `fetch`) or Node.js provides it, and results come back through the event loop.
 
 ??? abstract "Recap card"
-    ```text
-    ARCHITECTURAL IMPLICATIONS OF JAVASCRIPT'S ORIGINS
-
-    5.1 DESIGN TRADE-OFFS
-      ├── Ease-of-Use > Speed (originally)
-      │     └── Dynamic typing, no compile step, GC
-      │     └── Recovered by V8 JIT compilation (2008)
-      │
-      └── High Error Tolerance (silent failures)
-            ├── 10/0 = Infinity (not an error)
-            ├── "5" + 3 = "53" (coercion, not error)
-            ├── undefined.foo = TypeError only at chain depth 2+
-            └── FIX: "use strict" — converts silent failures to thrown errors
-                  (or use ES6 modules — automatically strict)
-
-    5.2 SYNTACTIC AMBIGUITIES
-      ├── ASI (Automatic Semicolon Insertion)
-      │     ├── Inserts ; at newlines when parser thinks statement is done
-      │     ├── DANGER: return\n{...} → returns undefined (ASI after return!)
-      │     └── DANGER: Lines starting with (, [, ` can merge with previous line
-      │
-      ├── {} Ambiguity: Block Statement vs. Object Literal
-      │     ├── {} at statement start = block
-      │     ├── {} in expression context = object
-      │     └── FIX: Wrap in () to force expression: () => ({key: val})
-      │
-      └── Function Declaration vs. Function Expression
-            ├── Declarations: HOISTED — callable before definition
-            ├── Expressions: NOT hoisted — ReferenceError if called before assignment
-            └── Parser must determine which form before reading the full syntax
-
-    5.3 EXECUTION MODEL & I/O
-      ├── Restricted I/O (browser sandbox)
-      │     ├── No file system, no OS access, no raw network sockets
-      │     └── Output: console.log (DevTools only), DOM manipulation (user-visible)
-      │
-      ├── DOM: Real I/O layer — live HTML tree manipulable by JS
-      │
-      └── Concurrency: Single-threaded Event Loop
-            ├── One call stack — only one thing at a time
-            ├── Async work (fetch, setTimeout) delegated to Web APIs / Node C++ APIs
-            ├── Callbacks queued when async work completes
-            ├── Event Loop: "Is stack empty? → Run next callback from queue"
-            └── Result: Non-blocking concurrency WITHOUT threads
-    ```
+    | Trait | What it means | What to do |
+    |---|---|---|
+    | **Easy before fast** | Dynamic types, no compile step, garbage collection | V8's JIT (2008) closed most of the speed gap |
+    | **Silent failures** | `10/0` is `Infinity`; `"5" + 3` is `"53"` | Use `"use strict"` or ES modules, which are strict automatically |
+    | **ASI** | Semicolons are inserted at line ends; `return` followed by a newline returns `undefined` | Keep the value on the `return` line; watch lines starting with `(`, `[` or `` ` `` |
+    | **`{}` ambiguity** | At the start of a statement `{}` is a block; elsewhere it's an object | Wrap object returns: `() => ({ key: val })` |
+    | **Declarations vs expressions** | Function declarations are hoisted; function expressions aren't | Define expressions before calling them |
+    | **Sandboxed I/O** | No files, OS or raw sockets in the browser | Output through the DOM; `console.log` is only for developers |
+    | **One thread** | One call stack; async work runs elsewhere and queues callbacks | The event loop runs the next callback when the stack is empty |
 
 ## Check yourself
 

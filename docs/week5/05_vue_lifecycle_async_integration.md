@@ -43,24 +43,10 @@ Vue provides **two hooks per phase** — one called *before* the phase action an
 
 This is the very first phase. The component instance is being initialized.
 
-```
-new Vue() / component instantiated
-        │
-        ▼
-  ┌─────────────┐
-  │ beforeCreate│  ← Instance exists, but nothing is set up yet
-  └─────────────┘  (No reactive data, no computed, no watchers, no events)
-        │
-        │  Vue initializes:
-        │  ✔ Reactive data system (data(), props, computed)
-        │  ✔ Watchers and methods
-        │  ✔ Custom events ($emit/$on)
-        │
-        ▼
-  ┌─────────────┐
-  │   created   │  ← Reactivity is fully operational
-  └─────────────┘  (Can access this.data, this.methods, this.computed)
-                   (DOM does NOT exist yet — no $el, no template rendered)
+```mermaid
+flowchart TD
+    A["new Vue() or a component is created"] --> B["beforeCreate<br><small>the instance exists; no data, computed, watchers or events yet</small>"]
+    B -->|"Vue sets up reactive data, props, computed, methods, watchers, events"| C["created<br><small>reactivity works; this.data and methods usable<br>no DOM yet: no $el, nothing rendered</small>"]
 ```
 
 #### `beforeCreate`
@@ -73,7 +59,7 @@ new Vue() / component instantiated
 - Reactive data system is **fully active** — `this.myData`, `this.myMethod()` all work
 - API calls can be initiated here (data will exist to store the results)
 - The **DOM has not been created** — `this.$el` is `undefined`, `document.querySelector` won't find any component elements
-- ✅ **The recommended hook for initiating data fetching** (explained in 5.2)
+- The recommended hook for initiating data fetching (explained in 5.2)
 
 ```js
 export default {
@@ -82,12 +68,12 @@ export default {
     },
 
     beforeCreate() {
-        // ⚠️ this.user is undefined here — reactive data not yet initialized
+        // Careful: this.user is undefined here — reactive data not yet initialized
         console.log(this.user);    // undefined
     },
 
     created() {
-        // ✅ Reactive data is ready
+        // Right: Reactive data is ready
         console.log(this.user);    // null (the initialized value)
         // Safe to start fetching data here
     }
@@ -100,27 +86,10 @@ export default {
 
 Vue compiles the template and inserts the component's DOM into the page.
 
-```
-  created
-     │
-     │  Vue:
-     │  ✔ Compiles template (or render function) into a Virtual DOM tree
-     │  ✔ Begins the process of inserting into the real DOM
-     │
-     ▼
-  ┌─────────────┐
-  │ beforeMount │  ← Virtual DOM ready, but NOT yet inserted into real DOM
-  └─────────────┘
-     │
-     │  Vue:
-     │  ✔ Creates actual DOM elements from the Virtual DOM
-     │  ✔ Inserts them into the document (replaces the mount point)
-     │  ✔ this.$el now points to the live DOM element
-     │
-     ▼
-  ┌─────────────┐
-  │   mounted   │  ← Component is visible in the browser! Real DOM exists.
-  └─────────────┘  (this.$el, this.$refs, document.querySelector all work now)
+```mermaid
+flowchart TD
+    C["created"] -->|"Vue compiles the template into a virtual DOM tree"| BM["beforeMount<br><small>virtual DOM ready, not yet in the page</small>"]
+    BM -->|"Vue creates real elements and inserts them; this.$el points to them"| M["mounted<br><small>the component is on screen<br>this.$el, this.$refs and querySelector work</small>"]
 ```
 
 #### `beforeMount`
@@ -132,12 +101,12 @@ Vue compiles the template and inserts the component's DOM into the page.
 - The component's DOM is **live in the browser** — fully rendered and visible
 - `this.$el` is now the root DOM element
 - `this.$refs` (template refs) are accessible
-- ✅ Required for any code that **needs to interact with the DOM** — charts, canvas, third-party widgets, measuring element dimensions
+- Required for any code that **needs to interact with the DOM** — charts, canvas, third-party widgets, measuring element dimensions
 
 ```js
 export default {
     mounted() {
-        // ✅ DOM exists here
+        // Right: DOM exists here
         console.log(this.$el);               // The root DOM element
         console.log(this.$refs.myCanvas);    // A <canvas ref="myCanvas"> element
 
@@ -156,24 +125,11 @@ export default {
 
 Whenever reactive data changes, Vue re-renders the component. This phase can repeat **many times** during a component's life.
 
-```
-  mounted
-     │
-     │  (User interaction, API response, or parent prop change causes data to change)
-     │
-     ▼
-  ┌──────────────┐
-  │ beforeUpdate │  ← Reactive data has changed, but DOM still shows old values
-  └──────────────┘  (Good for reading the current DOM state before it changes)
-     │
-     │  Vue:
-     │  ✔ Runs the Virtual DOM diffing algorithm (compares old vs new Virtual DOM)
-     │  ✔ Patches only the changed DOM nodes (minimal real DOM operations)
-     │
-     ▼
-  ┌─────────────┐
-  │   updated   │  ← DOM has been updated to reflect new reactive data
-  └─────────────┘  (Avoid mutating data here — could trigger an infinite update loop!)
+```mermaid
+flowchart TD
+    M["mounted"] -->|"a click, an API response or a new prop changes the data"| BU["beforeUpdate<br><small>data has changed; the DOM still shows the old values</small>"]
+    BU -->|"Vue diffs the virtual DOM and patches only changed nodes"| U["updated<br><small>the DOM shows the new data<br>don't change data here: it can loop forever</small>"]
+    U -.->|"the next change"| BU
 ```
 
 #### `beforeUpdate`
@@ -182,7 +138,7 @@ Whenever reactive data changes, Vue re-renders the component. This phase can rep
 
 #### `updated`
 - DOM is now synchronized with the new reactive state
-- ⚠️ **Do not mutate reactive data here** — it would trigger another update, creating an infinite loop
+- **Do not change reactive data here** — it would trigger another update, creating an infinite loop
 - Use `nextTick()` if you need to perform DOM operations after a specific update
 
 ```js
@@ -198,7 +154,7 @@ export default {
     updated() {
         // DOM now reflects the new count
         console.log('DOM updated. New count in DOM:', this.$el.textContent);
-        // ⚠️ DO NOT do: this.count++ — infinite loop!
+        // Careful: DO NOT do: this.count++ — infinite loop!
     }
 };
 ```
@@ -212,27 +168,10 @@ When a component is removed from the DOM (e.g., `v-if` becomes `false`, or the u
 > **This course uses Vue 2**: `beforeDestroy` / `destroyed`.
 > Vue 3 renamed them to `beforeUnmount` / `unmounted` — see the dropdown below the example.
 
-```
-  mounted / updated
-     │
-     │  (v-if="false", router navigation, or parent removes component)
-     │
-     ▼
-  ┌────────────────┐
-  │ beforeDestroy  │  ← Component is still fully functional
-  │                │     Watchers, events, child components all still active
-  └────────────────┘     ✅ Last chance to do cleanup work
-     │
-     │  Vue:
-     │  ✔ Tears down all watchers
-     │  ✔ Removes all child component instances
-     │  ✔ Removes all event listeners registered by Vue
-     │
-     ▼
-  ┌───────────────┐
-  │   destroyed   │  ← Component is torn down
-  │               │     Most Vue functionality is gone
-  └───────────────┘     (Manual cleanup like timers/global listeners must be done in beforeDestroy)
+```mermaid
+flowchart TD
+    A["mounted / updated"] -->|"v-if becomes false, the route changes, or the parent removes it"| BD["beforeDestroy<br><small>still fully working: watchers, events, children<br>your last chance to clean up</small>"]
+    BD -->|"Vue removes its watchers, child components and its own event listeners"| D["destroyed<br><small>torn down; timers and global listeners you added yourself<br>must already be removed in beforeDestroy</small>"]
 ```
 
 ```js
@@ -249,7 +188,7 @@ export default {
     },
 
     beforeDestroy() {
-        // ✅ Clean up the timer before the component is destroyed
+        // Right: Clean up the timer before the component is destroyed
         clearInterval(this.intervalId);
         console.log('Timer cleared — component being removed');
     }
@@ -305,7 +244,7 @@ export default {
       beforeUpdate()  { this.$emit('hook-fired', 'beforeUpdate'); },
       updated()       { this.$emit('hook-fired', 'updated'); },
       beforeDestroy() {
-        clearInterval(this.timer);            // ✅ cleanup
+        clearInterval(this.timer);            // Right: cleanup
         this.$emit('hook-fired', 'beforeDestroy (timer cleared)');
       },
       destroyed()     { console.log('destroyed'); }
@@ -325,14 +264,14 @@ Notice that `updated` fires every second. Changing `seconds` re-renders the comp
 
 | Hook | Vue 2 Name | Vue 3 Name | DOM Available? | When to Use |
 |---|---|---|---|---|
-| `beforeCreate` | `beforeCreate` | `beforeCreate` | ❌ No | Plugin internals; rarely used |
-| `created` | `created` | `created` | ❌ No | **Initiate API calls**, set up non-DOM state |
-| `beforeMount` | `beforeMount` | `beforeMount` | ❌ No | Rarely needed |
-| `mounted` | `mounted` | `mounted` | ✅ Yes | Access `$el`, `$refs`; init third-party DOM libs (charts, maps) |
-| `beforeUpdate` | `beforeUpdate` | `beforeUpdate` | ✅ Yes (old) | Read DOM before re-render |
-| `updated` | `updated` | `updated` | ✅ Yes (new) | Post-render DOM operations (carefully!) |
-| `beforeDestroy` | `beforeDestroy` | `beforeUnmount` | ✅ Yes | **Cleanup**: clear timers, remove listeners, cancel requests |
-| `destroyed` | `destroyed` | `unmounted` | ❌ No | Post-teardown logging; rarely needed |
+| `beforeCreate` | `beforeCreate` | `beforeCreate` | No | Plugin internals; rarely used |
+| `created` | `created` | `created` | No | **Initiate API calls**, set up non-DOM state |
+| `beforeMount` | `beforeMount` | `beforeMount` | No | Rarely needed |
+| `mounted` | `mounted` | `mounted` | Yes | Access `$el`, `$refs`; init third-party DOM libs (charts, maps) |
+| `beforeUpdate` | `beforeUpdate` | `beforeUpdate` | Yes (old) | Read DOM before re-render |
+| `updated` | `updated` | `updated` | Yes (new) | Post-render DOM operations (carefully!) |
+| `beforeDestroy` | `beforeDestroy` | `beforeUnmount` | Yes | **Cleanup**: clear timers, remove listeners, cancel requests |
+| `destroyed` | `destroyed` | `unmounted` | No | Post-teardown logging; rarely needed |
 
 ---
 
@@ -357,7 +296,7 @@ export default {
     },
 
     async created() {
-        // ✅ Preferred: API call starts as early as possible
+        // Right: Preferred: API call starts as early as possible
         // Reactive data (this.posts, this.isLoading) is already available
         // DOM doesn't need to exist for a network request
         try {
@@ -402,22 +341,22 @@ export default {
     data() { return { chartData: null }; },
 
     async created() {
-        // ✅ Data fetching starts here (doesn't need DOM)
+        // Right: Data fetching starts here (doesn't need DOM)
         const response = await axios.get('/api/chart-data');
         this.chartData = response.data;
     },
 
     mounted() {
-        // ✅ Chart initialization MUST be here — needs a real canvas DOM element
+        // Right: Chart initialization MUST be here — needs a real canvas DOM element
         this.chart = new Chart(this.$refs.myChart, {
             type: 'line',
             data: this.chartData
         });
 
-        // ✅ Measuring element width — needs real rendered DOM
+        // Right: Measuring element width — needs real rendered DOM
         console.log('Component width:', this.$el.offsetWidth);
 
-        // ✅ Third-party map library — needs a real div to attach to
+        // Right: Third-party map library — needs a real div to attach to
         this.map = L.map(this.$refs.mapContainer).setView([19.0760, 72.8777], 13);
     }
 };
@@ -425,12 +364,12 @@ export default {
 
 | Scenario | Use `created()` | Use `mounted()` |
 |---|---|---|
-| Fetching API data to store in `data()` | ✅ Yes | ❌ Unnecessarily late |
-| Initializing a chart (Chart.js, D3) | ❌ DOM not ready | ✅ Yes |
-| Accessing `this.$refs.myElement` | ❌ Refs don't exist | ✅ Yes |
-| Starting a `setInterval` for polling | ✅ Works | ✅ Also works |
-| Measuring element dimensions (`offsetWidth`) | ❌ No DOM | ✅ Yes |
-| Setting up a WebSocket connection | ✅ Works | ✅ Also works |
+| Fetching API data to store in `data()` | Yes | Unnecessarily late |
+| Initializing a chart (Chart.js, D3) | DOM not ready | Yes |
+| Accessing `this.$refs.myElement` | Refs don't exist | Yes |
+| Starting a `setInterval` for polling | Works | Also works |
+| Measuring element dimensions (`offsetWidth`) | No DOM | Yes |
+| Setting up a WebSocket connection | Works | Also works |
 
 ---
 
@@ -455,12 +394,12 @@ These map to **three distinct UI states**:
   <div>
     <!-- State 1: Loading -->
     <div v-if="isLoading" class="spinner">
-      ⏳ Loading articles...
+      Loading articles...
     </div>
 
     <!-- State 2: Error -->
     <div v-else-if="error" class="error-banner">
-      ❌ {{ error }}
+      {{ error }}
       <button @click="retry">Try Again</button>
     </div>
 
@@ -536,13 +475,13 @@ export default {
         // Start polling every 5 seconds
         this.pollInterval = setInterval(async () => {
             const res = await axios.get('/api/stock-price');
-            this.livePrice = res.data.price;   // ⚠️ If component unmounts during fetch,
+            this.livePrice = res.data.price;   // Careful: If component unmounts during fetch,
                                                 //    this line runs on a dead instance!
         }, 5000);
     },
 
     beforeDestroy() {   // Vue 3: beforeUnmount()
-        // ✅ Stop the interval — no more callbacks will fire
+        // Right: Stop the interval — no more callbacks will fire
         clearInterval(this.pollInterval);
     }
 };
@@ -566,13 +505,13 @@ export default {
     },
 
     mounted() {
-        // ⚠️ These are global — Vue doesn't know about them
+        // Careful: These are global — Vue doesn't know about them
         window.addEventListener('resize', this.handleResize);
         document.addEventListener('keydown', this.handleKeydown);
     },
 
     beforeDestroy() {
-        // ✅ Must remove manually — using the EXACT same function reference
+        // Right: Must remove manually — using the EXACT same function reference
         window.removeEventListener('resize', this.handleResize);
         document.removeEventListener('keydown', this.handleKeydown);
     }
@@ -619,7 +558,7 @@ export default {
     },
 
     beforeDestroy() {
-        // ✅ Cancel the in-flight fetch request
+        // Right: Cancel the in-flight fetch request
         if (this.controller) {
             this.controller.abort();
         }
@@ -655,7 +594,7 @@ export default {
     },
 
     beforeDestroy() {
-        // ✅ Cancel the in-flight axios request
+        // Right: Cancel the in-flight axios request
         if (this.controller) {
             this.controller.abort();
         }
@@ -717,13 +656,13 @@ export default {
     },
 
     beforeDestroy() {
-        // ✅ Cancel any in-flight request
+        // Right: Cancel any in-flight request
         this.abortController?.abort();
 
-        // ✅ Remove global event listener
+        // Right: Remove global event listener
         window.removeEventListener('resize', this.handleResize);
 
-        // ✅ Clear the polling interval
+        // Right: Clear the polling interval
         clearInterval(this.pollIntervalId);
     }
 };
@@ -741,38 +680,18 @@ export default {
     - Vue 3 renames `beforeDestroy`/`destroyed` to `beforeUnmount`/`unmounted`.
 
 ??? abstract "Recap card"
-    ```text
-    Topic 5: Vue.js Component Lifecycle & Async Integration
-    │
-    ├── 5.1 Lifecycle Stages & Hooks
-    │     ├── Mental Model ──► Birth (Create) → Life (Mount → Update → ...) → Teardown (Destroy)
-    │     │
-    │     ├── Creation Phase
-    │     │     ├── beforeCreate ──► Instance exists, NO reactive data yet; rarely used
-    │     │     └── created      ──► Reactive data ready; NO DOM yet; ✅ ideal for API calls
-    │     │
-    │     ├── Mounting Phase
-    │     │     ├── beforeMount  ──► Template compiled, real DOM not yet inserted
-    │     │     └── mounted      ──► DOM live in browser; $el & $refs available; ✅ for DOM libs
-    │     │
-    │     ├── Updating Phase (repeats on data changes)
-    │     │     ├── beforeUpdate ──► Data changed, DOM still old; read pre-update DOM state
-    │     │     └── updated      ──► DOM patched; ⚠️ don't mutate data here (infinite loop)
-    │     │
-    │     └── Teardown Phase
-    │           ├── beforeDestroy ──► Component still functional; ✅ do all cleanup here
-    │           └── destroyed     ──► Component fully gone
-    │
-    ├── 5.2 Async Data Fetching in the Lifecycle
-    │     ├── created() preferred ──► Earlier start, no DOM needed for network requests
-    │     ├── mounted() required  ──► DOM libs (charts, maps), $refs, offsetWidth
-    │     └── 3-State Pattern     ──► isLoading / error / data → Loading / Error / Content UI
-    │
-    └── 5.3 Lifecycle Cleanup & Memory Leak Prevention
-          ├── Intervals/Timeouts  ──► clearInterval() / clearTimeout() in beforeDestroy
-          ├── Global listeners    ──► removeEventListener() with same function reference
-          └── HTTP Requests       ──► AbortController.abort() → fetch (signal) + axios (signal)
-    ```
+    | Phase | Hook | What's true | Use it for |
+    |---|---|---|---|
+    | Create | `beforeCreate` | The instance exists; no reactive data yet | Rarely needed |
+    | | `created` | Data ready; no DOM | Starting API calls |
+    | Mount | `beforeMount` | Template compiled; not in the page yet | Rarely needed |
+    | | `mounted` | DOM in the page; `$el` and `$refs` work | Charts, maps, focusing inputs |
+    | Update (repeats) | `beforeUpdate` | Data changed; DOM still old | Reading the old DOM, such as scroll position |
+    | | `updated` | DOM patched | Reading the new DOM; never changing data |
+    | Destroy | `beforeDestroy` | Still fully working | Clearing timers, removing global listeners, aborting requests |
+    | | `destroyed` | Torn down | Rarely needed |
+
+    For data loading, keep three states: `isLoading`, `error` and the data, and show a spinner, an error with a retry button, or the content.
 
 ## Check yourself
 
