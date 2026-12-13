@@ -7,6 +7,11 @@
     - Explain the formula `UI = f(state)` and why it simplifies UIs.
     - Recognise why frameworks such as Vue and React are declarative.
 
+!!! question "Start with a problem"
+    Show only the courses a student hasn't finished. One version says: make an empty list, loop, check each course, push, then update the DOM. The other says `courses.filter(c => !c.done)` and lets the template display it.
+
+    The first is imperative (*how*), the second declarative (*what*). Vue is built on the second.
+
 ---
 
 ## Overview

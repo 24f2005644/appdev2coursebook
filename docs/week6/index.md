@@ -26,10 +26,11 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 |---|---|---|
 | 1 | [Persistent storage](01_persistent_storage.md) | ~10 min |
 | 2 | [Form validation](02_form_validation.md) | ~12 min |
-| 3 | [Single File Components](03_sfc_components.md) | ~11 min |
+| 3 | [Single File Components](03_sfc_components.md) | ~12 min |
 | 4 | [Testing Vue applications](04_testing_vue.md) | ~13 min |
 
-**Total: about 46 minutes** of core reading, plus time to try the examples.
+**Total: about 47 minutes** of core reading, plus time to try the examples.
+
 
 ## Revision sheet
 

@@ -7,11 +7,16 @@
     - Compare client-maintained state (cookies, tokens, localStorage, URL) with server-maintained state (sessions).
     - Describe the hybrid approach most modern apps use.
 
+!!! question "Start with a problem"
+    HTTP forgets everything between requests, yet shopping sites keep you logged in and remember your cart for days.
+
+    This page shows where state can be stored, on the client and on the server, and what each choice costs.
+
 ---
 
 ## Overview
 
-We established in Topic 3 that state is unavoidable in real applications. The next challenge is: **how do we manage it?**
+We established in [Understanding state](03_understanding_state.md) that state is unavoidable in real applications. The next challenge is: **how do we manage it?**
 
 This becomes especially tricky because of a fundamental mismatch:
 
@@ -87,21 +92,14 @@ In this model, the client (browser) is the **source of truth** for the current u
 
 #### How It Works
 
+```mermaid
+flowchart LR
+    C["Client holds:<br/>cart, preferences,<br/>UI state, session"] -- "Give me product 42" --> S[("Server<br/>DB / API")]
+    S -- data --> C
+    C -- "Give me the user profile" --> S
 ```
-┌─────────────┐                         ┌─────────────┐
-│   CLIENT    │                         │   SERVER    │
-│             │                         │             │
-│  Holds:     │  → "Give me product 42" │             │
-│  - Cart     │ ←─────────────────────  │  DB / API   │
-│  - Prefs    │  → "Give me user profile"│             │
-│  - UI state │ ←─────────────────────  │             │
-│  - Session  │                         │             │
-└─────────────┘                         └─────────────┘
-     ↑
-  Client decides
-  what to fetch
-  and when
-```
+
+*Here the client decides what to fetch, and when.*
 
 - The client **stores application state** locally — in memory (JS variables), `localStorage`, cookies, or a state management library (Redux, Zustand, Pinia).
 - The client **decides** what data to request from the server, when to request it, and how to integrate the response into local state.

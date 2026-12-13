@@ -8,6 +8,17 @@
     - Recognise blocking code and callback hell.
     - Follow the evolution from callbacks to promises to `async`/`await`.
 
+!!! question "Start with a problem"
+    Why does this log `undefined`?
+
+    ```javascript
+    let data;
+    fetch('/api/courses').then(r => r.json()).then(d => { data = d; });
+    console.log(data);   // undefined
+    ```
+
+    The `console.log` runs before the response arrives. Understanding *why* means understanding the JavaScript runtime.
+
 ---
 
 ## Asynchrony Overview
@@ -120,21 +131,11 @@ The call stack can only do one thing at a time. But browsers need to handle many
 
 The answer: **the JavaScript runtime is more than just the engine**. It includes:
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│                    JavaScript Runtime                        │
-│                                                              │
-│  ┌─────────────┐    ┌──────────────────┐   ┌─────────────┐  │
-│  │  Call Stack │    │   Web APIs /     │   │ Task Queue  │  │
-│  │             │    │   Node APIs      │   │ (Callback   │  │
-│  │  main()     │    │                  │   │  Queue)     │  │
-│  │  f()        │    │  setTimeout      │   │             │  │
-│  │  g()        │    │  fetch (XHR)     │   │ callback1   │  │
-│  │             │    │  DOM events      │   │ callback2   │  │
-│  └──────┬──────┘    └────────┬─────────┘   └──────┬──────┘  │
-│         │                   │                     │          │
-│         └──────── Event Loop monitors both ───────┘          │
-└──────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    S["Call stack<br/><small>main() → f() → g()</small>"] -- "setTimeout, fetch,<br/>DOM events" --> W["Web APIs / Node APIs<br/><small>wait outside JavaScript</small>"]
+    W -- "when done" --> Q["Task queue<br/><small>callback1, callback2</small>"]
+    Q -- "event loop: only when<br/>the stack is empty" --> S
 ```
 
 ---

@@ -8,6 +8,11 @@
     - Summarise what GDPR, HIPAA and similar laws require of developers.
     - Apply data minimisation and split responsibility between frontend and backend.
 
+!!! question "Start with a problem"
+    Your app stores students' phone numbers encrypted and access-controlled. Then it uses them to send marketing messages the students never agreed to. Nothing was hacked, so was anything wrong?
+
+    Yes: that is a privacy problem, not a security one. This page separates the two.
+
 ---
 
 ## Definitions & Scope

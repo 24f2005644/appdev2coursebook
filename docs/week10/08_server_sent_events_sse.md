@@ -11,11 +11,16 @@
 !!! prereq "Before you start"
     [Polling and long polling](07_client_update_strategies_polling_and_long_polling.md).
 
+!!! question "Start with a problem"
+    Polling every 2 seconds during a 60-second export makes 30 requests, almost all answering "not yet", and each progress update arrives up to 2 seconds late.
+
+    Server-Sent Events keep one connection open so the server can send updates as they happen.
+
 ---
 
 ## Motivation: Why SSE Over Long Polling?
 
-From Topic 7, we saw that long polling *simulates* push by cleverly holding HTTP connections open. But it has friction:
+From [Polling and long polling](07_client_update_strategies_polling_and_long_polling.md), we saw that long polling *simulates* push by cleverly holding HTTP connections open. But it has friction:
 
 - Every event delivery **closes the connection** — the client must immediately re-open it.
 - The server must manage a **half-open TCP connection** that gets torn down and re-established constantly.
@@ -293,7 +298,7 @@ eventSource.onmessage = function(event) {
 A **Service Worker** is a more powerful script that runs as a **proxy between the browser and the network**, independent of any specific page. It can run even when the user has closed the tab.
 
 **Relation to SSE:**
-- Service Workers are primarily associated with **Push Notifications** (Topic 9) rather than SSE directly.
+- Service Workers are primarily associated with **Push Notifications** ([Push notifications and modern push protocols](09_push_notifications_and_modern_push_protocols.md)) rather than SSE directly.
 - However, Service Workers can intercept `EventSource` connections and cache/relay events.
 - More practically: SSE works while the page is open; for background push when the page is closed, you need Service Workers + the Push API.
 
@@ -416,36 +421,37 @@ data: {}
     - Need client → server too? Use normal `fetch` POSTs alongside SSE, or switch to WebSockets for heavy two-way traffic.
     - Close the `EventSource` in `beforeDestroy`.
 
-```
-┌───────────────────────────────────────────────────────────────────────┐
-│                    SERVER-SENT EVENTS AT A GLANCE                     │
-├───────────────────────────────────────────────────────────────────────┤
-│  What it is:   W3C-standardised server-to-client event streaming      │
-│                over a single persistent HTTP connection               │
-│                                                                       │
-│  Wire format:  text/event-stream — "data: ...\n\n" per event          │
-│                                                                       │
-│  Browser API:  EventSource — one line to connect, auto-reconnects     │
-│                                                                       │
-│  Direction:    One-way only (Server → Client)                         │
-│                                                                       │
-│  Advantages over long polling:                                        │
-│    ✅ No per-event reconnect overhead                                 │
-│    ✅ Built-in auto-reconnect + Last-Event-ID (resume after drop)     │
-│    ✅ Standardised format — no custom protocol                        │
-│    ✅ Works through firewalls (standard HTTP)                         │
-│                                                                       │
-│  Limitations:                                                         │
-│    ❌ One-way only — can't send data from client to server over SSE   │
-│    ❌ Needs async server to handle many concurrent streams            │
-│    ❌ Text-only (binary requires Base64 encoding)                     │
-│                                                                       │
-│  Web Workers: Offload SSE event processing off the UI thread          │
-│  Service Workers: For push when the page is closed → see Topic 9     │
-└───────────────────────────────────────────────────────────────────────┘
-```
+??? abstract "Recap card"
+    ```text
+    ┌───────────────────────────────────────────────────────────────────────┐
+    │                    SERVER-SENT EVENTS AT A GLANCE                     │
+    ├───────────────────────────────────────────────────────────────────────┤
+    │  What it is:   W3C-standardised server-to-client event streaming      │
+    │                over a single persistent HTTP connection               │
+    │                                                                       │
+    │  Wire format:  text/event-stream — "data: ...\n\n" per event          │
+    │                                                                       │
+    │  Browser API:  EventSource — one line to connect, auto-reconnects     │
+    │                                                                       │
+    │  Direction:    One-way only (Server → Client)                         │
+    │                                                                       │
+    │  Advantages over long polling:                                        │
+    │    ✅ No per-event reconnect overhead                                 │
+    │    ✅ Built-in auto-reconnect + Last-Event-ID (resume after drop)     │
+    │    ✅ Standardised format — no custom protocol                        │
+    │    ✅ Works through firewalls (standard HTTP)                         │
+    │                                                                       │
+    │  Limitations:                                                         │
+    │    ❌ One-way only — can't send data from client to server over SSE   │
+    │    ❌ Needs async server to handle many concurrent streams            │
+    │    ❌ Text-only (binary requires Base64 encoding)                     │
+    │                                                                       │
+    │  Web Workers: Offload SSE event processing off the UI thread          │
+    │  Service Workers: For push when the page is closed → see Topic 9     │
+    └───────────────────────────────────────────────────────────────────────┘
+    ```
 
-> **Next up (and final topic):** What about pushing to browsers/devices when the tab is closed? → Topic 9: Push Notifications & Modern Push Protocols.
+> **Next up (and final topic):** What about pushing to browsers/devices when the tab is closed? → [Push notifications and modern push protocols](09_push_notifications_and_modern_push_protocols.md).
 
 ## Check yourself
 

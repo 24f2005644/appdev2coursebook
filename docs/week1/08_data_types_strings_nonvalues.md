@@ -8,6 +8,17 @@
     - Use common string methods and understand UTF-16 lengths.
     - Choose between `undefined` and `null`, and use `??` and `?.` safely.
 
+!!! question "Start with a problem"
+    Each of these surprises students:
+
+    ```javascript
+    typeof null          // 'object'
+    0.1 + 0.2 === 0.3    // false
+    'Asha'.toUpperCase   // a function, not 'ASHA'
+    ```
+
+    Each one makes sense once you know JavaScript's types and how they behave.
+
 ---
 
 ## Overview
@@ -708,53 +719,54 @@ const city = user?.address?.city ?? "Unknown City";
     - `??` falls back only for `null`/`undefined`, unlike `||`, which also replaces `0`, `''` and `false`.
     - `a?.b?.c` returns `undefined` instead of throwing when part of the chain is missing.
 
-```
-DATA TYPES, STRINGS & NON-VALUES
+??? abstract "Recap card"
+    ```text
+    DATA TYPES, STRINGS & NON-VALUES
 
-8.1 PRIMITIVE TYPES (7 total — immutable, by value)
-  ├── Number: Single type for int + float (IEEE 754 64-bit)
-  │     ├── Special: Infinity, -Infinity, NaN
-  │     ├── Safe range: ±(2⁵³ - 1) → use BigInt beyond that
-  │     └── Gotcha: 0.1 + 0.2 ≠ 0.3 (floating point precision)
-  ├── String: UTF-16 sequence, immutable, 3 delimiters (", ', `)
-  │     └── Template literals: `${expr}` — preferred modern form
-  ├── Boolean: true / false
-  ├── Undefined: System-assigned absence (uninitialized/missing)
-  ├── Null: Developer-assigned absence (intentional empty)
-  ├── Symbol (ES6): Guaranteed unique identifier
-  │     └── Use: unique object keys, well-known Symbols
-  └── BigInt (ES2020): Arbitrary-precision integers (suffix n: 42n)
+    8.1 PRIMITIVE TYPES (7 total — immutable, by value)
+      ├── Number: Single type for int + float (IEEE 754 64-bit)
+      │     ├── Special: Infinity, -Infinity, NaN
+      │     ├── Safe range: ±(2⁵³ - 1) → use BigInt beyond that
+      │     └── Gotcha: 0.1 + 0.2 ≠ 0.3 (floating point precision)
+      ├── String: UTF-16 sequence, immutable, 3 delimiters (", ', `)
+      │     └── Template literals: `${expr}` — preferred modern form
+      ├── Boolean: true / false
+      ├── Undefined: System-assigned absence (uninitialized/missing)
+      ├── Null: Developer-assigned absence (intentional empty)
+      ├── Symbol (ES6): Guaranteed unique identifier
+      │     └── Use: unique object keys, well-known Symbols
+      └── BigInt (ES2020): Arbitrary-precision integers (suffix n: 42n)
 
-8.2 OBJECTS & FUNCTIONS
-  ├── Objects: Keyed collections of properties (key-value pairs)
-  │     ├── Compared by REFERENCE (not value like primitives)
-  │     ├── Mutable — properties can be added/changed/deleted
-  │     └── Operations: keys(), values(), entries(), spread {...obj}
-  └── Functions: First-class citizens (objects with a () call ability)
-        ├── Assignable to variables
-        ├── Passable as arguments (callbacks)
-        ├── Returnable from other functions (higher-order functions)
-        ├── Storable in arrays and object properties (methods)
-        └── Can have properties attached directly
+    8.2 OBJECTS & FUNCTIONS
+      ├── Objects: Keyed collections of properties (key-value pairs)
+      │     ├── Compared by REFERENCE (not value like primitives)
+      │     ├── Mutable — properties can be added/changed/deleted
+      │     └── Operations: keys(), values(), entries(), spread {...obj}
+      └── Functions: First-class citizens (objects with a () call ability)
+            ├── Assignable to variables
+            ├── Passable as arguments (callbacks)
+            ├── Returnable from other functions (higher-order functions)
+            ├── Storable in arrays and object properties (methods)
+            └── Can have properties attached directly
 
-8.3 STRINGS & UNICODE
-  ├── Internally UTF-16 code units (16-bit)
-  ├── BMP chars (U+0000–U+FFFF): 1 code unit, .length = 1 ✅
-  ├── Supplementary chars (emoji, etc.): 2 code units (surrogate pair)
-  │     └── Gotcha: "😀".length === 2, not 1!
-  ├── Correct iteration: for...of or spread [...str] handles surrogates
-  └── ES6 Unicode: "\u{1F600}" (curly brace syntax for any code point)
+    8.3 STRINGS & UNICODE
+      ├── Internally UTF-16 code units (16-bit)
+      ├── BMP chars (U+0000–U+FFFF): 1 code unit, .length = 1 ✅
+      ├── Supplementary chars (emoji, etc.): 2 code units (surrogate pair)
+      │     └── Gotcha: "😀".length === 2, not 1!
+      ├── Correct iteration: for...of or spread [...str] handles surrogates
+      └── ES6 Unicode: "\u{1F600}" (curly brace syntax for any code point)
 
-8.4 NULL vs. UNDEFINED
-  ├── undefined: System-assigned (uninitialized var, missing arg, no return)
-  ├── null: Developer-assigned (intentional empty — you set this!)
-  ├── typeof null === "object" ← famous historical bug (never fixed)
-  ├── null == undefined → true (loose equality special case — useful!)
-  ├── null === undefined → false (strict equality)
-  └── Modern operators:
-        ├── ?? (nullish coalescing): right side if left is null/undefined
-        └── ?. (optional chaining): safe deep access, returns undefined
-```
+    8.4 NULL vs. UNDEFINED
+      ├── undefined: System-assigned (uninitialized var, missing arg, no return)
+      ├── null: Developer-assigned (intentional empty — you set this!)
+      ├── typeof null === "object" ← famous historical bug (never fixed)
+      ├── null == undefined → true (loose equality special case — useful!)
+      ├── null === undefined → false (strict equality)
+      └── Modern operators:
+            ├── ?? (nullish coalescing): right side if left is null/undefined
+            └── ?. (optional chaining): safe deep access, returns undefined
+    ```
 
 ## Check yourself
 

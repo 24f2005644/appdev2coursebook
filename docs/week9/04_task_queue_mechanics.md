@@ -11,6 +11,11 @@
 !!! prereq "Before you start"
     [Distributed messaging](03_distributed_messaging.md).
 
+!!! question "Start with a problem"
+    Your worker crashes halfway through sending 500 emails. When it restarts, which emails went out: all, some, none, or some twice?
+
+    Acknowledgements, retries and idempotent tasks decide the answer.
+
 ---
 
 ## Task Queue Architecture
@@ -125,7 +130,7 @@ async function processTask(taskId) {
 
 **Python `threading` (OS Threads)**
 - Multiple threads in the same process — good for I/O-bound parallel tasks.
-- Limited by the GIL for CPU-bound work (see Topic 1).
+- Limited by the GIL for CPU-bound work (see [Web servers and concurrency](01_web_servers_concurrency.md)).
 
 **Python `multiprocessing` (OS Processes)**
 - Separate Python processes — true CPU parallelism (no GIL).
@@ -480,7 +485,7 @@ Worker: long-poll ────────── (server holds 20s) ────
 | Production readiness | Battle-tested at scale | Good for small-medium scale |
 | **Best for** | Large projects needing full control | Quick setup, Redis-only stacks |
 
-**Celery** is the de facto standard for Python async tasks and is covered in detail in **Topic 5**.
+**Celery** is the de facto standard for Python async tasks and is covered in detail in **[Celery](05_celery.md)**.
 
 ## Summary
 

@@ -8,6 +8,11 @@
     - Name the tools: Jest/Mocha, Chai, Vue Test Utils v1.
     - Write a component test with `mount`, `propsData`, `trigger` and `emitted`.
 
+!!! question "Start with a problem"
+    You fix a bug in the cart total and, without noticing, break the discount badge. Nobody finds out until a student reports it a week later.
+
+    Automated tests check the behaviour you care about every time you change the code.
+
 ---
 
 ## Testing Levels & Strategies
@@ -422,28 +427,29 @@ describe('Counter.vue', () => {
     - `await` after `trigger`/`setValue`, because Vue updates the DOM asynchronously.
     - `shallowMount` stubs child components to test one component in isolation.
 
-```
-Testing Vue Applications
-├── 4.1 Testing Levels
-│   ├── Unit Testing        → Single component/function in isolation; mock DOM; fast
-│   ├── E2E Testing         → Full stack, real browser automation; slow but high confidence
-│   └── Cross-browser       → Diminishing returns; focus on browser market share
-│
-├── 4.2 Core Concepts
-│   ├── Fixtures            → Pre-built mock data/state for deterministic tests
-│   ├── Test Suites         → describe() groupings of related it() test cases
-│   ├── Assertions          → expect(actual).toBe(expected) — did we get what we wanted?
-│   └── Simulated Events    → trigger('click'), setValue() — no real browser needed
-│
-└── 4.3 Tools
-    ├── Mocha               → Flexible test runner (needs Chai for assertions)
-    ├── Chai                → Assertion library (assert / expect / should styles)
-    ├── Jest                → All-in-one runner + assertions + mocking (popular)
-    ├── Vitest              → Vite-native, Jest-compatible, fastest (recommended new)
-    └── Vue Test Utils      → Mount components, query DOM, simulate events
-        ├── mount()         → Full render including child components
-        └── shallowMount()  → Render component; stub children (true unit isolation)
-```
+??? abstract "Recap card"
+    ```text
+    Testing Vue Applications
+    ├── 4.1 Testing Levels
+    │   ├── Unit Testing        → Single component/function in isolation; mock DOM; fast
+    │   ├── E2E Testing         → Full stack, real browser automation; slow but high confidence
+    │   └── Cross-browser       → Diminishing returns; focus on browser market share
+    │
+    ├── 4.2 Core Concepts
+    │   ├── Fixtures            → Pre-built mock data/state for deterministic tests
+    │   ├── Test Suites         → describe() groupings of related it() test cases
+    │   ├── Assertions          → expect(actual).toBe(expected) — did we get what we wanted?
+    │   └── Simulated Events    → trigger('click'), setValue() — no real browser needed
+    │
+    └── 4.3 Tools
+        ├── Mocha               → Flexible test runner (needs Chai for assertions)
+        ├── Chai                → Assertion library (assert / expect / should styles)
+        ├── Jest                → All-in-one runner + assertions + mocking (popular)
+        ├── Vitest              → Vite-native, Jest-compatible, fastest (recommended new)
+        └── Vue Test Utils      → Mount components, query DOM, simulate events
+            ├── mount()         → Full render including child components
+            └── shallowMount()  → Render component; stub children (true unit isolation)
+    ```
 
 ## Check yourself
 

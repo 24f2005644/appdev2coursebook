@@ -509,17 +509,19 @@ Client                          Server
 - **Authorization Server**: Issues tokens (e.g., Google Auth)
 - **Resource Server**: Holds the protected data (e.g., Google Drive API)
 
-```
-User  ──▶  Your App  ──▶  Google Auth Server
-                │              │
-                │  Auth Code   │
-                ◀──────────────│
-                │  Exchange code for Access Token
-                ──────────────▶│
-                ◀── Access Token ─│
-                │
-                │  Request with Access Token
-                ──────────────────────────────▶  Google API (Resource Server)
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant A as Your app
+    participant G as Google auth server
+    participant R as Google API
+    U->>A: "Sign in with Google"
+    A->>G: redirect the user to log in
+    G-->>A: authorization code
+    A->>G: exchange the code for an access token
+    G-->>A: access token
+    A->>R: request with the access token
+    R-->>A: the user's data
 ```
 
 ### JWT — JSON Web Tokens

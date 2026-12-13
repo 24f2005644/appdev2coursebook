@@ -9,6 +9,11 @@
     - Choose between Object, `Map`, `Set` and `WeakMap`.
     - Use destructuring, rest/spread, and basic generators.
 
+!!! question "Start with a problem"
+    You need each student's average, the students above 75, and the class total. Three `for` loops, several index variables and two temporary arrays later, it works, but nobody wants to read it.
+
+    Array methods (`map`, `filter`, `reduce`) and the `Map` and `Set` collections say the same thing in a line each.
+
 ---
 
 ## Basic Arrays

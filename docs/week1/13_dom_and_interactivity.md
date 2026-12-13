@@ -8,6 +8,11 @@
     - Change text, attributes, classes and structure safely.
     - Handle events with `addEventListener`, bubbling and event delegation.
 
+!!! question "Start with a problem"
+    When the page loads, you add a click listener to every `.delete` button. Rows added later by JavaScript have delete buttons that do nothing.
+
+    To fix it, you need to know how the DOM and events work, including event delegation.
+
 ---
 
 ## Overview

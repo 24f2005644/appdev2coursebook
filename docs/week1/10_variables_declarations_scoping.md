@@ -8,6 +8,19 @@
     - Explain the temporal dead zone.
     - Explain why ES modules replaced IIFEs for isolation.
 
+!!! question "Start with a problem"
+    You expect `0 1 2`, but this prints `3 3 3`:
+
+    ```javascript
+    for (var i = 0; i < 3; i++) {
+      setTimeout(() => console.log(i), 0);
+    }
+    ```
+
+    Change `var` to `let` and it prints `0 1 2`.
+
+    The difference is scope: where a variable lives and who shares it.
+
 ---
 
 ## Overview
@@ -500,26 +513,27 @@ Today, **ES Modules have made IIFEs obsolete for namespace isolation**:
 
 ### Best Practices Checklist
 
-```
-                      ┌──────────────────────────────┐
-                      │    DECLARING A VARIABLE      │
-                      └──────────────┬───────────────┘
-                                     │
-                  ┌──────────────────┴──────────────────┐
-                  ▼                                     ▼
-        Will the variable's                    Do you think you
-        BINDING be reassigned?                 need `var`?
-                  │                                     │
-         ┌────────┴────────┐                            ▼
-         ▼                 ▼                       NO! NEVER!
-        YES                NO                  `var` is obsolete
-         │                 │                   and dangerous.
-         ▼                 ▼
-     Use `let`         Use `const`
-     (e.g., loop       (DEFAULT choice
-      counters,         for objects, arrays,
-      accumulators)     functions, primitives)
-```
+??? abstract "Recap card"
+    ```text
+                          ┌──────────────────────────────┐
+                          │    DECLARING A VARIABLE      │
+                          └──────────────┬───────────────┘
+                                         │
+                      ┌──────────────────┴──────────────────┐
+                      ▼                                     ▼
+            Will the variable's                    Do you think you
+            BINDING be reassigned?                 need `var`?
+                      │                                     │
+             ┌────────┴────────┐                            ▼
+             ▼                 ▼                       NO! NEVER!
+            YES                NO                  `var` is obsolete
+             │                 │                   and dangerous.
+             ▼                 ▼
+         Use `let`         Use `const`
+         (e.g., loop       (DEFAULT choice
+          counters,         for objects, arrays,
+          accumulators)     functions, primitives)
+    ```
 
 ### Key Takeaways:
 1. **Default to `const` for everything**: Over 80–90% of variables in clean modern codebases never need to be reassigned. Using `const` signals to readers (and the JavaScript engine optimizer) that the reference is stable.

@@ -11,6 +11,11 @@
 !!! prereq "Before you start"
     [Server-Sent Events](08_server_sent_events_sse.md) and the PWA section of [SPA architecture](../week7/04_spa_modern_web_architecture.md).
 
+!!! question "Start with a problem"
+    The export finishes after the student has closed the tab. Polling and SSE both need an open page, so the student never finds out.
+
+    Push notifications reach the user even when your site isn't open.
+
 ---
 
 ## The Final Push Problem: What Happens When the Tab Is Closed?
@@ -369,31 +374,22 @@ Web browsers achieve something similar — Chrome maintains a persistent connect
 
 ## End-to-End Web Push Flow Summary
 
-```
-┌──────────────────────────────────────────────────────────────────────────────────┐
-│                        COMPLETE WEB PUSH FLOW                                    │
-├──────────────────────────────────────────────────────────────────────────────────┤
-│                                                                                  │
-│  SETUP (once):                                                                   │
-│  ┌────────────────────────────────────────────────────────────────────────────┐ │
-│  │ 1. Browser loads your page                                                 │ │
-│  │ 2. App registers Service Worker (/sw.js)                                   │ │
-│  │ 3. App calls pushManager.subscribe() → browser contacts push service       │ │
-│  │ 4. Push service returns a unique endpoint URL + encryption keys            │ │
-│  │ 5. App POSTs this subscription to your server → stored in DB               │ │
-│  └────────────────────────────────────────────────────────────────────────────┘ │
-│                                                                                  │
-│  SENDING (per event):                                                            │
-│  ┌────────────────────────────────────────────────────────────────────────────┐ │
-│  │ 1. Event occurs on your server (new message, order shipped, etc.)          │ │
-│  │ 2. Your server fetches user's subscription(s) from DB                      │ │
-│  │ 3. Your server encrypts payload + POSTs to each subscription endpoint URL  │ │
-│  │ 4. Push service (FCM/Mozilla) delivers to the device                       │ │
-│  │ 5. Browser's Service Worker receives 'push' event                          │ │
-│  │ 6. Service Worker calls showNotification() → visible OS notification       │ │
-│  │ 7. User clicks notification → notificationclick handler → opens page       │ │
-│  └────────────────────────────────────────────────────────────────────────────┘ │
-└──────────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+sequenceDiagram
+    participant B as Browser + service worker
+    participant P as Push service (FCM / Mozilla)
+    participant S as Your server
+    Note over B,S: Setup, once
+    B->>B: load the page, register /sw.js
+    B->>P: pushManager.subscribe()
+    P-->>B: endpoint URL + keys
+    B->>S: POST the subscription (saved in the DB)
+    Note over B,S: Sending, for each event
+    S->>S: an event happens (order shipped...)
+    S->>P: encrypted payload to each saved endpoint
+    P->>B: deliver to the device
+    B->>B: 'push' event → showNotification()
+    B->>B: user clicks → notificationclick opens the page
 ```
 
 ---
@@ -424,18 +420,19 @@ Modern best practices:
 
 ### All client update strategies compared
 
-```
-┌──────────────────┬──────────────────────────────┬────────────────────────────────┐
-│ Strategy         │ Mechanism                    │ Best For                       │
-├──────────────────┼──────────────────────────────┼────────────────────────────────┤
-│ Fixed Polling    │ Client asks on setInterval   │ Simple prototypes, rare updates│
-│ Long Polling     │ Server holds request open    │ Near-real-time, HTTP-only      │
-│ SSE              │ Persistent HTTP stream       │ One-way real-time feeds        │
-│ WebSockets       │ Full-duplex TCP connection   │ Bidirectional real-time apps   │
-│ Web Push (SSW)   │ Service Worker + Push API    │ Browser notifications (closed) │
-│ FCM / APNs       │ OS-level persistent socket   │ Native mobile push             │
-└──────────────────┴──────────────────────────────┴────────────────────────────────┘
-```
+??? abstract "Recap card"
+    ```text
+    ┌──────────────────┬──────────────────────────────┬────────────────────────────────┐
+    │ Strategy         │ Mechanism                    │ Best For                       │
+    ├──────────────────┼──────────────────────────────┼────────────────────────────────┤
+    │ Fixed Polling    │ Client asks on setInterval   │ Simple prototypes, rare updates│
+    │ Long Polling     │ Server holds request open    │ Near-real-time, HTTP-only      │
+    │ SSE              │ Persistent HTTP stream       │ One-way real-time feeds        │
+    │ WebSockets       │ Full-duplex TCP connection   │ Bidirectional real-time apps   │
+    │ Web Push (SSW)   │ Service Worker + Push API    │ Browser notifications (closed) │
+    │ FCM / APNs       │ OS-level persistent socket   │ Native mobile push             │
+    └──────────────────┴──────────────────────────────┴────────────────────────────────┘
+    ```
 
 > This completes the full Week 10 topic on Messaging — from internal service message queues, through webhooks, to client-side push in all its forms.
 

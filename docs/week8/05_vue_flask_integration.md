@@ -11,6 +11,11 @@
 !!! prereq "Before you start"
     [Fetch API and Axios](../week5/04_fetch_api_and_axios.md), [Vue Router](../week7/03_vue_router.md) and [Web API design with REST](01_web_api_design_rest.md).
 
+!!! question "Start with a problem"
+    Your Vue page lives inside a Jinja2 template. Where `{{ student.name }}` should be, the page shows nothing at all, and there is no error in the console.
+
+    Jinja2 rendered it on the server first. This page covers that clash and the other ways to connect Vue to Flask.
+
 ---
 
 ## Architectural Integration Patterns
@@ -40,67 +45,72 @@ Vue.js initialises on the client and enhances specific elements
 
 **Minimal Example:**
 
-```python
-# app.py
-from flask import Flask, render_template, jsonify
+=== "Flask: app.py"
 
-app = Flask(__name__)
+    ```python
+    # app.py
+    from flask import Flask, render_template, jsonify
 
-@app.route('/')
-def index():
-    # Flask renders the initial page
-    return render_template('index.html')
+    app = Flask(__name__)
 
-@app.route('/api/students')
-def get_students():
-    students = [
-        {"id": 1, "name": "Jane Doe", "gpa": 3.8},
-        {"id": 2, "name": "John Smith", "gpa": 3.5},
-    ]
-    return jsonify(students)
-```
+    @app.route('/')
+    def index():
+        # Flask renders the initial page
+        return render_template('index.html')
 
-```html
-<!-- templates/index.html — Jinja2 template with Vue embedded -->
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Student Portal</title>
-</head>
-<body>
+    @app.route('/api/students')
+    def get_students():
+        students = [
+            {"id": 1, "name": "Jane Doe", "gpa": 3.8},
+            {"id": 2, "name": "John Smith", "gpa": 3.5},
+        ]
+        return jsonify(students)
+    ```
 
-  <!-- The element Vue will control -->
-  <div id="app">
-    <h1>Students</h1>
-    <ul>
-      <!-- Vue template syntax — note: conflicts with Jinja2! (see below) -->
-      <li v-for="student in students" :key="student.id">
-        ${ student.name } — GPA: ${ student.gpa }
-      </li>
-    </ul>
-  </div>
+=== "Vue in the template: templates/index.html"
 
-  <!-- Vue 2 loaded from CDN — no build step needed -->
-  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
-  <script>
-    new Vue({
-      el: '#app',
-      // Change delimiters to avoid collision with Jinja2's {{ }}
-      delimiters: ['${', '}'],
-      data: {
-        students: []
-      },
-      async mounted() {
-        const response = await fetch('/api/students');
-        this.students = await response.json();
-      }
-    });
-  </script>
+    ```html
+    <!-- templates/index.html — Jinja2 template with Vue embedded -->
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>Student Portal</title>
+    </head>
+    <body>
 
-</body>
-</html>
-```
+      <!-- The element Vue will control -->
+      <div id="app">
+        <h1>Students</h1>
+        <ul>
+          <!-- Vue template syntax — note: conflicts with Jinja2! (see below) -->
+          <li v-for="student in students" :key="student.id">
+            ${ student.name } — GPA: ${ student.gpa }
+          </li>
+        </ul>
+      </div>
+
+      <!-- Vue 2 loaded from CDN — no build step needed -->
+      <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
+      <script>
+        new Vue({
+          el: '#app',
+          // Change Vue's delimiters so they don't collide with Jinja2's
+          delimiters: ['${', '}'],
+          data: {
+            students: []
+          },
+          async mounted() {
+            const response = await fetch('/api/students');
+            this.students = await response.json();
+          }
+        });
+      </script>
+
+    </body>
+    </html>
+    ```
+
 
 ??? vue3 "Vue 3 equivalent"
     In Vue 3 the delimiters move under `compilerOptions`. The Composition API (`setup`, `ref`, `onMounted`) is common in Vue 3, but the Options API above still works.
@@ -146,7 +156,7 @@ def get_students():
   <script>
     new Vue({
       el: '#app',
-      delimiters: ['${', '}'],        // Jinja2 keeps {{ }}, Vue uses ${ }
+      delimiters: ['${', '}'],        // Jinja2 keeps the double braces; Vue uses ${ }
       data: { students: [], loading: true, error: null },
       async mounted() {
         try {
@@ -201,25 +211,16 @@ In this pattern, Vue is a **completely independent project** — built with **Vu
 
 **Architecture:**
 
-```
-                  Development:
-┌──────────────────────────────────────────────────────────┐
-│  Vue Dev Server (Vue CLI)      Flask API Server           │
-│  localhost:8080                localhost:5000              │
-│                                                           │
-│  Dev server proxies /api/* ───────────────────────────▶   │
-│  requests to Flask                                        │
-└──────────────────────────────────────────────────────────┘
-
-                  Production:
-┌──────────────────────────────────────────────────────────┐
-│  Vue build output (dist/)      Flask API Server           │
-│  Served by Flask's static      Handles /api/* routes      │
-│  file serving OR a CDN                                    │
-│                                                           │
-│  Browser ──▶ Flask/CDN (HTML)                             │
-│  Browser ──▶ Flask API (/api/students)                    │
-└──────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph dev["Development"]
+        B1([Browser]) --> V["Vue dev server<br/>localhost:8080"]
+        V -- "proxies /api/*" --> F1["Flask API<br/>localhost:5000"]
+    end
+    subgraph prod["Production"]
+        B2([Browser]) -- "HTML, JS, CSS" --> S["Flask static files or a CDN<br/><small>the built dist/ folder</small>"]
+        B2 -- "/api/students" --> F2[Flask API]
+    end
 ```
 
 **Setting up the Vue project (Vue CLI):**
@@ -694,6 +695,113 @@ export default {
     ```
 
 ---
+
+## One feature, both sides: adding a student
+
+Most project features are a Flask route and a Vue method that calls it. Here is a complete pair: Flask validates the input and answers **422** with field errors or **201** with the new record; Vue shows whichever came back. Switch between the tabs to see each side.
+
+=== "Flask: app.py"
+
+    ```python
+    from flask import Flask, jsonify, request
+
+    app = Flask(__name__)
+    students = [{"id": 1, "name": "Asha", "email": "asha@example.com"}]
+
+    @app.post("/api/students")
+    def add_student():
+        data = request.get_json(silent=True) or {}
+        errors = {}
+        if not data.get("name", "").strip():
+            errors["name"] = "Name is required."
+        if "@" not in data.get("email", ""):
+            errors["email"] = "Enter a valid email."
+        if errors:
+            return jsonify(errors=errors), 422          # validation failed
+
+        student = {"id": len(students) + 1, "name": data["name"].strip(), "email": data["email"]}
+        students.append(student)
+        return jsonify(student), 201                     # created
+    ```
+
+=== "Vue: templates/students.html"
+
+    ```html
+    <div id="app">
+      <form @submit.prevent="save">
+        <input v-model="form.name" placeholder="Name">
+        <small v-if="errors.name">${ errors.name }</small>
+
+        <input v-model="form.email" placeholder="Email">
+        <small v-if="errors.email">${ errors.email }</small>
+
+        <button :disabled="saving">${ saving ? 'Saving…' : 'Add student' }</button>
+        <p v-if="errors.form">${ errors.form }</p>
+      </form>
+
+      <ul>
+        <li v-for="s in students" :key="s.id">${ s.name } — ${ s.email }</li>
+      </ul>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
+    <script>
+      new Vue({
+        el: '#app',
+        delimiters: ['${', '}'],        // Jinja2 already uses double curly braces
+        data: {
+          form: { name: '', email: '' },
+          errors: {},
+          saving: false,
+          students: []
+        },
+        methods: {
+          async save() {
+            this.saving = true;
+            this.errors = {};
+            try {
+              const res = await fetch('/api/students', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(this.form)
+              });
+              const data = await res.json();
+              if (res.status === 422) {          // Flask rejected the input
+                this.errors = data.errors;
+                return;
+              }
+              if (!res.ok) throw new Error('Server error ' + res.status);
+              this.students.push(data);          // 201: show the new student
+              this.form = { name: '', email: '' };
+            } catch (e) {
+              this.errors = { form: e.message }; // network or server failure
+            } finally {
+              this.saving = false;
+            }
+          }
+        }
+      });
+    </script>
+    ```
+
+    Flask serves this page with `render_template('students.html')`. The Vue delimiters are changed to `${ }` so Jinja2 leaves them alone, and the comments avoid double braces, which Jinja2 would try to render.
+
+=== "On the wire"
+
+    ```text
+    POST /api/students  {"name": "", "email": "ravi"}
+    ← 422 {"errors": {"email": "Enter a valid email.", "name": "Name is required."}}
+
+    POST /api/students  {"name": "Ravi", "email": "ravi@example.com"}
+    ← 201 {"email": "ravi@example.com", "id": 2, "name": "Ravi"}
+    ```
+
+    These are real responses from the Flask code in the first tab.
+
+!!! tip "What to notice"
+    - **Status codes carry meaning.** Vue checks `res.status === 422` for validation errors and `res.ok` for success, instead of guessing from the body.
+    - **Validate on both sides.** Add simple checks in Vue for instant feedback, but Flask's checks are the ones that protect your data.
+    - **Always reset `saving` in `finally`**, or a network error leaves the button disabled forever.
 
 ## Summary
 

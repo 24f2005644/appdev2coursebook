@@ -27,17 +27,18 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 |---|---|---|
 | 1 | [Performance fundamentals](01_performance.md) | ~3 min |
 | 2 | [Speed](02_speed.md) | ~14 min |
-| 3 | [User experience](03_user_experience.md) | ~8 min |
+| 3 | [User experience](03_user_experience.md) | ~9 min |
 | 4 | [Tools and measurement](04_tools_and_measurement.md) | ~18 min |
 | 5 | [Scaling](05_scaling.md) | ~9 min |
-| 6 | [Components of an application](06_components_of_an_app.md) | ~16 min |
-| 7 | [Server architecture](07_server_architecture.md) | ~27 min |
+| 6 | [Components of an application](06_components_of_an_app.md) | ~15 min |
+| 7 | [Server architecture](07_server_architecture.md) | ~26 min |
 | 8 | [Monitoring and measuring](08_monitoring_and_measuring.md) | ~20 min |
-| 9 | [Caching](09_caching.md) | ~13 min |
+| 9 | [Caching](09_caching.md) | ~14 min |
 | 10 | [Caching in Flask](10_flask_caching.md) | ~17 min |
 | 11 | [Summary](11_summary.md) | ~12 min |
 
 **Total: about 157 minutes** of core reading, plus time to try the examples.
+
 
 ## Revision sheet
 

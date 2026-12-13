@@ -9,6 +9,11 @@
 
 This page covers single-user experience — how fast does *one* user get a usable response?.
 
+!!! question "Start with a problem"
+    Your server answers each request in 20 ms, yet on a phone the page takes 6 seconds to appear. It makes 87 requests and downloads 4 MB.
+
+    Speed is about the whole journey from click to page, not just your server code.
+
 ---
 
 ## What is Speed?

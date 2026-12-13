@@ -11,6 +11,11 @@
 !!! prereq "Before you start"
     [Frontend security](02_frontend_security.md).
 
+!!! question "Start with a problem"
+    Your database leaks. If passwords were stored as plain text, or as a plain MD5 hash, every account is exposed, and so is every other site where students reused that password.
+
+    Backend security covers protecting stored data, secrets, dependencies and the server itself.
+
 ---
 
 ## Scope & Stack Layers
@@ -615,30 +620,18 @@ wrong password?  False
 
 No single measure is sufficient. Layer multiple defences so that if one fails, others remain:
 
+```mermaid
+flowchart TD
+    I([Internet]) --> A["CDN / DDoS protection<br/><small>Cloudflare, Akamai</small>"]
+    A --> B["WAF<br/><small>web application firewall</small>"]
+    B --> C["Load balancer<br/><small>TLS termination, rate limiting</small>"]
+    C --> D["Application server<br/><small>input validation, authentication, authorisation, CSRF protection</small>"]
+    D --> E["Application code<br/><small>parameterised queries, output encoding, secure sessions</small>"]
+    E --> F[("Database<br/><small>least-privilege user, encrypted connections and storage, no public access</small>")]
+    F --> G["Infrastructure<br/><small>SSH keys only, secrets vault, automatic patching, audit logs</small>"]
 ```
-Internet
-    │
-    ▼
-[CDN / DDoS Protection — Cloudflare, Akamai]
-    │
-    ▼
-[WAF — Web Application Firewall]
-    │
-    ▼
-[Load Balancer — TLS termination, rate limiting]
-    │
-    ▼
-[Application Server — Input validation, authentication, authorization, CSRF protection]
-    │
-    ▼
-[Application Code — Parameterized queries, output encoding, secure session management]
-    │
-    ▼
-[Database — Least privilege user, encrypted connections, encryption at rest, no public access]
-    │
-    ▼
-[Infrastructure — SSH keys only, secrets vault, automated patching, audit logging]
-```
+
+*Defence in depth: an attacker must get past every layer, so one mistake is not fatal.*
 
 ### Key Takeaways Table
 

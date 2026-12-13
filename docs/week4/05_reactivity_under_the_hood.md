@@ -624,34 +624,13 @@ The ❌ buttons do change the data, but Vue isn't told about it, so the page sta
 
 Here's how everything ties together when you use Vue normally:
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                    VUE REACTIVITY PIPELINE                          │
-│                                                                     │
-│  1. COMPONENT INIT                                                  │
-│     └─► data() returns plain object                                 │
-│     └─► Vue wraps it with Object.defineProperty / Proxy            │
-│         (every property now has custom get/set)                     │
-│                                                                     │
-│  2. COMPONENT RENDER                                                │
-│     └─► render function executes                                    │
-│     └─► template reads reactive data (e.g., this.count)            │
-│     └─► getter fires → track() → component registered as dep       │
-│     └─► Virtual DOM produced                                        │
-│                                                                     │
-│  3. DATA MUTATION                                                   │
-│     └─► User action / timer / API response changes state           │
-│     └─► setter fires → value updated → trigger()                   │
-│     └─► trigger() looks up all dependents of that property         │
-│     └─► Schedules dependent component re-renders                   │
-│                                                                     │
-│  4. RE-RENDER                                                       │
-│     └─► Vue batches updates (async, next tick)                      │
-│     └─► Renders new Virtual DOM                                     │
-│     └─► Diffs against previous Virtual DOM                         │
-│     └─► Patches only changed real DOM nodes                        │
-│                                                                     │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    A["1 · Component init<br/><small>data() returns a plain object;<br/>Vue adds a getter and setter to every property</small>"]
+    A --> B["2 · Render<br/><small>the template reads this.count →<br/>getter runs track(): this component depends on count</small>"]
+    B --> C["3 · Data changes<br/><small>a click, timer or API response sets this.count →<br/>setter runs trigger(): find everything that depends on count</small>"]
+    C --> D["4 · Re-render on the next tick<br/><small>updates are batched; new virtual DOM is diffed<br/>with the old one; only changed DOM nodes are patched</small>"]
+    D -. "the next change" .-> C
 ```
 
 ---

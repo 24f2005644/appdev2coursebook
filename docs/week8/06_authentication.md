@@ -11,6 +11,11 @@
 !!! prereq "Before you start"
     [Vue and Flask integration](05_vue_flask_integration.md) and [Vue Router](../week7/03_vue_router.md).
 
+!!! question "Start with a problem"
+    The Vue app runs on `localhost:8080` and the API on `localhost:5000`. After the user logs in, how does the *next* request prove who they are?
+
+    This page compares session cookies with tokens, and builds JWT login for a Vue + Flask app.
+
 ---
 
 ## Authentication & Session Handling
@@ -19,63 +24,63 @@ Authentication in a decoupled Vue + Flask app requires careful design because th
 
 ### Token-Based Auth (JWT) vs. Session Cookies
 
-**Option 1: JWT Tokens stored in `localStorage` / `sessionStorage`**
+=== "Option 1: JWT in localStorage (Vue side)"
 
-```
-Login Flow:
-  Vue sends POST /api/auth/login { email, password }
-  Flask verifies → returns { token: "eyJhbGci..." }
-  Vue stores token in localStorage
+    ```
+    Login Flow:
+      Vue sends POST /api/auth/login { email, password }
+      Flask verifies → returns { token: "eyJhbGci..." }
+      Vue stores token in localStorage
 
-Subsequent Requests:
-  Vue reads token from localStorage
-  Vue adds Authorization: Bearer <token> header to every request
-  Flask verifies token signature → allows/denies
-```
+    Subsequent Requests:
+      Vue reads token from localStorage
+      Vue adds Authorization: Bearer <token> header to every request
+      Flask verifies token signature → allows/denies
+    ```
 
-```javascript
-// src/api/auth.js
-export async function login(email, password) {
-  const { data } = await apiClient.post('/auth/login', { email, password })
-  localStorage.setItem('token', data.token)
-  return data
-}
+    ```javascript
+    // src/api/auth.js
+    export async function login(email, password) {
+      const { data } = await apiClient.post('/auth/login', { email, password })
+      localStorage.setItem('token', data.token)
+      return data
+    }
 
-export function logout() {
-  localStorage.removeItem('token')
-}
+    export function logout() {
+      localStorage.removeItem('token')
+    }
 
-export function getToken() {
-  return localStorage.getItem('token')
-}
-```
+    export function getToken() {
+      return localStorage.getItem('token')
+    }
+    ```
 
-**Option 2: Session Cookies (HttpOnly)**
+=== "Option 2: HttpOnly session cookie (Flask side)"
 
-```
-Login Flow:
-  Vue sends POST /api/auth/login { email, password }
-  Flask verifies → sets HttpOnly session cookie in response headers
-  Browser stores cookie automatically
+    ```
+    Login Flow:
+      Vue sends POST /api/auth/login { email, password }
+      Flask verifies → sets HttpOnly session cookie in response headers
+      Browser stores cookie automatically
 
-Subsequent Requests:
-  Browser automatically sends cookie with every request to the same domain
-  Flask reads session cookie → validates session
-```
+    Subsequent Requests:
+      Browser automatically sends cookie with every request to the same domain
+      Flask reads session cookie → validates session
+    ```
 
-```python
-# Flask session cookie approach
-from flask import session
+    ```python
+    # Flask session cookie approach
+    from flask import session
 
-@app.route('/api/auth/login', methods=['POST'])
-def login():
-    data = request.get_json()
-    user = User.query.filter_by(email=data['email']).first()
-    if user and user.check_password(data['password']):
-        session['user_id'] = user.id      # Flask session (server-side or signed cookie)
-        return jsonify({"success": True, "user": user.to_dict()})
-    return jsonify({"error": "Invalid credentials"}), 401
-```
+    @app.route('/api/auth/login', methods=['POST'])
+    def login():
+        data = request.get_json()
+        user = User.query.filter_by(email=data['email']).first()
+        if user and user.check_password(data['password']):
+            session['user_id'] = user.id      # Flask session (server-side or signed cookie)
+            return jsonify({"success": True, "user": user.to_dict()})
+        return jsonify({"error": "Invalid credentials"}), 401
+    ```
 
 **JWT vs. Cookies Comparison:**
 
@@ -296,48 +301,35 @@ export default router
 
 ### Complete Auth Flow: Vue + Flask Together
 
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant V as Vue app<br/>(Router + Axios)
+    participant F as Flask API
+    Note over U,F: 1 · Not logged in
+    U->>V: visits /dashboard
+    V-->>U: beforeEach guard: no token → /login
+    Note over U,F: 2 · Log in
+    U->>V: submits the login form
+    V->>F: POST /api/auth/login {email, password}
+    F-->>V: {access_token, refresh_token}
+    V-->>U: stores the tokens, goes to /dashboard
+    Note over U,F: 3 · Use the API
+    V->>F: GET /api/students + Authorization: Bearer token
+    F-->>V: @jwt_required() passes → student data
+    Note over U,F: 4 · Access token expires (e.g. after 15 min)
+    V->>F: GET /api/students
+    F-->>V: 401 Unauthorized
+    V->>F: POST /api/auth/refresh (refresh token)
+    F-->>V: new access token
+    V->>F: retries the original request
+    F-->>V: data (the user never notices)
+    Note over U,F: 5 · Log out
+    U->>V: clicks Logout
+    V-->>U: deletes the tokens, goes to /login
 ```
-1. User visits /dashboard (protected)
-   │
-   ▼ Vue Router beforeEach guard fires
-   │  No token found → redirect to /login
 
-2. User submits login form
-   │
-   ▼ Vue sends POST /api/auth/login { email, password }
-   │
-   ▼ Flask verifies, returns { access_token, refresh_token }
-   │
-   ▼ Vue stores tokens, redirects to /dashboard
-
-3. Vue Dashboard component mounts, calls GET /api/students
-   │
-   ▼ Axios request interceptor adds Authorization: Bearer <token>
-   │
-   ▼ Flask @jwt_required() verifies token signature
-   │
-   ▼ Flask returns student data → Vue renders it
-
-4. Access token expires (15 minutes later)
-   │
-   ▼ Next API call returns 401 Unauthorized
-   │
-   ▼ Axios response interceptor catches 401
-   │  Sends POST /api/auth/refresh with refresh token
-   │
-   ▼ Flask issues new access token
-   │
-   ▼ Axios retries the original request with new token
-   │  Seamless — user never notices
-
-5. User clicks Logout
-   │
-   ▼ Vue removes tokens from storage
-   │
-   ▼ Vue Router redirects to /login
-   │  (Server-side, the old tokens simply expire — no revocation needed
-   │   unless you maintain a blocklist)
-```
+*On logout the server does nothing: old tokens simply expire, unless you keep a blocklist of revoked tokens.*
 
 ## Summary
 

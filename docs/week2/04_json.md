@@ -8,6 +8,18 @@
     - Explain what is lost in a JSON round trip.
     - Fetch and use JSON from an API.
 
+!!! question "Start with a problem"
+    You save this object and load it back, and it has changed:
+
+    ```javascript
+    JSON.stringify({ name: 'Asha', joined: new Date(), greet() {} })
+    // '{"name":"Asha","joined":"2026-12-13T10:00:00.000Z"}'
+    ```
+
+    The method has gone, and the date is now a string.
+
+    JSON is the format your Flask API and Vue app use to talk, so its rules matter.
+
 ---
 
 ## JSON Overview & Specifications

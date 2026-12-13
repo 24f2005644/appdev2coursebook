@@ -26,17 +26,13 @@ Every Vue component instance goes through a predictable **lifecycle** — a seri
 
 Think of it as a component's lifespan:
 
-```
-┌────────────────────────────────────────────────────────────────────┐
-│                    COMPONENT LIFECYCLE                              │
-│                                                                     │
-│   BIRTH           LIFE                               TEARDOWN       │
-│  ┌──────┐     ┌──────────────┐     ┌──────────┐   ┌────────────┐  │
-│  │CREATE│────►│    MOUNT     │────►│  UPDATE  │──►│  DESTROY   │  │
-│  └──────┘     └──────────────┘     └──────────┘   └────────────┘  │
-│                                    (repeats on                      │
-│                                     data changes)                   │
-└────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    C["Create<br/><small>beforeCreate, created</small>"] --> M["Mount<br/><small>beforeMount, mounted</small>"]
+    M --> U["Update<br/><small>beforeUpdate, updated</small>"]
+    U -- "every data change" --> U
+    U --> D["Destroy<br/><small>beforeDestroy, destroyed</small>"]
+    M --> D
 ```
 
 Vue provides **two hooks per phase** — one called *before* the phase action and one called *after* — giving you precise control over when your code runs relative to Vue's internal work.
@@ -744,38 +740,39 @@ export default {
     - Don't change data in `updated`: it triggers another update, possibly forever.
     - Vue 3 renames `beforeDestroy`/`destroyed` to `beforeUnmount`/`unmounted`.
 
-```
-Topic 5: Vue.js Component Lifecycle & Async Integration
-│
-├── 5.1 Lifecycle Stages & Hooks
-│     ├── Mental Model ──► Birth (Create) → Life (Mount → Update → ...) → Teardown (Destroy)
-│     │
-│     ├── Creation Phase
-│     │     ├── beforeCreate ──► Instance exists, NO reactive data yet; rarely used
-│     │     └── created      ──► Reactive data ready; NO DOM yet; ✅ ideal for API calls
-│     │
-│     ├── Mounting Phase
-│     │     ├── beforeMount  ──► Template compiled, real DOM not yet inserted
-│     │     └── mounted      ──► DOM live in browser; $el & $refs available; ✅ for DOM libs
-│     │
-│     ├── Updating Phase (repeats on data changes)
-│     │     ├── beforeUpdate ──► Data changed, DOM still old; read pre-update DOM state
-│     │     └── updated      ──► DOM patched; ⚠️ don't mutate data here (infinite loop)
-│     │
-│     └── Teardown Phase
-│           ├── beforeDestroy ──► Component still functional; ✅ do all cleanup here
-│           └── destroyed     ──► Component fully gone
-│
-├── 5.2 Async Data Fetching in the Lifecycle
-│     ├── created() preferred ──► Earlier start, no DOM needed for network requests
-│     ├── mounted() required  ──► DOM libs (charts, maps), $refs, offsetWidth
-│     └── 3-State Pattern     ──► isLoading / error / data → Loading / Error / Content UI
-│
-└── 5.3 Lifecycle Cleanup & Memory Leak Prevention
-      ├── Intervals/Timeouts  ──► clearInterval() / clearTimeout() in beforeDestroy
-      ├── Global listeners    ──► removeEventListener() with same function reference
-      └── HTTP Requests       ──► AbortController.abort() → fetch (signal) + axios (signal)
-```
+??? abstract "Recap card"
+    ```text
+    Topic 5: Vue.js Component Lifecycle & Async Integration
+    │
+    ├── 5.1 Lifecycle Stages & Hooks
+    │     ├── Mental Model ──► Birth (Create) → Life (Mount → Update → ...) → Teardown (Destroy)
+    │     │
+    │     ├── Creation Phase
+    │     │     ├── beforeCreate ──► Instance exists, NO reactive data yet; rarely used
+    │     │     └── created      ──► Reactive data ready; NO DOM yet; ✅ ideal for API calls
+    │     │
+    │     ├── Mounting Phase
+    │     │     ├── beforeMount  ──► Template compiled, real DOM not yet inserted
+    │     │     └── mounted      ──► DOM live in browser; $el & $refs available; ✅ for DOM libs
+    │     │
+    │     ├── Updating Phase (repeats on data changes)
+    │     │     ├── beforeUpdate ──► Data changed, DOM still old; read pre-update DOM state
+    │     │     └── updated      ──► DOM patched; ⚠️ don't mutate data here (infinite loop)
+    │     │
+    │     └── Teardown Phase
+    │           ├── beforeDestroy ──► Component still functional; ✅ do all cleanup here
+    │           └── destroyed     ──► Component fully gone
+    │
+    ├── 5.2 Async Data Fetching in the Lifecycle
+    │     ├── created() preferred ──► Earlier start, no DOM needed for network requests
+    │     ├── mounted() required  ──► DOM libs (charts, maps), $refs, offsetWidth
+    │     └── 3-State Pattern     ──► isLoading / error / data → Loading / Error / Content UI
+    │
+    └── 5.3 Lifecycle Cleanup & Memory Leak Prevention
+          ├── Intervals/Timeouts  ──► clearInterval() / clearTimeout() in beforeDestroy
+          ├── Global listeners    ──► removeEventListener() with same function reference
+          └── HTTP Requests       ──► AbortController.abort() → fetch (signal) + axios (signal)
+    ```
 
 ## Check yourself
 

@@ -7,6 +7,11 @@
     - Explain why HTTP's request–response model makes push difficult.
     - Outline the two families of solution: persistent connections and managed push services.
 
+!!! question "Start with a problem"
+    A Celery task finishes on the server while the student's browser still shows a spinner. HTTP gives the server no way to start the conversation.
+
+    This page sets out the options for getting updates to the browser.
+
 ---
 
 ## Shifting the Target: From Server-to-Server to Server-to-Client
@@ -160,7 +165,7 @@ This is how **WebSockets** and **Server-Sent Events** work (covered in Topics 7 
 ### Option B: Managed External Push Infrastructure
 A third-party push service (e.g., Firebase Cloud Messaging, Apple Push Notification service) maintains a **persistent background connection** to the client's device at the OS level — even when the app is closed. Your server sends to the push service; the push service delivers to the device.
 
-This is how **mobile push notifications** work (covered in Topic 9).
+This is how **mobile push notifications** work (covered in [Push notifications and modern push protocols](09_push_notifications_and_modern_push_protocols.md)).
 
 ---
 
@@ -174,33 +179,34 @@ This is how **mobile push notifications** work (covered in Topic 9).
 
 ### Why This Is Non-Trivial
 
-```
-┌──────────────────────────────────────────────────────────────────────┐
-│               THE CLIENT-SIDE PUSH CHALLENGE SUMMARY                 │
-├──────────────────────────────────────────────────────────────────────┤
-│                                                                      │
-│  HTTP Design:   Stateless · Client-initiated · Request-Response      │
-│                                                                      │
-│  The Gap:       Server has new data but no open channel to client    │
-│                                                                      │
-│  Options to bridge the gap:                                          │
-│  ┌────────────────────────────────────────────────────────────────┐ │
-│  │  1. Polling         — Client repeatedly asks on a schedule     │ │
-│  │  2. Long Polling    — Client asks; server holds response open  │ │
-│  │  3. Server-Sent Events — Persistent one-way HTTP stream        │ │
-│  │  4. WebSockets      — Full-duplex persistent TCP connection    │ │
-│  │  5. Push APIs / FCM — OS-level background push infrastructure  │ │
-│  └────────────────────────────────────────────────────────────────┘ │
-│                                                                      │
-│  Each approach trades off:                                           │
-│    • Latency  ↔  Server resource consumption                        │
-│    • Simplicity  ↔  Real-time fidelity                              │
-│    • Standard HTTP compliance  ↔  Persistent connection overhead     │
-│                                                                      │
-└──────────────────────────────────────────────────────────────────────┘
-```
+??? abstract "Recap card"
+    ```text
+    ┌──────────────────────────────────────────────────────────────────────┐
+    │               THE CLIENT-SIDE PUSH CHALLENGE SUMMARY                 │
+    ├──────────────────────────────────────────────────────────────────────┤
+    │                                                                      │
+    │  HTTP Design:   Stateless · Client-initiated · Request-Response      │
+    │                                                                      │
+    │  The Gap:       Server has new data but no open channel to client    │
+    │                                                                      │
+    │  Options to bridge the gap:                                          │
+    │  ┌────────────────────────────────────────────────────────────────┐ │
+    │  │  1. Polling         — Client repeatedly asks on a schedule     │ │
+    │  │  2. Long Polling    — Client asks; server holds response open  │ │
+    │  │  3. Server-Sent Events — Persistent one-way HTTP stream        │ │
+    │  │  4. WebSockets      — Full-duplex persistent TCP connection    │ │
+    │  │  5. Push APIs / FCM — OS-level background push infrastructure  │ │
+    │  └────────────────────────────────────────────────────────────────┘ │
+    │                                                                      │
+    │  Each approach trades off:                                           │
+    │    • Latency  ↔  Server resource consumption                        │
+    │    • Simplicity  ↔  Real-time fidelity                              │
+    │    • Standard HTTP compliance  ↔  Persistent connection overhead     │
+    │                                                                      │
+    └──────────────────────────────────────────────────────────────────────┘
+    ```
 
-> **Next up:** The two simplest approaches to bridge this gap — **polling** and **long polling** → Topic 7: Client Update Strategies.
+> **Next up:** The two simplest approaches to bridge this gap — **polling** and **long polling** → [Polling and long polling](07_client_update_strategies_polling_and_long_polling.md).
 
 ## Check yourself
 

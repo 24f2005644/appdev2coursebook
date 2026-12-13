@@ -9,6 +9,11 @@
 !!! prereq "Before you start"
     [Webhooks](03_webhooks_deep_dive.md).
 
+!!! question "Start with a problem"
+    Webhooks, polling, WebSockets and message queues can all tell system B that something happened in system A. Pick the wrong one and you either flood a server with requests or miss events.
+
+    This page compares them, so you can choose.
+
 ---
 
 ## Overview
@@ -144,7 +149,7 @@ Publisher ──── publish("push-event", payload) ──► [ Broker / Topic
 **Polling** is the client-initiated pattern of periodically sending requests to a server to check whether new data or a status change is available.
 
 - **Fixed-interval polling**: Client sends a request every N seconds regardless of whether new data exists.
-- **Long polling**: Client sends a request; server holds it open until data is available or a timeout occurs (covered in Topic 7).
+- **Long polling**: Client sends a request; server holds it open until data is available or a timeout occurs (covered in [Polling and long polling](07_client_update_strategies_polling_and_long_polling.md)).
 
 ### Side-by-Side Comparison
 
@@ -263,7 +268,7 @@ Your App ◄─── { "amount": 5000, "currency": "usd", "customer": {...} } �
 - **Use polling** as a last resort — when the other party doesn't support webhooks, or you're behind a firewall without a public endpoint.
 - **REST APIs** complement webhooks — webhooks alert, REST APIs retrieve the full details.
 
-> **Next up:** How do you actually set up, debug, and secure a webhook integration? → Topic 5: Webhook Implementation, Debugging & Security.
+> **Next up:** How do you actually set up, debug, and secure a webhook integration? → [Webhook implementation, debugging, and security](05_webhook_implementation_debugging_security.md).
 
 ## Check yourself
 

@@ -8,6 +8,11 @@
     - Describe the client–server, request–response cycle.
     - Explain why the web is the default platform for most new applications.
 
+!!! question "Start with a problem"
+    You type a URL, press Enter, and a page with your grades appears. Between those two moments, programs on at least two computers worked together. Could you name them and say what each one did?
+
+    This page recaps the MAD1 model the whole course builds on: client, server, request and response.
+
 ---
 
 ## What is an App?
@@ -171,25 +176,26 @@ There are many possible platforms for building apps (desktop, mobile, embedded s
     - The browser (client) sends an HTTP request, and the server returns a response. Every interaction in MAD1 followed this loop.
     - The web wins on reach (any device with a browser), low cost to start, and flexibility.
 
-```
-APP = Program + Computing System Interaction + Useful User Tasks
-         │
-         ├── BACKEND (Server-side)
-         │     ├── Data Storage (DB: SQL/NoSQL, Files, Cache)
-         │     ├── Business Logic (Rules & Processing)
-         │     └── Data Relations (Foreign keys, Joins, References)
-         │
-         └── FRONTEND (Client-side / Browser)
-               ├── User-Facing Views (HTML, CSS, JS)
-               └── Abstraction Layer (Human → Machine interface)
+??? abstract "Recap card"
+    ```text
+    APP = Program + Computing System Interaction + Useful User Tasks
+             │
+             ├── BACKEND (Server-side)
+             │     ├── Data Storage (DB: SQL/NoSQL, Files, Cache)
+             │     ├── Business Logic (Rules & Processing)
+             │     └── Data Relations (Foreign keys, Joins, References)
+             │
+             └── FRONTEND (Client-side / Browser)
+                   ├── User-Facing Views (HTML, CSS, JS)
+                   └── Abstraction Layer (Human → Machine interface)
 
-Communication: Client-Server / Request-Response over HTTP
+    Communication: Client-Server / Request-Response over HTTP
 
-WHY WEB?
-  ✓ Universal Platform (all devices, standardized)
-  ✓ Low barrier to entry (rapid prototyping)
-  ✓ High flexibility (simple pages → complex systems)
-```
+    WHY WEB?
+      ✓ Universal Platform (all devices, standardized)
+      ✓ Low barrier to entry (rapid prototyping)
+      ✓ High flexibility (simple pages → complex systems)
+    ```
 
 ## Check yourself
 

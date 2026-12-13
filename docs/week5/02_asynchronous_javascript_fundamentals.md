@@ -11,6 +11,11 @@
 !!! prereq "Before you start"
     [Asynchrony and the JavaScript runtime](../week2/03_asynchrony_and_runtime.md). This page goes deeper into the same model.
 
+!!! question "Start with a problem"
+    You click "Load results". For three seconds the page freezes: you can't scroll, buttons don't respond, and the browser offers to stop the script.
+
+    The code waited for the network on JavaScript's only thread. This page explains the model that avoids that.
+
 ---
 
 ## The Need for Asynchronous Operations
@@ -204,26 +209,27 @@ self.onmessage = function(event) {
     - The event loop moves a queued callback onto the stack **only when the stack is empty**.
     - **Concurrency** = juggling many tasks over time (JavaScript does this). **Parallelism** = running at the same instant on several cores (Web Workers, or several servers).
 
-```
-Topic 2: Asynchronous JavaScript Fundamentals
-│
-├── 2.1 Why Async Is Needed
-│     ├── Unpredictable factors  ──► latency, disruptions, server load
-│     ├── Single-threaded JS     ──► blocking = frozen UI, unresponsive page
-│     └── Non-blocking model     ──► hand off I/O, continue running, handle callback later
-│
-├── 2.2 Execution Model
-│     ├── Call Stack       ──► LIFO, one execution at a time, current synchronous code
-│     ├── Web APIs         ──► Browser background threads (network, timers, DOM events)
-│     ├── Callback Queue   ──► Completed callbacks wait here (Macrotask Queue)
-│     └── Event Loop       ──► Drains Microtasks → picks Macrotask → repeat, when stack is empty
-│
-└── 2.3 Concurrency vs. Parallelism
-      ├── Concurrency  ──► multiple tasks in progress, interleaved (can be single-core)
-      ├── Parallelism  ──► multiple tasks executing simultaneously (requires multiple cores)
-      ├── Law          ──► Parallelism ⊂ Concurrency (not the other way around)
-      └── JS Reality   ──► Event loop = concurrent; Web Workers = parallel
-```
+??? abstract "Recap card"
+    ```text
+    Topic 2: Asynchronous JavaScript Fundamentals
+    │
+    ├── 2.1 Why Async Is Needed
+    │     ├── Unpredictable factors  ──► latency, disruptions, server load
+    │     ├── Single-threaded JS     ──► blocking = frozen UI, unresponsive page
+    │     └── Non-blocking model     ──► hand off I/O, continue running, handle callback later
+    │
+    ├── 2.2 Execution Model
+    │     ├── Call Stack       ──► LIFO, one execution at a time, current synchronous code
+    │     ├── Web APIs         ──► Browser background threads (network, timers, DOM events)
+    │     ├── Callback Queue   ──► Completed callbacks wait here (Macrotask Queue)
+    │     └── Event Loop       ──► Drains Microtasks → picks Macrotask → repeat, when stack is empty
+    │
+    └── 2.3 Concurrency vs. Parallelism
+          ├── Concurrency  ──► multiple tasks in progress, interleaved (can be single-core)
+          ├── Parallelism  ──► multiple tasks executing simultaneously (requires multiple cores)
+          ├── Law          ──► Parallelism ⊂ Concurrency (not the other way around)
+          └── JS Reality   ──► Event loop = concurrent; Web Workers = parallel
+    ```
 
 ## Check yourself
 

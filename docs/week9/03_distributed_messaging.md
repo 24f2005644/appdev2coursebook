@@ -11,6 +11,11 @@
 !!! prereq "Before you start"
     [Asynchronous task architecture](02_async_task_architecture.md).
 
+!!! question "Start with a problem"
+    When an order is placed, three things must happen: send an email, update stock, notify the warehouse. If the order code calls all three directly and the email service is down, the whole order fails.
+
+    Message brokers let parts of a system communicate without depending on each other being up.
+
 ---
 
 ## Server-to-Server Communication Topology

@@ -11,6 +11,11 @@
 !!! prereq "Before you start"
     [Web API design with REST](01_web_api_design_rest.md).
 
+!!! question "Start with a problem"
+    A mobile profile screen needs the user's name, their three latest courses and each course's instructor. With REST that is five requests, and each response includes fields the screen never uses.
+
+    GraphQL lets the client ask for exactly the data it needs in one request. It has costs too.
+
 ---
 
 ## Limitations and Friction Points in REST

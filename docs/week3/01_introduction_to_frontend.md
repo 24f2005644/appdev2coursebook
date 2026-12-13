@@ -8,6 +8,11 @@
     - Describe how the frontend copes with stateless HTTP.
     - List the qualities of a good frontend: pleasing, responsive, adaptive.
 
+!!! question "Start with a problem"
+    Two apps use the same Flask API and the same data. Students love one and abandon the other.
+
+    The difference is the frontend: what users see, how it responds, and how it feels.
+
 ---
 
 ## What is Frontend?

@@ -10,6 +10,11 @@
 !!! prereq "Before you start"
     [SPA architecture](../week7/04_spa_modern_web_architecture.md).
 
+!!! question "Start with a problem"
+    A course catalogue that changes once a week is rebuilt by Flask from the database on every single request, and it goes down on results day.
+
+    JAMstack builds pages ahead of time and serves them as static files, using APIs only for what is truly dynamic.
+
 ---
 
 ## The Core Triad: JavaScript, APIs, and Markup (JAM)

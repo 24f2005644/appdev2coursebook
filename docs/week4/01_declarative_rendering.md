@@ -72,20 +72,13 @@ Modern web apps are highly interactive. A **single user action** can trigger a c
 
 When a user logs in, the following things might need to update:
 
-```
-User clicks "Login" button
-        │
-        ▼
-┌──────────────────────────────────────────────────────────┐
-│  Things that need to update on screen                    │
-│                                                          │
-│  1. Navigation bar  →  show "Profile" & "Logout" links   │
-│  2. Main content    →  show enrolled courses / dashboard │
-│  3. Sidebar         →  show personalized recommendations │
-│  4. Theme/Colors    →  apply user's saved preferences    │
-│  5. Notifications   →  load pending alerts               │
-└──────────────────────────────────────────────────────────┘
-```
+When the user clicks **Login**, all of these must update:
+
+1. **Navigation bar**: show "Profile" and "Logout" links.
+2. **Main content**: show enrolled courses and the dashboard.
+3. **Sidebar**: show personalised recommendations.
+4. **Theme**: apply the user's saved preferences.
+5. **Notifications**: load pending alerts.
 
 ### Without Reactivity (Manual Approach):
 You would write **imperative code** to touch each of these 5 DOM regions separately. Any new feature means tracking down every update location. Easy to miss one → bugs.

@@ -7,6 +7,11 @@
     - State the rules a UI-agnostic backend follows (neutral JSON output, clear input mechanisms).
     - Compare server-side rendering (SSR) with client-side rendering (CSR).
 
+!!! question "Start with a problem"
+    Your Flask app returns finished HTML pages. Now the college wants a mobile app with the same data. Every route is tied to a Jinja template, so nothing can be reused.
+
+    Separating the frontend from the backend, with an API between them, solves this.
+
 ---
 
 ## Architectural Separation of Concerns
@@ -225,23 +230,24 @@ Browser ─── fetch('/api/products/42') [async] ────► API Server
     - **CSR**: the server sends JavaScript, and the browser fetches JSON and renders. Rich interaction, but a slower first load and harder SEO.
     - MAD1 was mostly SSR (Jinja2). MAD2 moves toward CSR (Vue + a Flask API).
 
-```
-Topic 1: Architecture & Separation of Concerns
-│
-├── 1.1 SoC Principle
-│     ├── Backend  ──► data models, business logic, database, auth
-│     ├── Frontend ──► UI layout, views, user interactions
-│     └── Bridge   ──► HTTP REST API (clean, neutral interface)
-│
-├── 1.2 System Design Rules
-│     ├── UI-Agnostic Backend   ──► No HTML rendering, no template engines
-│     ├── Neutral Data Output   ──► JSON as universal data exchange format
-│     └── Input Mechanisms      ──► Path params / Query strings / JSON body / Headers
-│
-└── 1.3 Rendering Paradigms
-      ├── SSR (Push)  ──► Server renders full HTML, pushes to browser, full reloads
-      └── CSR (Pull)  ──► Browser boots JS app, pulls JSON via API, updates DOM dynamically
-```
+??? abstract "Recap card"
+    ```text
+    Topic 1: Architecture & Separation of Concerns
+    │
+    ├── 1.1 SoC Principle
+    │     ├── Backend  ──► data models, business logic, database, auth
+    │     ├── Frontend ──► UI layout, views, user interactions
+    │     └── Bridge   ──► HTTP REST API (clean, neutral interface)
+    │
+    ├── 1.2 System Design Rules
+    │     ├── UI-Agnostic Backend   ──► No HTML rendering, no template engines
+    │     ├── Neutral Data Output   ──► JSON as universal data exchange format
+    │     └── Input Mechanisms      ──► Path params / Query strings / JSON body / Headers
+    │
+    └── 1.3 Rendering Paradigms
+          ├── SSR (Push)  ──► Server renders full HTML, pushes to browser, full reloads
+          └── CSR (Pull)  ──► Browser boots JS app, pulls JSON via API, updates DOM dynamically
+    ```
 
 ## Check yourself
 

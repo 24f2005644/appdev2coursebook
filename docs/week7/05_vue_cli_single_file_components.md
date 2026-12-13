@@ -11,6 +11,11 @@
 !!! prereq "Before you start"
     [Single File Components](../week6/03_sfc_components.md), [State management](01_state_management.md) and [Vue Router](03_vue_router.md).
 
+!!! question "Start with a problem"
+    Your CDN-based app now has 20 components in separate `<script>` tags. They must load in the right order, nothing can `import` anything, and there's no build step to minify the code.
+
+    Vue CLI gives you a proper project: modules, `.vue` files, a dev server and a production build.
+
 ---
 
 ## Motivation — Why Not Just Use CDN / Script Tags?
@@ -49,27 +54,14 @@ This approach is perfectly valid for quick prototypes, demos, or tiny widgets. B
 
 A production Vue application relies on the following tools:
 
-```
-Developer writes .vue files
-          │
-          ▼
-    Node.js Runtime         ← Provides JS execution environment outside browser
-          │
-          ▼
-  npm / yarn / pnpm         ← Package managers (install Vue, vue-loader, Webpack, etc.)
-          │
-          ▼
-  Webpack / Vite            ← Module bundler that processes all assets
-    ├── vue-loader          ← Parses .vue files → template, script, style blocks
-    ├── babel-loader        ← Transpiles ES6+ → ES5 for older browsers
-    ├── css-loader          ← Processes CSS imports
-    └── postcss-loader      ← Applies scoped CSS attribute hashing, autoprefixing
-          │
-          ▼
-  /dist/                    ← Optimized production output
-    ├── index.html
-    ├── app.bundle.js       ← Minified, tree-shaken JavaScript
-    └── app.css             ← Extracted, purged CSS
+```mermaid
+flowchart TD
+    A[".vue files you write"] --> B["Node.js + npm<br/><small>run the tools, install Vue and loaders</small>"]
+    B --> C["Webpack (Vue CLI)<br/><small>bundles every module</small>"]
+    C --> C1["vue-loader<br/><small>splits template, script, style</small>"]
+    C --> C2["babel-loader<br/><small>modern JS → older browsers</small>"]
+    C --> C3["css / postcss loaders<br/><small>scoped CSS, prefixes</small>"]
+    C1 & C2 & C3 --> D["dist/<br/><small>index.html · minified app.js · app.css</small>"]
 ```
 
 ---
@@ -521,24 +513,13 @@ render(h) {
 
 When you run `npm run serve`, Vue CLI starts a Webpack Dev Server with **Hot Module Replacement** enabled. When you save a `.vue` file:
 
-```
-Developer saves UserCard.vue
-           │
-           ▼
-Webpack detects file change (via file watcher)
-           │
-           ▼
-vue-loader recompiles only the changed .vue file
-           │
-           ▼
-Webpack pushes only the new module patch over WebSocket to browser
-           │
-           ▼
-Vue's HMR runtime swaps the updated component in-place
-           │
-           ▼
-UI updates instantly — without full page reload
-           └── Vuex state, form inputs, scroll position: ALL PRESERVED
+```mermaid
+flowchart TD
+    A([You save UserCard.vue]) --> B[Webpack's file watcher notices]
+    B --> C[vue-loader recompiles only that file]
+    C --> D[The patch is pushed to the browser over a WebSocket]
+    D --> E[Vue swaps the component in place]
+    E --> F(["UI updates without a reload<br/><small>Vuex state, form input and scroll position are kept</small>"])
 ```
 
 > [!TIP]

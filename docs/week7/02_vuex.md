@@ -11,6 +11,11 @@
 !!! prereq "Before you start"
     [State management](01_state_management.md): why a shared store, and one-way data flow.
 
+!!! question "Start with a problem"
+    The cart now lives in one shared store. Three components can change it, and one day the total is wrong. Which component did it, and when?
+
+    Vuex answers that by allowing changes only through named mutations, which you can watch one by one in DevTools.
+
 ---
 
 ## Vuex Architecture & Core Building Blocks
@@ -591,36 +596,37 @@ Keep state local when:
 
 ### The Full Vuex Data Flow
 
-```
-User Interaction (click, submit, keypress)
-           │
-           ▼
-   Vue Component Method
-           │
-           │ this.$store.dispatch('actionName', payload)
-           ▼
-   Vuex Action (async OK)
-   ├── await API calls
-   ├── await other actions
-   └── this.$store.commit('MUTATION', data)
-                │
-                ▼
-   Vuex Mutation (sync only)
-   └── state.field = data  ← ONLY place state changes
-                │
-                ▼
-   Vuex State (reactive)
-                │
-                │ Vue detects reactive change
-                ▼
-   Getters recompute (if dependent on changed state)
-                │
-                ▼
-   Components re-render (computed properties update)
-                │
-                ▼
-   Updated UI visible to user
-```
+??? abstract "Recap card"
+    ```text
+    User Interaction (click, submit, keypress)
+               │
+               ▼
+       Vue Component Method
+               │
+               │ this.$store.dispatch('actionName', payload)
+               ▼
+       Vuex Action (async OK)
+       ├── await API calls
+       ├── await other actions
+       └── this.$store.commit('MUTATION', data)
+                    │
+                    ▼
+       Vuex Mutation (sync only)
+       └── state.field = data  ← ONLY place state changes
+                    │
+                    ▼
+       Vuex State (reactive)
+                    │
+                    │ Vue detects reactive change
+                    ▼
+       Getters recompute (if dependent on changed state)
+                    │
+                    ▼
+       Components re-render (computed properties update)
+                    │
+                    ▼
+       Updated UI visible to user
+    ```
 
 ### Rules to remember
 

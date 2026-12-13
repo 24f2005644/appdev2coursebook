@@ -13,6 +13,11 @@
 
 This page covers how to objectively measure web performance, what tools exist, what each metric means, and where automated tools fall short.
 
+!!! question "Start with a problem"
+    You compressed the images and the page "feels faster". Your teammate says it doesn't. Without numbers, you can't settle it.
+
+    This page covers the tools and metrics that measure performance objectively.
+
 ---
 
 ## How to Measure Performance

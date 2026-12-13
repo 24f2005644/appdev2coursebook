@@ -11,6 +11,11 @@
 !!! prereq "Before you start"
     [Caching](09_caching.md): cache layers and HTTP caching headers.
 
+!!! question "Start with a problem"
+    `GET /api/courses` is slow and changes rarely. You want to cache it inside Flask, keep some responses per user, and clear the cache when an admin edits a course.
+
+    Flask-Caching does all three with a few decorators and Redis.
+
 ---
 
 ## Flask Caching

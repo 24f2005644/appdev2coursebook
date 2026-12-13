@@ -19,7 +19,7 @@
 
 ## Context: The Problem We're Solving
 
-From Topic 6, we established that HTTP is **client-initiated and stateless** — the server cannot spontaneously push data to the browser after a page loads. The connection closes and there's no channel back.
+From [Client-side updates and push to client](06_client_side_updates_and_push_to_client.md), we established that HTTP is **client-initiated and stateless** — the server cannot spontaneously push data to the browser after a page loads. The connection closes and there's no channel back.
 
 So how do we simulate real-time updates using only standard HTTP?
 
@@ -337,7 +337,7 @@ Browsers limit the number of concurrent HTTP connections **per domain** (typical
 | Chat / notifications needing near-real-time feel, HTTP-only | ✅ Long Polling |
 | Can't use WebSockets (corporate firewall/proxy restrictions) | ✅ Long Polling |
 | High-frequency updates (live prices, collaborative editing) | ✅ SSE or WebSockets (Topics 8/4) |
-| Server push to mobile when app is closed | ✅ Push Notifications (Topic 9) |
+| Server push to mobile when app is closed | ✅ Push Notifications ([Push notifications and modern push protocols](09_push_notifications_and_modern_push_protocols.md)) |
 
 ---
 
@@ -391,23 +391,24 @@ The last lines use Flask's **test client** to call the route without starting a 
     - Long polling ties up a connection per client, so synchronous Flask workers run out quickly.
     - In Vue, start the polling in `mounted` and **stop it in `beforeDestroy`**.
 
-```
-┌──────────────────────────────────────────────────────────────────────┐
-│                  POLLING STRATEGIES AT A GLANCE                      │
-├───────────────────────────┬──────────────────────────────────────────┤
-│   FIXED POLLING           │   LONG POLLING                           │
-├───────────────────────────┼──────────────────────────────────────────┤
-│ Client asks every N secs  │ Client asks; server waits for data        │
-│ Server responds instantly │ Server responds when data is ready        │
-│ Many empty responses      │ Zero empty responses                      │
-│ Simple setInterval        │ Recursive async + timeout handling        │
-│ Latency = poll interval   │ Latency ≈ 0 (event-driven)               │
-│ Stateless server          │ Holds connections (needs async server)    │
-│ Works everywhere          │ Works everywhere (standard HTTP)          │
-└───────────────────────────┴──────────────────────────────────────────┘
-```
+??? abstract "Recap card"
+    ```text
+    ┌──────────────────────────────────────────────────────────────────────┐
+    │                  POLLING STRATEGIES AT A GLANCE                      │
+    ├───────────────────────────┬──────────────────────────────────────────┤
+    │   FIXED POLLING           │   LONG POLLING                           │
+    ├───────────────────────────┼──────────────────────────────────────────┤
+    │ Client asks every N secs  │ Client asks; server waits for data        │
+    │ Server responds instantly │ Server responds when data is ready        │
+    │ Many empty responses      │ Zero empty responses                      │
+    │ Simple setInterval        │ Recursive async + timeout handling        │
+    │ Latency = poll interval   │ Latency ≈ 0 (event-driven)               │
+    │ Stateless server          │ Holds connections (needs async server)    │
+    │ Works everywhere          │ Works everywhere (standard HTTP)          │
+    └───────────────────────────┴──────────────────────────────────────────┘
+    ```
 
-> **Next up:** A cleaner, more efficient solution for one-way server push → Topic 8: Server-Sent Events (SSE).
+> **Next up:** A cleaner, more efficient solution for one-way server push → [Server-Sent Events](08_server_sent_events_sse.md).
 
 ## Check yourself
 

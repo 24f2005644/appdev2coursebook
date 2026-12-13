@@ -8,6 +8,21 @@
     - Recognise the pitfalls of automatic semicolon insertion and `{}` ambiguity.
     - Explain why JavaScript does I/O through host APIs and the event loop.
 
+!!! question "Start with a problem"
+    This function looks fine, runs without any error, and returns the wrong thing:
+
+    ```javascript
+    function getUser() {
+      return
+      {
+        name: 'Asha'
+      };
+    }
+    console.log(getUser());   // undefined
+    ```
+
+    Bugs like this come from JavaScript's original design choices: forgiving syntax, automatic semicolons and silent failures. Strict mode and a few habits protect you.
+
 ---
 
 ## Overview
@@ -424,51 +439,52 @@ console.log('2');
     - Automatic semicolon insertion: `return` followed by a newline returns `undefined`.
     - JavaScript itself has no I/O. The browser (DOM, `fetch`) or Node.js provides it, and results come back through the event loop.
 
-```
-ARCHITECTURAL IMPLICATIONS OF JAVASCRIPT'S ORIGINS
+??? abstract "Recap card"
+    ```text
+    ARCHITECTURAL IMPLICATIONS OF JAVASCRIPT'S ORIGINS
 
-5.1 DESIGN TRADE-OFFS
-  ├── Ease-of-Use > Speed (originally)
-  │     └── Dynamic typing, no compile step, GC
-  │     └── Recovered by V8 JIT compilation (2008)
-  │
-  └── High Error Tolerance (silent failures)
-        ├── 10/0 = Infinity (not an error)
-        ├── "5" + 3 = "53" (coercion, not error)
-        ├── undefined.foo = TypeError only at chain depth 2+
-        └── FIX: "use strict" — converts silent failures to thrown errors
-              (or use ES6 modules — automatically strict)
+    5.1 DESIGN TRADE-OFFS
+      ├── Ease-of-Use > Speed (originally)
+      │     └── Dynamic typing, no compile step, GC
+      │     └── Recovered by V8 JIT compilation (2008)
+      │
+      └── High Error Tolerance (silent failures)
+            ├── 10/0 = Infinity (not an error)
+            ├── "5" + 3 = "53" (coercion, not error)
+            ├── undefined.foo = TypeError only at chain depth 2+
+            └── FIX: "use strict" — converts silent failures to thrown errors
+                  (or use ES6 modules — automatically strict)
 
-5.2 SYNTACTIC AMBIGUITIES
-  ├── ASI (Automatic Semicolon Insertion)
-  │     ├── Inserts ; at newlines when parser thinks statement is done
-  │     ├── DANGER: return\n{...} → returns undefined (ASI after return!)
-  │     └── DANGER: Lines starting with (, [, ` can merge with previous line
-  │
-  ├── {} Ambiguity: Block Statement vs. Object Literal
-  │     ├── {} at statement start = block
-  │     ├── {} in expression context = object
-  │     └── FIX: Wrap in () to force expression: () => ({key: val})
-  │
-  └── Function Declaration vs. Function Expression
-        ├── Declarations: HOISTED — callable before definition
-        ├── Expressions: NOT hoisted — ReferenceError if called before assignment
-        └── Parser must determine which form before reading the full syntax
+    5.2 SYNTACTIC AMBIGUITIES
+      ├── ASI (Automatic Semicolon Insertion)
+      │     ├── Inserts ; at newlines when parser thinks statement is done
+      │     ├── DANGER: return\n{...} → returns undefined (ASI after return!)
+      │     └── DANGER: Lines starting with (, [, ` can merge with previous line
+      │
+      ├── {} Ambiguity: Block Statement vs. Object Literal
+      │     ├── {} at statement start = block
+      │     ├── {} in expression context = object
+      │     └── FIX: Wrap in () to force expression: () => ({key: val})
+      │
+      └── Function Declaration vs. Function Expression
+            ├── Declarations: HOISTED — callable before definition
+            ├── Expressions: NOT hoisted — ReferenceError if called before assignment
+            └── Parser must determine which form before reading the full syntax
 
-5.3 EXECUTION MODEL & I/O
-  ├── Restricted I/O (browser sandbox)
-  │     ├── No file system, no OS access, no raw network sockets
-  │     └── Output: console.log (DevTools only), DOM manipulation (user-visible)
-  │
-  ├── DOM: Real I/O layer — live HTML tree manipulable by JS
-  │
-  └── Concurrency: Single-threaded Event Loop
-        ├── One call stack — only one thing at a time
-        ├── Async work (fetch, setTimeout) delegated to Web APIs / Node C++ APIs
-        ├── Callbacks queued when async work completes
-        ├── Event Loop: "Is stack empty? → Run next callback from queue"
-        └── Result: Non-blocking concurrency WITHOUT threads
-```
+    5.3 EXECUTION MODEL & I/O
+      ├── Restricted I/O (browser sandbox)
+      │     ├── No file system, no OS access, no raw network sockets
+      │     └── Output: console.log (DevTools only), DOM manipulation (user-visible)
+      │
+      ├── DOM: Real I/O layer — live HTML tree manipulable by JS
+      │
+      └── Concurrency: Single-threaded Event Loop
+            ├── One call stack — only one thing at a time
+            ├── Async work (fetch, setTimeout) delegated to Web APIs / Node C++ APIs
+            ├── Callbacks queued when async work completes
+            ├── Event Loop: "Is stack empty? → Run next callback from queue"
+            └── Result: Non-blocking concurrency WITHOUT threads
+    ```
 
 ## Check yourself
 

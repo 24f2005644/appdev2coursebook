@@ -10,6 +10,11 @@
 
 This page covers how users *feel* about a web application's performance, and why that feeling matters as much as raw numbers.
 
+!!! question "Start with a problem"
+    Two versions of a page both take 3 seconds to load. One shows a blank white screen; the other shows the layout immediately and fills it in. Users say the second is faster.
+
+    How fast a page *feels* matters as much as how fast it is.
+
 ---
 
 ## UI vs UX — What's the Difference?

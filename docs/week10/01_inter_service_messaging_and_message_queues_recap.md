@@ -10,6 +10,11 @@
 !!! prereq "Before you start"
     [Distributed messaging](../week9/03_distributed_messaging.md).
 
+!!! question "Start with a problem"
+    Inside your app, Celery and Redis pass messages between your own processes. But GitHub, a payment gateway and an SMS provider aren't connected to your Redis.
+
+    Talking to *other* organisations' systems needs different tools, which this week introduces.
+
 ---
 
 ## Context & Motivation: Why Inter-Service Messaging?

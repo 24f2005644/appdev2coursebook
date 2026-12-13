@@ -11,6 +11,11 @@
 !!! prereq "Before you start"
     [Asynchronous JavaScript fundamentals](02_asynchronous_javascript_fundamentals.md).
 
+!!! question "Start with a problem"
+    Log in, then load the student's courses, then load grades for each course, with error handling at every step. Written with callbacks, the code drifts right into a "pyramid" that is hard to read and easy to break.
+
+    Promises and `async`/`await` express the same steps as flat, readable code.
+
 ---
 
 ## Callbacks & Higher-Order Functions
@@ -562,34 +567,35 @@ Each result object has the shape:
     - Independent requests: `await Promise.all([a(), b()])` runs them in parallel. Sequential `await`s are slower.
     - `Promise.all` fails fast on the first rejection. `allSettled` waits for everything and reports each result.
 
-```
-Topic 3: Asynchronous Patterns — Callbacks, Events & Promises
-│
-├── 3.1 Callbacks & Higher-Order Functions
-│     ├── Problem    ──► `let result = doSomething()` returns undefined for async ops
-│     ├── CPS        ──► Pass a callback function; let the async operation call it when done
-│     ├── HOF        ──► Conditionally dispatch successCB or failureCB based on outcome
-│     └── Pitfall    ──► Callback Hell — deeply nested, hard to read, no central error handling
-│
-├── 3.2 Event-Driven Asynchrony
-│     ├── Model      ──► Register a function; the browser/DOM calls it when an event fires
-│     ├── Key trait  ──► Not called imperatively — called by the system at unpredictable times
-│     └── Scope      ──► User events (click, keydown, submit, resize) + custom Vue events
-│
-├── 3.3 Promises
-│     ├── States     ──► Pending → Fulfilled (resolved value) or Rejected (error reason)
-│     ├── Syntax     ──► .then(successCB, failureCB) / .catch() / .finally()
-│     ├── Guarantees ──► Settled once, run-to-completion, controlled inversion, error propagation
-│     ├── Chaining   ──► Flat sequential async steps, single .catch() for entire chain
-│     ├── async/await ──► Syntactic sugar; await pauses function, not thread
-│     └── Sequential await insight ──► Both Promises run concurrently; await only WAITS, doesn't START
-│
-└── 3.4 Promise Combinators
-      ├── Promise.all()        ──► All must fulfill; one rejection = immediate fail
-      ├── Promise.race()       ──► First to settle wins; useful for timeout patterns
-      ├── Promise.allSettled() ──► Always resolves; reports each outcome individually
-      └── Promise.any()        ──► First to FULFILL wins; ignores rejections unless all fail
-```
+??? abstract "Recap card"
+    ```text
+    Topic 3: Asynchronous Patterns — Callbacks, Events & Promises
+    │
+    ├── 3.1 Callbacks & Higher-Order Functions
+    │     ├── Problem    ──► `let result = doSomething()` returns undefined for async ops
+    │     ├── CPS        ──► Pass a callback function; let the async operation call it when done
+    │     ├── HOF        ──► Conditionally dispatch successCB or failureCB based on outcome
+    │     └── Pitfall    ──► Callback Hell — deeply nested, hard to read, no central error handling
+    │
+    ├── 3.2 Event-Driven Asynchrony
+    │     ├── Model      ──► Register a function; the browser/DOM calls it when an event fires
+    │     ├── Key trait  ──► Not called imperatively — called by the system at unpredictable times
+    │     └── Scope      ──► User events (click, keydown, submit, resize) + custom Vue events
+    │
+    ├── 3.3 Promises
+    │     ├── States     ──► Pending → Fulfilled (resolved value) or Rejected (error reason)
+    │     ├── Syntax     ──► .then(successCB, failureCB) / .catch() / .finally()
+    │     ├── Guarantees ──► Settled once, run-to-completion, controlled inversion, error propagation
+    │     ├── Chaining   ──► Flat sequential async steps, single .catch() for entire chain
+    │     ├── async/await ──► Syntactic sugar; await pauses function, not thread
+    │     └── Sequential await insight ──► Both Promises run concurrently; await only WAITS, doesn't START
+    │
+    └── 3.4 Promise Combinators
+          ├── Promise.all()        ──► All must fulfill; one rejection = immediate fail
+          ├── Promise.race()       ──► First to settle wins; useful for timeout patterns
+          ├── Promise.allSettled() ──► Always resolves; reports each outcome individually
+          └── Promise.any()        ──► First to FULFILL wins; ignores rejections unless all fail
+    ```
 
 ## Check yourself
 

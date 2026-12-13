@@ -268,31 +268,32 @@ attempt 2: 200 {'status': 'duplicate ignored'}
 
 ### Webhooks at a Glance
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                        WEBHOOK SUMMARY                              │
-├─────────────────┬───────────────────────────────────────────────────┤
-│ Definition      │ HTTP callback triggered by events in an external  │
-│                 │ service; data is pushed to your endpoint          │
-├─────────────────┼───────────────────────────────────────────────────┤
-│ Also Called     │ Web Callback, HTTP Push API, Reverse API          │
-├─────────────────┼───────────────────────────────────────────────────┤
-│ Transport       │ Standard HTTP/HTTPS (usually POST)                │
-├─────────────────┼───────────────────────────────────────────────────┤
-│ Payload         │ Minimal JSON/form-encoded event data in body      │
-├─────────────────┼───────────────────────────────────────────────────┤
-│ Response        │ Status code only (200/204); body is ignored       │
-├─────────────────┼───────────────────────────────────────────────────┤
-│ Critical Rule   │ Respond immediately; offload processing to        │
-│                 │ background workers                                │
-├─────────────────┼───────────────────────────────────────────────────┤
-│ Infrastructure  │ No broker needed — uses existing web stack        │
-├─────────────────┼───────────────────────────────────────────────────┤
-│ Direction       │ Server → Server (external service calls your app) │
-└─────────────────┴───────────────────────────────────────────────────┘
-```
+??? abstract "Recap card"
+    ```text
+    ┌─────────────────────────────────────────────────────────────────────┐
+    │                        WEBHOOK SUMMARY                              │
+    ├─────────────────┬───────────────────────────────────────────────────┤
+    │ Definition      │ HTTP callback triggered by events in an external  │
+    │                 │ service; data is pushed to your endpoint          │
+    ├─────────────────┼───────────────────────────────────────────────────┤
+    │ Also Called     │ Web Callback, HTTP Push API, Reverse API          │
+    ├─────────────────┼───────────────────────────────────────────────────┤
+    │ Transport       │ Standard HTTP/HTTPS (usually POST)                │
+    ├─────────────────┼───────────────────────────────────────────────────┤
+    │ Payload         │ Minimal JSON/form-encoded event data in body      │
+    ├─────────────────┼───────────────────────────────────────────────────┤
+    │ Response        │ Status code only (200/204); body is ignored       │
+    ├─────────────────┼───────────────────────────────────────────────────┤
+    │ Critical Rule   │ Respond immediately; offload processing to        │
+    │                 │ background workers                                │
+    ├─────────────────┼───────────────────────────────────────────────────┤
+    │ Infrastructure  │ No broker needed — uses existing web stack        │
+    ├─────────────────┼───────────────────────────────────────────────────┤
+    │ Direction       │ Server → Server (external service calls your app) │
+    └─────────────────┴───────────────────────────────────────────────────┘
+    ```
 
-> **Next up:** How do webhooks compare to WebSockets, Pub/Sub, Polling, and REST APIs? → Topic 4: Webhooks vs. Alternative Architectures.
+> **Next up:** How do webhooks compare to WebSockets, Pub/Sub, Polling, and REST APIs? → [Webhooks and alternative architectures](04_webhooks_vs_alternative_architectures.md).
 
 ## Check yourself
 

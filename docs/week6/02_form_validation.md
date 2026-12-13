@@ -8,6 +8,11 @@
     - Show errors with `computed` properties and `v-if`.
     - Handle submission with `@submit.prevent` and `novalidate`.
 
+!!! question "Start with a problem"
+    A student types `asha@` as their email and a 3-character password, presses Register, waits for the server, gets an error, and finds the form has been cleared.
+
+    Validation in the browser gives instant, helpful feedback. Validation on the server keeps the data safe. You need both.
+
 ---
 
 ## Fundamentals of Validation

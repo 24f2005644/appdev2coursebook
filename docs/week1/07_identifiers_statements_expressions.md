@@ -8,6 +8,16 @@
     - Tell a statement from an expression.
     - Explain why the difference matters, for example inside `{{ }}` in Vue templates.
 
+!!! question "Start with a problem"
+    These two lines throw `TypeError: Cannot read properties of undefined (reading 'forEach')`:
+
+    ```javascript
+    let total = 0
+    [1, 2, 3].forEach(n => total += n)
+    ```
+
+    Without a semicolon, JavaScript reads them as one expression, `0[1, 2, 3].forEach(...)`. Knowing what counts as a statement and an expression lets you read code the way the engine does.
+
 ---
 
 ## Overview
@@ -419,56 +429,57 @@ console.log(`${if (true) { "yes" }}`);         // SyntaxError ❌
     - An **expression** produces a value (`a + b`, `x ? 1 : 2`). A **statement** performs an action (`if`, `for`, `let`).
     - Where only expressions are allowed (Vue `{{ }}`, arrow function bodies without braces, template literals), you can't use `if` or `for`.
 
-```
-IDENTIFIERS, STATEMENTS, EXPRESSIONS & GRAMMAR
+??? abstract "Recap card"
+    ```text
+    IDENTIFIERS, STATEMENTS, EXPRESSIONS & GRAMMAR
 
-7.1 IDENTIFIERS & KEYWORDS
-  │
-  ├── IDENTIFIERS: Names for variables, functions, classes, params, props
-  │     ├── Rules: Start with letter/_/$, then letters/digits/_/$
-  │     ├── Case-sensitive: name ≠ Name ≠ NAME
-  │     └── Conventions: camelCase, PascalCase, SCREAMING_SNAKE, _private
-  │
-  ├── RESERVED KEYWORDS (cannot be used as identifiers)
-  │     ├── Declarations: var, let, const
-  │     ├── Functions/Classes: function, class, new, return, this, super
-  │     ├── Control flow: if, else, switch, for, while, break, continue
-  │     ├── Error handling: try, catch, finally, throw
-  │     ├── Modules: import, export
-  │     └── Other: delete, typeof, instanceof, in, void, async, await, yield
-  │
-  ├── LITERAL VALUES (special reserved literals)
-  │     └── true, false, null
-  │
-  └── DISALLOWED / SPECIAL WORDS
-        ├── Strict mode reserved: implements, interface, package, private,
-        │   protected, public, static, yield
-        ├── Future reserved: enum
-        ├── Global properties (don't shadow!): undefined, NaN, Infinity
-        └── Contextual/soft keywords: async, from, of, as
-              (valid identifiers in non-keyword positions)
+    7.1 IDENTIFIERS & KEYWORDS
+      │
+      ├── IDENTIFIERS: Names for variables, functions, classes, params, props
+      │     ├── Rules: Start with letter/_/$, then letters/digits/_/$
+      │     ├── Case-sensitive: name ≠ Name ≠ NAME
+      │     └── Conventions: camelCase, PascalCase, SCREAMING_SNAKE, _private
+      │
+      ├── RESERVED KEYWORDS (cannot be used as identifiers)
+      │     ├── Declarations: var, let, const
+      │     ├── Functions/Classes: function, class, new, return, this, super
+      │     ├── Control flow: if, else, switch, for, while, break, continue
+      │     ├── Error handling: try, catch, finally, throw
+      │     ├── Modules: import, export
+      │     └── Other: delete, typeof, instanceof, in, void, async, await, yield
+      │
+      ├── LITERAL VALUES (special reserved literals)
+      │     └── true, false, null
+      │
+      └── DISALLOWED / SPECIAL WORDS
+            ├── Strict mode reserved: implements, interface, package, private,
+            │   protected, public, static, yield
+            ├── Future reserved: enum
+            ├── Global properties (don't shadow!): undefined, NaN, Infinity
+            └── Contextual/soft keywords: async, from, of, as
+                  (valid identifiers in non-keyword positions)
 
-7.2 STATEMENTS vs. EXPRESSIONS
-  │
-  ├── STATEMENT: Instruction that performs an action / controls flow
-  │     ├── Does NOT produce a value
-  │     ├── Cannot be used where a value is expected
-  │     └── Examples: if, for, while, let x = 5, return, break
-  │
-  ├── EXPRESSION: Code unit that evaluates to a value
-  │     ├── ALWAYS produces a value
-  │     ├── Can be used anywhere a value is expected (right of =, arguments)
-  │     └── Examples: 1+1, "hello", fn(), x=5, true, x > 0 ? a : b
-  │
-  ├── EXPRESSION STATEMENT: Expression used as a statement (add ; or newline)
-  │     └── console.log("hi");  x = 10;  x++;
-  │
-  └── KEY PRACTICAL IMPACTS
-        ├── JSX / Templates: Only expressions work inline (${...}, ternary)
-        ├── Arrow functions: Expression body → implicit return
-        │                    Statement body {} → explicit return required
-        └── if/else is a STATEMENT → use ternary (?) for inline conditional values
-```
+    7.2 STATEMENTS vs. EXPRESSIONS
+      │
+      ├── STATEMENT: Instruction that performs an action / controls flow
+      │     ├── Does NOT produce a value
+      │     ├── Cannot be used where a value is expected
+      │     └── Examples: if, for, while, let x = 5, return, break
+      │
+      ├── EXPRESSION: Code unit that evaluates to a value
+      │     ├── ALWAYS produces a value
+      │     ├── Can be used anywhere a value is expected (right of =, arguments)
+      │     └── Examples: 1+1, "hello", fn(), x=5, true, x > 0 ? a : b
+      │
+      ├── EXPRESSION STATEMENT: Expression used as a statement (add ; or newline)
+      │     └── console.log("hi");  x = 10;  x++;
+      │
+      └── KEY PRACTICAL IMPACTS
+            ├── JSX / Templates: Only expressions work inline (${...}, ternary)
+            ├── Arrow functions: Expression body → implicit return
+            │                    Statement body {} → explicit return required
+            └── if/else is a STATEMENT → use ternary (?) for inline conditional values
+    ```
 
 ## Check yourself
 

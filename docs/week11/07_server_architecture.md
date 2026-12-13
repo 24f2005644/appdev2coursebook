@@ -13,6 +13,11 @@
 
 This page covers deep dive into the server-side architectural choices that determine how well an application scales — load balancing, proxies, databases, and language/runtime decisions.
 
+!!! question "Start with a problem"
+    You add a second Flask server behind a load balancer. Now users are randomly logged out, and uploaded files sometimes "disappear".
+
+    Both servers kept state locally. Scaling out needs stateless servers and shared storage, among other choices covered here.
+
 ---
 
 ## Overview
@@ -422,21 +427,13 @@ Most web applications are **heavily read-biased**:
 Reads can be distributed across multiple servers because **reading data doesn't change it**.
 
 **Read Replicas:**
-```
-                    ┌──────────────────────┐
-  Writes ──────────▶│   Primary (Leader)   │
-                    │   Full read+write     │
-                    └──────────┬───────────┘
-                               │ replication
-              ┌────────────────┼────────────────┐
-              ▼                ▼                ▼
-   ┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐
-   │   Read Replica  │ │   Read Replica  │ │   Read Replica  │
-   │   (Standby 1)   │ │   (Standby 2)   │ │   (Standby 3)   │
-   │   SELECT only   │ │   SELECT only   │ │   SELECT only   │
-   └─────────────────┘ └─────────────────┘ └─────────────────┘
-          ▲                    ▲                    ▲
-     Read traffic         Read traffic         Read traffic
+```mermaid
+flowchart TD
+    W([Writes]) --> P[("Primary (leader)<br/><small>reads and writes</small>")]
+    P -- replication --> R1[("Read replica 1<br/><small>SELECT only</small>")]
+    P -- replication --> R2[("Read replica 2<br/><small>SELECT only</small>")]
+    P -- replication --> R3[("Read replica 3<br/><small>SELECT only</small>")]
+    Q([Reads]) --> R1 & R2 & R3
 ```
 
 - Replicas receive a stream of changes from the primary (**WAL — Write-Ahead Log** in PostgreSQL).

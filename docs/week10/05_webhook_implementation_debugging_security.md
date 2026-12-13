@@ -10,6 +10,11 @@
 !!! prereq "Before you start"
     [Webhooks](03_webhooks_deep_dive.md) and [Flask API basics](../week8/05_vue_flask_integration.md).
 
+!!! question "Start with a problem"
+    Your webhook URL is public. Anyone who finds it can POST `payment.succeeded` for an order they never paid for.
+
+    Verifying who sent a webhook (with a shared secret and an HMAC signature) is the fix. Debugging webhooks needs its own tools, too.
+
 ---
 
 ## Consuming Webhooks — Setting Up a Receiver
@@ -371,30 +376,31 @@ def github_webhook():
     - Verify against the **raw** request bytes, not re-serialised JSON, and reject old timestamps to stop replays.
     - IP allow-lists are fragile, because providers change IP ranges.
 
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                    WEBHOOK IMPLEMENTATION CHECKLIST                    │
-├───────────────────────────────────────────────────────────────────────┤
-│ 1. Create POST endpoint in your web framework                          │
-│ 2. Ensure endpoint is publicly accessible via HTTPS                    │
-│ 3. Register URL + secret with the provider (GitLab/GitHub/Twilio...)  │
-│ 4. Respond with 200 immediately; offload work to background queue     │
-│ 5. Handle duplicate deliveries (idempotency)                          │
-│                                                                        │
-│ DEBUGGING TOOLKIT:                                                     │
-│  • RequestBin / Webhook.site — inspect real payloads before coding    │
-│  • curl / Postman — replay payloads manually during development       │
-│  • ngrok — expose localhost to the internet for real event testing     │
-│                                                                        │
-│ SECURITY:                                                              │
-│  • Never rely on IP whitelisting alone                                │
-│  • Validate X-Gitlab-Token / X-Hub-Signature-256 on every request    │
-│  • Use HMAC-SHA256 signature validation for production systems        │
-│  • Always enforce HTTPS (reject plain HTTP)                           │
-└────────────────────────────────────────────────────────────────────────┘
-```
+??? abstract "Recap card"
+    ```text
+    ┌────────────────────────────────────────────────────────────────────────┐
+    │                    WEBHOOK IMPLEMENTATION CHECKLIST                    │
+    ├───────────────────────────────────────────────────────────────────────┤
+    │ 1. Create POST endpoint in your web framework                          │
+    │ 2. Ensure endpoint is publicly accessible via HTTPS                    │
+    │ 3. Register URL + secret with the provider (GitLab/GitHub/Twilio...)  │
+    │ 4. Respond with 200 immediately; offload work to background queue     │
+    │ 5. Handle duplicate deliveries (idempotency)                          │
+    │                                                                        │
+    │ DEBUGGING TOOLKIT:                                                     │
+    │  • RequestBin / Webhook.site — inspect real payloads before coding    │
+    │  • curl / Postman — replay payloads manually during development       │
+    │  • ngrok — expose localhost to the internet for real event testing     │
+    │                                                                        │
+    │ SECURITY:                                                              │
+    │  • Never rely on IP whitelisting alone                                │
+    │  • Validate X-Gitlab-Token / X-Hub-Signature-256 on every request    │
+    │  • Use HMAC-SHA256 signature validation for production systems        │
+    │  • Always enforce HTTPS (reject plain HTTP)                           │
+    └────────────────────────────────────────────────────────────────────────┘
+    ```
 
-> **Next up:** Shifting from Server-to-Server to Server-to-Client — how do we push updates to browsers? → Topic 6: Client-Side Updates & Push to Client.
+> **Next up:** Shifting from Server-to-Server to Server-to-Client — how do we push updates to browsers? → [Client-side updates and push to client](06_client_side_updates_and_push_to_client.md).
 
 ## Check yourself
 

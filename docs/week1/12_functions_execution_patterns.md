@@ -8,6 +8,18 @@
     - Explain how arrow functions handle `this` differently.
     - Explain what an IIFE is and why modules replaced it.
 
+!!! question "Start with a problem"
+    This prints `MAD2` the first time and not the second:
+
+    ```javascript
+    const course = { name: 'MAD2', show() { console.log(this.name); } };
+    course.show();          // 'MAD2'
+    const show = course.show;
+    show();                 // not 'MAD2'
+    ```
+
+    `this` depends on *how* a function is called, not where it was written. Functions in JavaScript have several such patterns to learn.
+
 ---
 
 ## Overview

@@ -216,23 +216,20 @@ Frontend (Vue + Vuex):
 
 A typical SPA flow combining both:
 
-```
-User clicks "Add to Cart"
-      │
-      ▼
-Vue Action (frontend) → POST /api/cart { productId: 5 }
-      │                         │
-      │                         ▼
-      │                 Flask Controller validates request
-      │                 SQLAlchemy updates CartItem in DB
-      │                 Returns JSON { success: true, cartTotal: 3 }
-      │                         │
-      ▼                         │
-Vue Mutation (frontend) receives response
-Commits: SET_CART_COUNT(3)
-      │
-      ▼
-Vue re-renders cart badge: shows "3"
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant A as Vuex action
+    participant F as Flask API
+    participant DB as Database
+    participant M as Vuex mutation
+    participant V as Cart badge
+    U->>A: clicks "Add to cart"
+    A->>F: POST /api/cart {productId: 5}
+    F->>DB: validate, update CartItem
+    F-->>A: {success: true, cartTotal: 3}
+    A->>M: commit SET_CART_COUNT(3)
+    M->>V: state changes, badge re-renders "3"
 ```
 
 ---

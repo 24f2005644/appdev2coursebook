@@ -11,6 +11,11 @@
 !!! prereq "Before you start"
     [Vue components](03_vue_components.md): props, events and registration.
 
+!!! question "Start with a problem"
+    A `modal-box` component needs different buttons everywhere it's used: "Save / Cancel" on one page, "Delete" on another, a link on a third. Adding a prop for every combination doesn't scale.
+
+    Slots let the parent pass in markup. Render functions show what a template really becomes.
+
 ---
 
 ## Templates & Render Functions
@@ -472,26 +477,27 @@ The same `CourseList` component works with **both** layouts without any changes 
 
 ### Component Architecture Pattern
 
-```
-┌─────────────── App.vue ──────────────────┐
-│                                          │
-│  <NavBar />           <Footer />         │
-│                                          │
-│  <CourseList>                            │
-│    <template #default="{ course }">      │
-│      <CourseCard                         │
-│        :course="course"          ← Props │
-│        @enroll="handleEnroll"   ← Events │
-│      >                                   │
-│        <template #actions>      ← Slots  │
-│          <WishlistButton />              │
-│        </template>                       │
-│      </CourseCard>                       │
-│    </template>                           │
-│  </CourseList>                           │
-│                                          │
-└──────────────────────────────────────────┘
-```
+??? abstract "Recap card"
+    ```text
+    ┌─────────────── App.vue ──────────────────┐
+    │                                          │
+    │  <NavBar />           <Footer />         │
+    │                                          │
+    │  <CourseList>                            │
+    │    <template #default="{ course }">      │
+    │      <CourseCard                         │
+    │        :course="course"          ← Props │
+    │        @enroll="handleEnroll"   ← Events │
+    │      >                                   │
+    │        <template #actions>      ← Slots  │
+    │          <WishlistButton />              │
+    │        </template>                       │
+    │      </CourseCard>                       │
+    │    </template>                           │
+    │  </CourseList>                           │
+    │                                          │
+    └──────────────────────────────────────────┘
+    ```
 
 ## Check yourself
 

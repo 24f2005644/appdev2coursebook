@@ -25,12 +25,13 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 | # | Topic | Reading time |
 |---|---|---|
 | 1 | [Web servers and concurrency](01_web_servers_concurrency.md) | ~10 min |
-| 2 | [Asynchronous task architecture](02_async_task_architecture.md) | ~11 min |
-| 3 | [Distributed messaging](03_distributed_messaging.md) | ~16 min |
+| 2 | [Asynchronous task architecture](02_async_task_architecture.md) | ~12 min |
+| 3 | [Distributed messaging](03_distributed_messaging.md) | ~17 min |
 | 4 | [Task queue mechanics](04_task_queue_mechanics.md) | ~16 min |
-| 5 | [Celery](05_celery.md) | ~16 min |
+| 5 | [Celery](05_celery.md) | ~15 min |
 
-**Total: about 69 minutes** of core reading, plus time to try the examples.
+**Total: about 70 minutes** of core reading, plus time to try the examples.
+
 
 ## Revision sheet
 

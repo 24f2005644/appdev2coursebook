@@ -8,6 +8,11 @@
     - Describe how a REST API decouples data from presentation.
     - Distinguish authentication from authorization and explain role-based access control.
 
+!!! question "Start with a problem"
+    In MAD1, Flask built every page on the server. Now you're asked to add a search box that filters courses as the user types, without reloading the page. Where should that code run, and what should the server send back?
+
+    The answer depends on how work is split between frontend and backend, which is what this page is about.
+
 ---
 
 ## Presentation & Logic Layers
@@ -335,37 +340,38 @@ Choosing the right frontend technology involves trade-offs:
     - Authentication = *who are you?* Authorization = *what are you allowed to do?*
     - Always validate input on the server. Client-side checks only improve the user experience.
 
-```
-WEB APP DEVELOPMENT MODEL
-│
-├── PRESENTATION LAYER (Frontend)
-│     ├── HTML: Semantic markup (structure & meaning)
-│     └── CSS: Layout, styling, responsiveness
-│
-├── LOGIC LAYER (Backend - Flask/Python)
-│     ├── Routing (URLs → Functions)
-│     ├── Request/Response handling
-│     └── Database interaction
-│
-├── ARCHITECTURE: MVC
-│     ├── Model → Data + Business Logic
-│     ├── View → Rendering (HTML Templates / JSON)
-│     └── Controller → Orchestration (Route Handlers)
-│
-├── SYSTEM & API ARCHITECTURE
-│     ├── HTTP Statelessness → Solved by Sessions & Cookies
-│     ├── REST Principles (Stateless, Resource-based, Uniform Interface)
-│     ├── APIs: Decouple data (JSON) from presentation
-│     └── Pragmatic REST (practical > dogmatic)
-│
-└── SUPPORTING CONCERNS
-      ├── Authentication ("Who are you?") vs Authorization ("What can you do?")
-      ├── RBAC: Users → Roles → Permissions
-      ├── Security: SQL Injection, XSS, CSRF mitigation
-      ├── Input Validation: Client-side (UX) + Server-side (Security)
-      ├── Database Schema: Normalization, indexes, constraints, migrations
-      └── Frontend Stack Selection (Vanilla JS → Vue.js → JAMStack)
-```
+??? abstract "Recap card"
+    ```text
+    WEB APP DEVELOPMENT MODEL
+    │
+    ├── PRESENTATION LAYER (Frontend)
+    │     ├── HTML: Semantic markup (structure & meaning)
+    │     └── CSS: Layout, styling, responsiveness
+    │
+    ├── LOGIC LAYER (Backend - Flask/Python)
+    │     ├── Routing (URLs → Functions)
+    │     ├── Request/Response handling
+    │     └── Database interaction
+    │
+    ├── ARCHITECTURE: MVC
+    │     ├── Model → Data + Business Logic
+    │     ├── View → Rendering (HTML Templates / JSON)
+    │     └── Controller → Orchestration (Route Handlers)
+    │
+    ├── SYSTEM & API ARCHITECTURE
+    │     ├── HTTP Statelessness → Solved by Sessions & Cookies
+    │     ├── REST Principles (Stateless, Resource-based, Uniform Interface)
+    │     ├── APIs: Decouple data (JSON) from presentation
+    │     └── Pragmatic REST (practical > dogmatic)
+    │
+    └── SUPPORTING CONCERNS
+          ├── Authentication ("Who are you?") vs Authorization ("What can you do?")
+          ├── RBAC: Users → Roles → Permissions
+          ├── Security: SQL Injection, XSS, CSRF mitigation
+          ├── Input Validation: Client-side (UX) + Server-side (Security)
+          ├── Database Schema: Normalization, indexes, constraints, migrations
+          └── Frontend Stack Selection (Vanilla JS → Vue.js → JAMStack)
+    ```
 
 ## Check yourself
 

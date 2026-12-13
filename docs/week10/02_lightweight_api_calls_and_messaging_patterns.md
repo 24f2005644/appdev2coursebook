@@ -10,11 +10,16 @@
 !!! prereq "Before you start"
     [Inter-service messaging recap](01_inter_service_messaging_and_message_queues_recap.md).
 
+!!! question "Start with a problem"
+    Your app must send an SMS when a deadline is near, and find out whether it was delivered. You don't run a phone network.
+
+    You call another company's API, and it calls yours back when something happens.
+
 ---
 
 ## The Problem: Cross-Organization Async Communication
 
-From Topic 1, we established that traditional message queues work well **within** a private infrastructure. But what happens when:
+From [Inter-service messaging and message queues](01_inter_service_messaging_and_message_queues_recap.md), we established that traditional message queues work well **within** a private infrastructure. But what happens when:
 - Your app needs **GitHub** to notify you whenever someone pushes a commit?
 - You want **Twilio** to tell you when a bulk SMS campaign finishes sending?
 - **Stripe** needs to inform your app when a payment has been processed?
@@ -198,7 +203,7 @@ X-Signature-256: sha256=abc123    ← optional: for security verification
 - The payload is deliberately **minimal** — just enough to identify the event and relevant IDs. Your app can then make a subsequent API call to fetch full details if needed.
 - This pattern eliminates **polling** entirely, resulting in real-time responsiveness with zero wasted requests.
 
-> This sets the foundation for understanding **Webhooks** (Topic 3), which is the formalized, industry-standard implementation of this lightweight messaging pattern.
+> This sets the foundation for understanding **Webhooks** ([Webhooks](03_webhooks_deep_dive.md)), which is the formalized, industry-standard implementation of this lightweight messaging pattern.
 
 ## Check yourself
 

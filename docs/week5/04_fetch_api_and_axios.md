@@ -579,33 +579,34 @@ The three-state pattern (`isLoading`, `error`, `data`) ensures the UI always has
     - Axios interceptors are the clean place to attach an `Authorization` token to every request.
     - Every data-loading component needs three states: `isLoading`, `error`, and the data itself.
 
-```
-Topic 4: Client-Side Data Fetching — Fetch API & Axios
-│
-├── 4.1 Fetch API
-│     ├── Why async     ──► Network round-trips are unpredictable; blocking freezes the UI
-│     ├── What it is    ──► Native browser standard (ES6); globally available as window.fetch()
-│     ├── Interface     ──► Returns Promise<Response>; body must be parsed with .json(), .text(), etc.
-│     ├── Error gotcha  ──► Only rejects on network failure; must manually check response.ok for HTTP errors
-│     ├── HTTP methods  ──► GET (default), POST/PUT/DELETE via options object
-│     └── Polyfills     ──► whatwg-fetch / cross-fetch for IE11 / older environments
-│
-├── 4.2 Axios Library
-│     ├── What it is    ──► Third-party HTTP client; npm install axios
-│     ├── Isomorphic    ──► Same code runs in browser AND Node.js (all versions)
-│     ├── Auto JSON     ──► Serializes requests + parses responses automatically (response.data)
-│     ├── Error model   ──► Rejects on 4xx/5xx HTTP errors (unlike fetch)
-│     ├── Interceptors  ──► Global request/response hooks (auth tokens, 401 redirects)
-│     └── vs fetch      ──► More features, more convenience; fetch is lighter, native
-│
-└── 4.3 Third-Party APIs
-      ├── Concept      ──► Build rich apps using public APIs without writing a backend
-      ├── OpenWeatherMap ─► Weather data by city, units, forecast
-      ├── HackerNews   ──► Tech news, no auth required, Firebase-hosted
-      ├── Wikipedia    ──► Article search, summaries in any language (CORS via origin=*)
-      ├── GitHub       ──► Repos, users, stars, issues — rich public data
-      └── Vue Pattern  ──► isLoading / error / data 3-state pattern in created() hook
-```
+??? abstract "Recap card"
+    ```text
+    Topic 4: Client-Side Data Fetching — Fetch API & Axios
+    │
+    ├── 4.1 Fetch API
+    │     ├── Why async     ──► Network round-trips are unpredictable; blocking freezes the UI
+    │     ├── What it is    ──► Native browser standard (ES6); globally available as window.fetch()
+    │     ├── Interface     ──► Returns Promise<Response>; body must be parsed with .json(), .text(), etc.
+    │     ├── Error gotcha  ──► Only rejects on network failure; must manually check response.ok for HTTP errors
+    │     ├── HTTP methods  ──► GET (default), POST/PUT/DELETE via options object
+    │     └── Polyfills     ──► whatwg-fetch / cross-fetch for IE11 / older environments
+    │
+    ├── 4.2 Axios Library
+    │     ├── What it is    ──► Third-party HTTP client; npm install axios
+    │     ├── Isomorphic    ──► Same code runs in browser AND Node.js (all versions)
+    │     ├── Auto JSON     ──► Serializes requests + parses responses automatically (response.data)
+    │     ├── Error model   ──► Rejects on 4xx/5xx HTTP errors (unlike fetch)
+    │     ├── Interceptors  ──► Global request/response hooks (auth tokens, 401 redirects)
+    │     └── vs fetch      ──► More features, more convenience; fetch is lighter, native
+    │
+    └── 4.3 Third-Party APIs
+          ├── Concept      ──► Build rich apps using public APIs without writing a backend
+          ├── OpenWeatherMap ─► Weather data by city, units, forecast
+          ├── HackerNews   ──► Tech news, no auth required, Firebase-hosted
+          ├── Wikipedia    ──► Article search, summaries in any language (CORS via origin=*)
+          ├── GitHub       ──► Repos, users, stars, issues — rich public data
+          └── Vue Pattern  ──► isLoading / error / data 3-state pattern in created() hook
+    ```
 
 ## Check yourself
 

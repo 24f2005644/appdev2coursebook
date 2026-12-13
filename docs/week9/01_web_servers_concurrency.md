@@ -8,6 +8,11 @@
     - Explain request-per-thread and its limits.
     - Explain why long-running work inside a request is a problem even with threads.
 
+!!! question "Start with a problem"
+    Your server has four worker processes. Four students start a 30-second export at the same moment. A fifth student, who only wants the home page, now waits too.
+
+    How many requests a server handles at once depends on its concurrency model.
+
 ---
 
 ## How Web Servers Work
@@ -222,23 +227,17 @@ The full pipeline could take **minutes** per photo.
 
 ### Failure Mode 1: Single-Threaded (Blocking) Server
 
-```
-User uploads photo
-       │
-       ▼
-[Server: Stage 1 — Face Detection]
-       │
-       ▼
-[Server: Stage 2 — Face Recognition Model]  ← 2 minutes...
-       │
-       ▼
-[Server: Stage 3 — Database Search]         ← 30 seconds...
-       │
-       ▼
-[Server: Stage 4 — Send Notifications]      ← 15 seconds...
-       │
-       ▼  ← User has been BLOCKED this ENTIRE time
-[HTTP Response: "Upload complete!"]
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant S as Server (one request)
+    U->>S: uploads a photo
+    S->>S: 1 · face detection
+    S->>S: 2 · face recognition (~2 min)
+    S->>S: 3 · database search (~30 s)
+    S->>S: 4 · send notifications (~15 s)
+    S-->>U: "Upload complete!"
+    Note over U,S: The user waited for all of it, and so did this server worker.
 ```
 
 **Problems:**

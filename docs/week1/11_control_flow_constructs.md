@@ -8,6 +8,18 @@
     - Pick the right loop and use `break`/`continue`.
     - Explain why long synchronous loops freeze the browser.
 
+!!! question "Start with a problem"
+    Admins should see the admin menu and students the student menu. But admins see **both**:
+
+    ```javascript
+    switch (role) {
+      case 'admin':   showAdminMenu();
+      case 'student': showStudentMenu();
+    }
+    ```
+
+    A missing `break` lets execution fall through. Control flow has a few traps like this worth knowing.
+
 ---
 
 ## Overview
@@ -406,7 +418,7 @@ for (let i = 0; i < 5; i++) {
 5. Repeat from Step 2.
 
 > [!NOTE]
-> **Recall from Topic 10**: Always declare the loop index with **`let`**, never `var`. `let` creates a distinct, isolated lexical binding for each loop iteration, preserving closures in asynchronous operations.
+> **Recall from [Variables, declarations, and scoping](10_variables_declarations_scoping.md)**: Always declare the loop index with **`let`**, never `var`. `let` creates a distinct, isolated lexical binding for each loop iteration, preserving closures in asynchronous operations.
 
 ---
 

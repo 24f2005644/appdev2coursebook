@@ -33,6 +33,7 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 
 **Total: about 38 minutes** of core reading, plus time to try the examples.
 
+
 ## Revision sheet
 
 All of this week's key takeaways on one page, useful before a quiz. To print it, press ++ctrl+p++.

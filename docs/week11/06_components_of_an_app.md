@@ -10,6 +10,11 @@
 
 This page covers the distinct infrastructure components that make up a production web application, how they interact, and their role in scaling.
 
+!!! question "Start with a problem"
+    Under load the app slows down. Is it the network, the app server, the database, or the images? Adding servers only helps if you know which.
+
+    This page goes through each component that can become the bottleneck.
+
 ---
 
 ## Overview
@@ -476,47 +481,19 @@ Compute-heavy    CPU / GPU              Job queues (Celery, BullMQ),
 
 Putting it all together — the journey of a single request through the full stack:
 
-```
-User types URL in browser
-        │
-        ▼
-[1] DNS Resolution  →  resolves example.com to CDN IP
-        │
-        ▼
-[2] CDN Edge Node
-    ├── Static asset? (CSS/JS/image)
-    │     └── ✅ Serve from CDN cache → done in ~5ms
-    └── Dynamic request?
-          │
-          ▼
-[3] Load Balancer
-    ├── Selects healthy App Server (e.g., Round Robin)
-    └── Forwards request
-          │
-          ▼
-[4] App Server (Flask / Django / Express)
-    ├── Authenticates user (checks session/token)
-    ├── Runs business logic
-    ├── Checks Redis cache → HIT? Return cached data
-    │                     → MISS? Query database
-    │         │
-    │         ▼
-[5] Database Server
-    ├── Executes SQL query
-    ├── Returns result set
-    └── App Server caches result in Redis
-          │
-          ▼
-[6] App Server assembles response (HTML/JSON)
-          │
-          ▼
-[7] Response passes back through Load Balancer
-          │
-          ▼
-[8] Nginx (frontend server) may compress response
-          │
-          ▼
-[9] Response arrives at browser → rendered for user
+```mermaid
+flowchart TD
+    A([User types a URL]) --> B["1 · DNS: example.com → CDN"]
+    B --> C{"2 · CDN edge:<br/>static file?"}
+    C -- "yes: CSS, JS, image" --> Z1(["Served from the CDN cache, ~5 ms"])
+    C -- "no: dynamic request" --> D["3 · Load balancer picks a healthy app server"]
+    D --> E["4 · App server: authenticate, run the logic"]
+    E --> F{"Redis cache hit?"}
+    F -- yes --> H
+    F -- no --> G["5 · Database query;<br/>result saved in Redis"]
+    G --> H["6 · Build the HTML / JSON response"]
+    H --> I["7–8 · Back through the load balancer;<br/>Nginx may compress it"]
+    I --> J(["9 · Browser renders the page"])
 ```
 
 ---

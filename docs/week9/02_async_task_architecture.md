@@ -22,7 +22,7 @@
 
 ### The Fundamental Problem
 
-As established in Topic 1, web servers handle HTTP request-response cycles. They are optimized for:
+As established in [Web servers and concurrency](01_web_servers_concurrency.md), web servers handle HTTP request-response cycles. They are optimized for:
 - **Fast responses** (milliseconds to low seconds)
 - **High concurrency** (many simultaneous lightweight connections)
 - **Stateless request handling**
@@ -32,7 +32,7 @@ Heavy compute tasks are the **opposite** of this:
 - **Resource-intensive** (CPU, RAM, GPU)
 - **Stateful** (need to track progress, store intermediate results)
 
-Trying to run heavy compute **inside** the web server process is the root cause of all the problems seen in Topic 1.
+Trying to run heavy compute **inside** the web server process is the root cause of all the problems seen in [Web servers and concurrency](01_web_servers_concurrency.md).
 
 ### The Solution: Architectural Separation
 
@@ -309,7 +309,7 @@ Your Flask/Django App
 - **Result Backend** (Redis / DB) stores return values and task states.
 - Your application only needs to call `.delay()` — Celery handles everything else.
 
-> Celery is covered in detail in **Topic 5**. The next topics (3 & 4) build the foundations of how messaging and queues actually work.
+> Celery is covered in detail in **[Celery](05_celery.md)**. The next topics (3 & 4) build the foundations of how messaging and queues actually work.
 
 ## Worked example: blocking vs queued work
 

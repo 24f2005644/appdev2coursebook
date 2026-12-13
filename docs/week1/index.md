@@ -29,16 +29,30 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 | 4 | [JavaScript origins and standardization](04_javascript_origins_standardization.md) *(optional background)* | ~16 min |
 | 5 | [Architectural implications](05_architectural_implications.md) | ~15 min |
 | 6 | [Program structure and execution](06_program_structure_execution.md) | ~13 min |
-| 7 | [Identifiers, statements, and expressions](07_identifiers_statements_expressions.md) | ~13 min |
+| 7 | [Identifiers, statements, and expressions](07_identifiers_statements_expressions.md) | ~14 min |
 | 8 | [Data types, strings, and non-values](08_data_types_strings_nonvalues.md) | ~20 min |
 | 9 | [Operators, comparisons, and coercion](09_operators_comparisons_coercion.md) | ~22 min |
 | 10 | [Variables, declarations, and scoping](10_variables_declarations_scoping.md) | ~18 min |
-| 11 | [Control-flow constructs](11_control_flow_constructs.md) | ~16 min |
+| 11 | [Control-flow constructs](11_control_flow_constructs.md) | ~17 min |
 | 12 | [Functions and execution patterns](12_functions_execution_patterns.md) | ~16 min |
-| 13 | [The DOM and interactivity](13_dom_and_interactivity.md) | ~18 min |
+| 13 | [The DOM and interactivity](13_dom_and_interactivity.md) | ~19 min |
 | 14 | [References, tooling, and ecosystem](14_references_tooling_ecosystem.md) *(optional background)* | ~11 min |
 
-**Total: about 172 minutes** of core reading (not counting optional pages), plus time to try the examples.
+**Total: about 175 minutes** of core reading (not counting optional pages), plus time to try the examples.
+
+## Suggested reading plan
+
+This is the longest week, so split it into two sittings:
+
+| Part | Pages | What it gives you | Time |
+|---|---|---|---|
+| **A. The web and JavaScript's design** | 1, 2, 5 | How web apps are built, and why JavaScript behaves the way it does | ~36 min |
+| **B. The language core** | 6 to 13 | Types, operators, scope, control flow, functions and the DOM | ~2 h 20 min |
+
+Pages 3, 4 and 14 are optional background; read them whenever you like.
+
+!!! tip "Already comfortable with JavaScript?"
+    Take the fast track: for each page in part B, answer the **Check yourself** questions at the bottom first. Read the page only if you get one wrong. Most students who know another language still find something new in pages 9 (coercion) and 10 (scope).
 
 ## Revision sheet
 

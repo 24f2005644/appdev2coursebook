@@ -301,36 +301,21 @@ Example:
 ```
 
 **The Full Freshness Decision Tree:**
-```
-Browser receives request for cached resource
-            │
-            ▼
-   Is there a cached copy?
-   ├── NO  ──▶ Fetch from server
-   └── YES
-          │
-          ▼
-   Cache-Control: no-store?
-   ├── YES ──▶ Never cached — fetch from server
-   └── NO
-          │
-          ▼
-   Cache-Control: no-cache?
-   ├── YES ──▶ Must revalidate — send conditional request (If-None-Match)
-   └── NO
-          │
-          ▼
-   Is the cached copy still fresh? (within max-age)
-   ├── YES ──▶ Serve from cache (no network request!)
-   └── STALE
-          │
-          ▼
-   Does it have an ETag or Last-Modified?
-   ├── YES ──▶ Send conditional request:
-   │          If-None-Match: "etag" or If-Modified-Since: date
-   │          ├── 304 Not Modified ──▶ Serve from cache (no body downloaded)
-   │          └── 200 OK ──────────▶ Update cache with new response
-   └── NO  ──▶ Fetch fresh copy from server
+```mermaid
+flowchart TD
+    A([Browser needs a resource]) --> B{Cached copy?}
+    B -- no --> N([Fetch from the server])
+    B -- yes --> C{"Cache-Control:<br/>no-store?"}
+    C -- yes --> N
+    C -- no --> D{"Cache-Control:<br/>no-cache?"}
+    D -- yes --> V
+    D -- no --> E{"Still fresh?<br/><small>within max-age</small>"}
+    E -- yes --> H(["Use the cache<br/><small>no network request</small>"])
+    E -- stale --> F{"Has an ETag or<br/>Last-Modified?"}
+    F -- no --> N
+    F -- yes --> V["Conditional request<br/><small>If-None-Match / If-Modified-Since</small>"]
+    V -- "304 Not Modified" --> H2(["Use the cache<br/><small>no body downloaded</small>"])
+    V -- "200 OK" --> U(["Use and store the new response"])
 ```
 
 **`Last-Modified` header (alternative to ETag):**

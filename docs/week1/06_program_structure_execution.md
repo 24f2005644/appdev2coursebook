@@ -7,6 +7,11 @@
     - Explain that JavaScript runs top-to-bottom with no mandatory `main` entry point.
     - Explain where to place `<script>` tags and what `defer` changes.
 
+!!! question "Start with a problem"
+    You put `<script src="app.js"></script>` in the `<head>`. Inside it, `document.getElementById('app')` returns `null`, even though the element is clearly in your HTML.
+
+    To fix it you need to know how and when the browser loads and runs your scripts.
+
 ---
 
 ## Overview
@@ -414,52 +419,53 @@ const SECONDS_PER_DAY = 86400;
     - A script runs from top to bottom when it loads. There is no `main()` function.
     - A script in `<head>` runs before the body exists. Use `defer` or put scripts at the end of `<body>` when they touch the DOM.
 
-```
-JAVASCRIPT PROGRAM STRUCTURE & EXECUTION
+??? abstract "Recap card"
+    ```text
+    JAVASCRIPT PROGRAM STRUCTURE & EXECUTION
 
-6.1 EXECUTION CONTEXTS
-  │
-  ├── FRONTEND: Browser / <script> tag
-  │     ├── Inline: <script>...</script>
-  │     ├── External: <script src="app.js"></script>
-  │     ├── Loading strategies:
-  │     │     ├── No attr in <head> → BLOCKS HTML parsing ❌
-  │     │     ├── No attr at end of <body> → Legacy safe ✅
-  │     │     ├── defer → Parallel download, execute after DOM ✅ (preferred)
-  │     │     └── async → Parallel download, execute immediately on load
-  │     ├── type="module" → Auto-defer, auto-strict, own scope
-  │     └── Browser APIs: document, window, fetch, localStorage, navigator...
-  │
-  ├── BACKEND: Node.js (CLI / Server)
-  │     ├── Run: node app.js
-  │     ├── REPL: node (interactive shell)
-  │     ├── Node.js APIs: fs, path, http, os, child_process
-  │     └── No DOM, no window — different global object ("global")
-  │
-  ├── OTHER ENVIRONMENTS: Replit, Browser DevTools, Deno, Bun, CodePen
-  │
-  └── GLOBAL OBJECT
-        ├── Browser: window
-        ├── Node.js: global
-        ├── Workers: self
-        └── Universal (ES2020+): globalThis ✅
+    6.1 EXECUTION CONTEXTS
+      │
+      ├── FRONTEND: Browser / <script> tag
+      │     ├── Inline: <script>...</script>
+      │     ├── External: <script src="app.js"></script>
+      │     ├── Loading strategies:
+      │     │     ├── No attr in <head> → BLOCKS HTML parsing ❌
+      │     │     ├── No attr at end of <body> → Legacy safe ✅
+      │     │     ├── defer → Parallel download, execute after DOM ✅ (preferred)
+      │     │     └── async → Parallel download, execute immediately on load
+      │     ├── type="module" → Auto-defer, auto-strict, own scope
+      │     └── Browser APIs: document, window, fetch, localStorage, navigator...
+      │
+      ├── BACKEND: Node.js (CLI / Server)
+      │     ├── Run: node app.js
+      │     ├── REPL: node (interactive shell)
+      │     ├── Node.js APIs: fs, path, http, os, child_process
+      │     └── No DOM, no window — different global object ("global")
+      │
+      ├── OTHER ENVIRONMENTS: Replit, Browser DevTools, Deno, Bun, CodePen
+      │
+      └── GLOBAL OBJECT
+            ├── Browser: window
+            ├── Node.js: global
+            ├── Workers: self
+            └── Universal (ES2020+): globalThis ✅
 
-6.2 PROGRAM STRUCTURE
-  │
-  ├── NO MANDATORY ENTRY POINT
-  │     ├── No main() required (unlike Java, C)
-  │     ├── No class wrapping required
-  │     └── Top-to-bottom scripting execution model
-  │
-  ├── CONVENTIONAL STRUCTURE (not enforced):
-  │     imports → constants → helpers → main logic → kickoff call
-  │
-  └── COMMENTS
-        ├── Single-line: // comment text
-        ├── Multi-line:  /* comment block */
-        └── JSDoc:       /** @param, @returns, @example */
-              └── IDE tooltip documentation for functions
-```
+    6.2 PROGRAM STRUCTURE
+      │
+      ├── NO MANDATORY ENTRY POINT
+      │     ├── No main() required (unlike Java, C)
+      │     ├── No class wrapping required
+      │     └── Top-to-bottom scripting execution model
+      │
+      ├── CONVENTIONAL STRUCTURE (not enforced):
+      │     imports → constants → helpers → main logic → kickoff call
+      │
+      └── COMMENTS
+            ├── Single-line: // comment text
+            ├── Multi-line:  /* comment block */
+            └── JSDoc:       /** @param, @returns, @example */
+                  └── IDE tooltip documentation for functions
+    ```
 
 ## Check yourself
 

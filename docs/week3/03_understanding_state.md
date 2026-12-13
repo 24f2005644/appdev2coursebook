@@ -7,6 +7,11 @@
     - Classify state into system, application and UI (ephemeral) levels.
     - Decide where a given piece of state should live.
 
+!!! question "Start with a problem"
+    A user ticks "remember me", opens a modal, types half a message, then refreshes the page. Which of these should survive the refresh, and which shouldn't?
+
+    Answering that means knowing what state is, and at which level each piece lives.
+
 ---
 
 ## What is State?
@@ -32,7 +37,7 @@ This is the most important property of well-managed state. It means:
 - Bugs are **reproducible** — if you can recreate the state, you can recreate the bug.
 - Testing becomes **reliable** — you can write tests by asserting output for a given state.
 
-This directly ties back to `UI = f(state)` from Topic 2 — the rendering function `f` is (ideally) a **pure function**: no hidden side effects, no surprises.
+This directly ties back to `UI = f(state)` from [Programming paradigms](02_programming_paradigms.md) — the rendering function `f` is (ideally) a **pure function**: no hidden side effects, no surprises.
 
 ```
 State A  →  f(State A)  →  UI_A   (always the same)

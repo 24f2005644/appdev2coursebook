@@ -10,6 +10,11 @@
 
 This page covers multi-user performance — how a web application behaves when many users access it simultaneously.
 
+!!! question "Start with a problem"
+    Your app runs perfectly for the five people testing it. On launch day, 3,000 students log in within ten minutes and it falls over.
+
+    Scaling is about keeping that one-user experience when many users arrive at once.
+
 ---
 
 ## What is Scaling?
@@ -216,7 +221,6 @@ A Diwali sale announcement is sent at 10am for a 12pm sale start — the dev tea
 
 ---
 
-
 ## Where the bottlenecks live
 
 Every request passes through several components, and any one of them can become the bottleneck when load grows. The next three pages cover them in detail.
@@ -240,7 +244,6 @@ flowchart LR
 
 !!! tip "Rule of thumb"
     Reads are easy to scale (cache them, add read replicas). Writes are hard, because every copy must agree. When a Flask app slows down under load, check the database first.
-
 
 ## Summary
 

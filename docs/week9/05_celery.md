@@ -11,6 +11,11 @@
 !!! prereq "Before you start"
     [Task queue mechanics](04_task_queue_mechanics.md). You'll need Redis running locally (on Windows, use WSL or Docker).
 
+!!! question "Start with a problem"
+    You know slow work belongs in a queue. But how does a Flask route actually hand a Python function to another process, and how do you get its result back?
+
+    Celery does exactly that, using Redis as the broker.
+
 ---
 
 ## Celery Core Architecture
@@ -521,35 +526,24 @@ celery -A tasks beat --loglevel=info
 
 ### Full Celery Stack Mental Model
 
-```
-User Action (HTTP Request)
-        │
-        ▼
-   Flask / Django
-   ┌─────────────────────────────┐
-   │  validate input             │
-   │  task.delay(args)  ─────────┼──► Redis/RabbitMQ [■■■■■■ Queue]
-   │  return 202 Accepted        │                          │
-   └─────────────────────────────┘                          │ (worker polls/receives)
-                                                            ▼
-                                                    Celery Worker
-                                                    ┌────────────────────────┐
-                                                    │  deserialize task       │
-                                                    │  execute function       │
-                                                    │  handle errors/retries  │
-                                                    │  store result ──────────┼──► Redis/DB [Result Backend]
-                                                    └────────────────────────┘
-
-User polls /status/<task_id>
-        │
-        ▼
-   Flask: AsyncResult(task_id).status / .result
-        │
-        ▼ reads from Result Backend
-   {"status": "SUCCESS", "result": "..."}
-        │
-        ▼
-   User sees completion ✅
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant F as Flask
+    participant B as Broker<br/>(Redis / RabbitMQ)
+    participant W as Celery worker
+    participant R as Result backend<br/>(Redis / DB)
+    U->>F: HTTP request
+    F->>F: validate input
+    F->>B: task.delay(args)
+    F-->>U: 202 Accepted + task_id
+    B->>W: deliver the task
+    W->>W: run the function (retry on error)
+    W->>R: store the result
+    U->>F: GET /status/task_id
+    F->>R: AsyncResult(task_id)
+    R-->>F: SUCCESS + result
+    F-->>U: {"status": "SUCCESS", "result": ...}
 ```
 
 **Key takeaway:** Celery lets you write background tasks as ordinary Python functions, handles all the complexity of message serialization, broker communication, worker coordination, failure handling, and result storage — so your application code stays clean and focused on business logic.

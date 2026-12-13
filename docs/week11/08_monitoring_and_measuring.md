@@ -10,6 +10,11 @@
 
 This page covers how to observe, measure, and understand what a production web application is doing in real time — server logs, metrics, and live monitoring stacks.
 
+!!! question "Start with a problem"
+    A student reports "it was broken yesterday around 3 p.m.". You have no logs and no metrics, so there is nothing to look at.
+
+    Monitoring lets you see problems, often before users report them.
+
 ---
 
 ## Why Monitoring Matters
@@ -336,33 +341,11 @@ status_code: 5* | stats count by request_path
 **What it is:** A server-side data processing pipeline. It **ingests** data from many sources, **transforms** it, and **ships** it to a destination (usually Elasticsearch).
 
 **Logstash Pipeline:**
-```
-INPUT ──▶ FILTER ──▶ OUTPUT
-
-Example:
-┌──────────────────────────────────────────────────────────┐
-│ INPUT: Read Nginx access log                              │
-│   203.0.113.42 - [03/Sep/2026:10:32:04] "GET /api" 200   │
-└──────────────────────────────────────────────────────────┘
-                          │
-                          ▼
-┌──────────────────────────────────────────────────────────┐
-│ FILTER: Parse with grok (regex pattern)                   │
-│   ip:        203.0.113.42                                 │
-│   timestamp: 2026-09-03T10:32:04                          │
-│   method:    GET                                          │
-│   path:      /api                                         │
-│   status:    200                                          │
-│   + GeoIP lookup: country=US, city=New York               │
-│   + UA parse: browser=Chrome, OS=Windows, device=Desktop  │
-└──────────────────────────────────────────────────────────┘
-                          │
-                          ▼
-┌──────────────────────────────────────────────────────────┐
-│ OUTPUT: Send to Elasticsearch as structured JSON          │
-│   { "ip": "203.0.113.42", "status": 200,                 │
-│     "path": "/api", "country": "US", ... }               │
-└──────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    I["Input: read the Nginx access log<br/><small>203.0.113.42 - [03/Sep/2026:10:32:04] &quot;GET /api&quot; 200</small>"]
+    I --> F["Filter: parse with grok, then enrich<br/><small>ip, timestamp, method=GET, path=/api, status=200<br/>+ GeoIP: country, city · + user agent: browser, OS</small>"]
+    F --> O["Output: send to Elasticsearch as JSON<br/><small>{ ip, status: 200, path: /api, country, ... }</small>"]
 ```
 
 **Logstash config example:**
@@ -704,34 +687,19 @@ node_filesystem_avail_bytes  — disk space remaining
 
 ## Full Monitoring Stack — Putting It Together
 
-```
-┌──────────────────────────────────────────────────────────────────────────┐
-│                    COMPLETE MONITORING STACK                             │
-│                                                                          │
-│  ┌─────────────────────────────────────────────────────────────────┐    │
-│  │  APPLICATION LAYER                                              │    │
-│  │  Flask/Django app  ─── exposes /metrics ──▶ Prometheus         │    │
-│  │                    ─── writes logs ──────▶ Filebeat/Logstash   │    │
-│  └─────────────────────────────────────────────────────────────────┘    │
-│                                                                          │
-│  ┌──────────────────┐          ┌────────────────────────────────────┐   │
-│  │   METRICS STACK  │          │           LOGS STACK               │   │
-│  │                  │          │                                    │   │
-│  │   Prometheus     │          │   Filebeat ──▶ Logstash            │   │
-│  │   (scrape & store)│         │               ──▶ Elasticsearch    │   │
-│  │        │         │          │                       │            │   │
-│  │        ▼         │          │                       ▼            │   │
-│  │   Alertmanager   │          │                   Kibana           │   │
-│  │   (alerts)       │          │                   (log search)     │   │
-│  │        │         │          │                                    │   │
-│  │        ▼         │          └────────────────────────────────────┘   │
-│  │   Grafana ◀──────┼──────── also queries Elasticsearch for logs       │
-│  │   (dashboards)   │                                                    │
-│  └──────────────────┘                                                    │
-│                                                                          │
-│  ALERTS ROUTE TO:                                                        │
-│  Slack ── PagerDuty ── Email ── Webhook                                  │
-└──────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    APP["Flask app"] -- "exposes /metrics" --> P
+    APP -- "writes logs" --> FB
+    subgraph metrics["Metrics"]
+        P["Prometheus<br/><small>scrape and store</small>"] --> AM["Alertmanager"]
+        P --> G["Grafana<br/><small>dashboards</small>"]
+    end
+    subgraph logs["Logs"]
+        FB["Filebeat"] --> LS["Logstash"] --> ES[("Elasticsearch")] --> K["Kibana<br/><small>log search</small>"]
+    end
+    ES -.-> G
+    AM --> AL(["Slack · PagerDuty · email · webhook"])
 ```
 
 ---

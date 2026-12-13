@@ -8,6 +8,11 @@
     - Compare lightweight markup languages: Markdown, reStructuredText, AsciiDoc.
     - Explain text-to-output pipelines (Pandoc, static site generators) and literate programming.
 
+!!! question "Start with a problem"
+    Course descriptions are stored as HTML in the database. An admin pastes text from Word and breaks the layout of the whole page. Storing plain text instead loses all the formatting.
+
+    Markup languages such as Markdown sit between the two.
+
 ---
 
 ## HTML in Modern Web Engineering

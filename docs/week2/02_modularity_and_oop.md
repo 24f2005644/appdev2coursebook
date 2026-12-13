@@ -8,6 +8,11 @@
     - Predict the value of `this` and control it with `call`, `apply` and `bind`.
     - Describe prototype-based inheritance and write ES6 classes with `extends` and `super`.
 
+!!! question "Start with a problem"
+    Your `app.js` has grown to 800 lines. Two different functions are both called `format`, every variable is global, and changing one feature breaks another.
+
+    Modules, objects and classes give code clear boundaries.
+
 ---
 
 ## Modules Overview

@@ -7,6 +7,11 @@
     - Diagnose which part of performance a "the site is slow" complaint is really about.
     - Find the page in this week that goes deeper on each part.
 
+!!! question "Start with a problem"
+    Students say "the portal is slow". Slow to load? Slow to respond to clicks? Slow only at 9 a.m.? Each answer leads to a completely different fix.
+
+    This page splits performance into parts, so you can tell which problem you actually have.
+
 ---
 
 ## Overview
@@ -21,7 +26,6 @@
 > Think of speed as the *quality* of a single experience, and scaling as *maintaining* that quality for thousands of concurrent users.
 
 ---
-
 
 ## A map of this week
 
@@ -42,7 +46,6 @@ Each idea above has its own page. This page is the map; read it first, then foll
     2. **Does it only feel slow?** A blank screen for 2 seconds feels worse than a spinner and skeleton for 3. That is *UX*.
     3. **What do the numbers say?** Run Lighthouse and note LCP and CLS, so you can tell whether a change helped.
     4. **Is it only slow at 9 a.m. when the quiz opens?** That is a *scaling* problem: one user is fine, 2,000 at once are not.
-
 
 ## Summary
 

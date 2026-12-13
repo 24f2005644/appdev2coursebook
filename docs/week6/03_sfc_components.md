@@ -11,6 +11,11 @@
 !!! prereq "Before you start"
     [Vue components](../week4/03_vue_components.md). This page explains why the CDN style stops scaling.
 
+!!! question "Start with a problem"
+    One `components.js` file holds 15 components. Every template is a string in backticks with no syntax highlighting, and all the CSS is global, so styling one component changes another.
+
+    Single File Components keep each component's template, logic and style together in its own `.vue` file.
+
 ---
 
 ## Limitations of Traditional / In-browser Components — *The Need for SFCs*
@@ -330,27 +335,28 @@ This generates a fully configured project with:
     - In Vue 2, a template must have **exactly one root element**.
     - Vue CLI commands: `vue create app`, `npm run serve` (dev), `npm run build` (production into `dist/`).
 
-```
-The Case for SFCs
-├── Problems with traditional components
-│   ├── Global name collisions       → Solved by local component registration in SFC <script>
-│   ├── String templates / no IDE    → Solved by dedicated <template> block (IDE-aware)
-│   ├── Global CSS leakage           → Solved by <style scoped>
-│   └── No build step                → SFCs require (and embrace) a build pipeline
-│
-├── SFC Structure (.vue file)
-│   ├── <template>   → HTML + Vue directives (compiles to render function)
-│   ├── <script>     → ES Module logic (data, methods, computed, imports)
-│   └── <style scoped> → CSS scoped to this component only
-│
-├── Separation of Concerns
-│   └── Organize by FEATURE (component), not by file type
-│
-└── Tooling Ecosystem
-    ├── Build tools:  Vue CLI + Webpack (Vue 2, this course) · Vite (Vue 3)
-    ├── Package mgr:  npm (package.json, node_modules)
-    └── CLI scaffold: npm create vue@latest
-```
+??? abstract "Recap card"
+    ```text
+    The Case for SFCs
+    ├── Problems with traditional components
+    │   ├── Global name collisions       → Solved by local component registration in SFC <script>
+    │   ├── String templates / no IDE    → Solved by dedicated <template> block (IDE-aware)
+    │   ├── Global CSS leakage           → Solved by <style scoped>
+    │   └── No build step                → SFCs require (and embrace) a build pipeline
+    │
+    ├── SFC Structure (.vue file)
+    │   ├── <template>   → HTML + Vue directives (compiles to render function)
+    │   ├── <script>     → ES Module logic (data, methods, computed, imports)
+    │   └── <style scoped> → CSS scoped to this component only
+    │
+    ├── Separation of Concerns
+    │   └── Organize by FEATURE (component), not by file type
+    │
+    └── Tooling Ecosystem
+        ├── Build tools:  Vue CLI + Webpack (Vue 2, this course) · Vite (Vue 3)
+        ├── Package mgr:  npm (package.json, node_modules)
+        └── CLI scaffold: npm create vue@latest
+    ```
 
 ## Check yourself
 

@@ -197,23 +197,13 @@ If these run synchronously in a request handler, the user waits — leading to *
 
 #### The Solution: Asynchronous Task Queues
 
-```
-User Request → Flask Route Handler
-                    │
-                    │  (Instead of doing the work directly...)
-                    ▼
-             Task Queue (e.g., Celery + Redis)
-                    │
-                    │  (Task is queued and handler returns immediately)
-                    ▼
-              [Immediate Response] → "Your report is being generated..."
-                    │
-                    │  (Meanwhile, in the background...)
-                    ▼
-             Worker Process picks up task → Does the work → Stores result
-                    │
-                    ▼
-              User gets notified / can poll for result
+```mermaid
+flowchart TD
+    A([User request]) --> B[Flask route handler]
+    B -- "queue the work instead of doing it" --> C[["Task queue<br/><small>Celery + Redis</small>"]]
+    B -- "returns at once" --> D(["Immediate response:<br/>'Your report is being generated...'"])
+    C --> E[Worker process does the work<br/>and stores the result]
+    E --> F([User is notified, or polls for the result])
 ```
 
 #### Key Technologies
@@ -415,35 +405,36 @@ WebSocket:  Client ◄───────────────────�
     - The JAMstack idea (JavaScript + APIs + Markup) underpins the move from Jinja2 pages to API-driven frontends.
     - Background tasks (Celery + Redis) keep slow work such as emails and reports out of the request–response cycle.
 
-```
-MAD-II TRAJECTORY
-│
-├── 3.1 ADVANCED FRONTEND DEVELOPMENT
-│     ├── JavaScript (deep dive: ES6+, async, modules, ecosystem)
-│     ├── JAMStack (JS + APIs + Markup — CDN-first architecture)
-│     └── Vue.js (Component-based UI: reactive, declarative, reusable)
-│
-└── 3.2 ADDITIONAL CORE TOPICS
-      ├── Async Messaging & Background Tasks
-      │     └── Celery + Redis: offload slow work from request handlers
-      │
-      ├── SPA (Single Page Apps)
-      │     └── JS intercepts navigation, no full page reloads
-      │
-      ├── PWA (Progressive Web Apps)
-      │     └── Service Workers + Manifest = offline + installable
-      │
-      ├── Mobile & Standalone Deployments
-      │     └── PWA, Capacitor, Electron — web tech beyond the browser
-      │
-      ├── Performance
-      │     └── Measure → Profile → Optimize → (Core Web Vitals)
-      │
-      └── Alternatives to REST
-            ├── GraphQL: Flexible queries, single endpoint, no over/under-fetching
-            ├── gRPC: High-performance binary protocol for microservices
-            └── WebSockets: Real-time bi-directional persistent connections
-```
+??? abstract "Recap card"
+    ```text
+    MAD-II TRAJECTORY
+    │
+    ├── 3.1 ADVANCED FRONTEND DEVELOPMENT
+    │     ├── JavaScript (deep dive: ES6+, async, modules, ecosystem)
+    │     ├── JAMStack (JS + APIs + Markup — CDN-first architecture)
+    │     └── Vue.js (Component-based UI: reactive, declarative, reusable)
+    │
+    └── 3.2 ADDITIONAL CORE TOPICS
+          ├── Async Messaging & Background Tasks
+          │     └── Celery + Redis: offload slow work from request handlers
+          │
+          ├── SPA (Single Page Apps)
+          │     └── JS intercepts navigation, no full page reloads
+          │
+          ├── PWA (Progressive Web Apps)
+          │     └── Service Workers + Manifest = offline + installable
+          │
+          ├── Mobile & Standalone Deployments
+          │     └── PWA, Capacitor, Electron — web tech beyond the browser
+          │
+          ├── Performance
+          │     └── Measure → Profile → Optimize → (Core Web Vitals)
+          │
+          └── Alternatives to REST
+                ├── GraphQL: Flexible queries, single endpoint, no over/under-fetching
+                ├── gRPC: High-performance binary protocol for microservices
+                └── WebSockets: Real-time bi-directional persistent connections
+    ```
 
 ## Check yourself
 

@@ -29,10 +29,11 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 | 2 | [Problems with REST and GraphQL](02_rest_problems_graphql.md) | ~19 min |
 | 3 | [Markup and text representations](03_markup_text_representations.md) | ~19 min |
 | 4 | [JAMstack architecture](04_jamstack_architecture.md) | ~23 min |
-| 5 | [Vue and Flask integration](05_vue_flask_integration.md) | ~20 min |
+| 5 | [Vue and Flask integration](05_vue_flask_integration.md) | ~23 min |
 | 6 | [Authentication for Vue and Flask](06_authentication.md) | ~10 min |
 
-**Total: about 109 minutes** of core reading, plus time to try the examples.
+**Total: about 112 minutes** of core reading, plus time to try the examples.
+
 
 ## Revision sheet
 

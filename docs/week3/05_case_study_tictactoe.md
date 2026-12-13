@@ -7,6 +7,11 @@
     - Trace the input lifecycle: capture → validate → process → update state → re-render.
     - Classify game data into UI, application and system state.
 
+!!! question "Start with a problem"
+    A tic-tac-toe game written with DOM code decides the winner by reading the text inside nine `<div>`s, and tracks whose turn it is in a CSS class. Adding "undo" means rewriting half of it.
+
+    This case study rebuilds the game with state as the single source of truth.
+
 ---
 
 ## Why Tic-Tac-Toe?
@@ -14,10 +19,10 @@
 Tic-Tac-Toe is a deliberately simple game — but that simplicity makes it a **perfect teaching tool** for frontend concepts. It is complex enough to have meaningful state, user input, and display logic, yet small enough to reason about completely.
 
 By working through Tic-Tac-Toe, we can concretely apply every concept from Topics 1–4:
-- **What does the frontend display, and how does it know what to show?** (Topic 1)
-- **How is the UI described — imperatively or declaratively?** (Topic 2)
-- **What state exists, and at which level?** (Topic 3)
-- **Who owns that state — client or server?** (Topic 4)
+- **What does the frontend display, and how does it know what to show?** ([Introduction to frontend development](01_introduction_to_frontend.md))
+- **How is the UI described — imperatively or declaratively?** ([Programming paradigms](02_programming_paradigms.md))
+- **What state exists, and at which level?** ([Understanding state](03_understanding_state.md))
+- **Who owns that state — client or server?** ([State management](04_state_management.md))
 
 ---
 
@@ -121,32 +126,14 @@ User input in Tic-Tac-Toe is a **cell click**. Let's trace the complete lifecycl
 
 ### The Input Lifecycle — Step by Step
 
-```
-User clicks Cell (B2)
-        │
-        ▼
-① CAPTURE — Event listener fires (onClick / addEventListener)
-        │
-        ▼
-② VALIDATE — Is this move legal?
-   ├── Is the cell already occupied? → If yes: REJECT (ignore click)
-   ├── Is the game already over?    → If yes: REJECT (ignore click)
-   └── Otherwise: ACCEPT
-        │
-        ▼
-③ PROCESS — Apply the move to state
-   ├── Update board: cells[4] = "X"   (mark B2 as X)
-   ├── Check for win: did X win?
-   │     └── If yes: set gameStatus = "X wins"
-   ├── Check for draw: are all 9 cells filled?
-   │     └── If yes: set gameStatus = "Draw"
-   └── Switch turn: currentPlayer = "O"
-        │
-        ▼
-④ STATE UPDATE — New state is committed
-        │
-        ▼
-⑤ RE-RENDER — UI = f(new state) → board updates automatically
+```mermaid
+flowchart TD
+    A([User clicks cell B2]) --> B["① Capture<br/><small>click listener fires</small>"]
+    B --> C{"② Validate<br/>cell empty and<br/>game not over?"}
+    C -- no --> R([Ignore the click])
+    C -- yes --> D["③ Process<br/><small>cells[4] = 'X'<br/>check win, check draw<br/>currentPlayer = 'O'</small>"]
+    D --> E["④ Commit the new state"]
+    E --> F(["⑤ Re-render<br/>UI = f(new state)"])
 ```
 
 ### ① Capture
@@ -199,7 +186,7 @@ function handleCellClick(index) {
 
 > **Distinguishing board data (system/application state) from UI-level interactions.**
 
-Now we apply the **three-level state hierarchy** from Topic 3 to the Tic-Tac-Toe game.
+Now we apply the **three-level state hierarchy** from [Understanding state](03_understanding_state.md) to the Tic-Tac-Toe game.
 
 ### Mapping Game Data to State Levels
 

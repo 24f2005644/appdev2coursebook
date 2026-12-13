@@ -8,6 +8,17 @@
     - Use `===` by default and recognise the classic `==` traps.
     - Explain that `&&` and `||` return one of their operands, not just `true`/`false`.
 
+!!! question "Start with a problem"
+    Same operands, different operators, very different results:
+
+    ```javascript
+    '5' + 3     // '53'
+    '5' - 3     // 2
+    [] == false // true
+    ```
+
+    JavaScript quietly converts types (coercion). This page shows the rules, and why `===` is the safe default.
+
 ---
 
 ## Overview
@@ -644,22 +655,23 @@ null >= 0;  // true!  (null -> 0, 0 >= 0 is true!)
 
 ### Best Practices
 
-```
-                                    ┌───────────────────────┐
-                                    │    COMPARING VALUES   │
-                                    └───────────┬───────────┘
-                                                │
-                       ┌────────────────────────┴────────────────────────┐
-                       ▼                                                 ▼
-             Checking Identity?                                Checking Magnitude?
-             (a === b or a !== b)                              (a < b, a <= b, etc.)
-                       │                                                 │
-          ┌────────────┴────────────┐                        Ensure BOTH operands are
-          ▼                         ▼                        strictly converted first!
-   Different types?          Same type?                      Number(a) < Number(b)
-   ALWAYS returns false      Compare by value (primitives)
-                             Compare by reference (objects)
-```
+??? abstract "Recap card"
+    ```text
+                                        ┌───────────────────────┐
+                                        │    COMPARING VALUES   │
+                                        └───────────┬───────────┘
+                                                    │
+                           ┌────────────────────────┴────────────────────────┐
+                           ▼                                                 ▼
+                 Checking Identity?                                Checking Magnitude?
+                 (a === b or a !== b)                              (a < b, a <= b, etc.)
+                           │                                                 │
+              ┌────────────┴────────────┐                        Ensure BOTH operands are
+              ▼                         ▼                        strictly converted first!
+       Different types?          Same type?                      Number(a) < Number(b)
+       ALWAYS returns false      Compare by value (primitives)
+                                 Compare by reference (objects)
+    ```
 
 ### Golden Rules for Modern JavaScript:
 1. **Always use `===` and `!==`**: Avoid `==` to prevent unintended coercions that break mathematical logic and open edge-case security flaws.

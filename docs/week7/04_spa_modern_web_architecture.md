@@ -8,6 +8,11 @@
     - Compare thin and thick server architectures.
     - List SPA trade-offs (SEO, history, analytics) and what PWAs and Web Workers add.
 
+!!! question "Start with a problem"
+    In a multi-page app, every click reloads the whole page: the header flickers, the scroll position resets, and anything the user had typed is lost.
+
+    Single-page apps avoid that, but bring their own trade-offs (SEO, history, first load) that this page covers.
+
 ---
 
 ## Traditional Web UX vs. SPA User Experience
