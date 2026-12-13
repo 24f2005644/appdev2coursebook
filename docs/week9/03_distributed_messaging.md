@@ -18,487 +18,203 @@
 
 ---
 
-## Server-to-Server Communication Topology
+## When servers talk to servers
 
-### Client-Server vs. Server-Server Communication
+So far, communication has mostly been a browser talking to a web server. In a real system, servers also talk to each other: the web server to a background worker, the worker to an email service, one service to another.
 
-So far we've thought of communication as **Client ↔ Server** — a browser talks to a web server. But in modern distributed systems, **servers also need to talk to each other**:
+### Direct connections don't scale
 
-- Web server → Database server
-- Web server → Worker/compute server
-- Worker → Notification service
-- Service A → Service B (microservices)
+The obvious approach is for each server to call the others directly. With many services that all need to talk, the number of connections grows with the square of the number of servers: N servers need up to N × (N − 1) / 2 connections. Five servers need 10; a hundred need 4,950.
 
-```
-CLIENT-SERVER (simple)          SERVER-SERVER (distributed system)
+Each connection has to be set up, secured and kept alive, and each sender has to handle the other side being slow, down or changed. Worse, the sender takes on problems that aren't its job:
 
-  Browser                         Web      Worker    DB      Notif.
-    │                            Server    Server   Server   Service
-    ▼                              │         │        │         │
- Web Server                        ├─────────┤        │         │
-                                   ├─────────────────┤         │
-                                   ├─────────────────────────┤
-                                             ├────────┤
-                                             ├──────────────────┤
-```
+- **If the receiver is down**, the sender must notice, decide whether and when to retry, and accept losing the message if every retry fails. All of that is code in your app.
+- **If the receiver is busy**, the sender has nowhere to put the work. It must either wait, blocking its own users, or drop the message.
 
-### Limitations of Point-to-Point Mesh (Direct Connections)
+In practice the traffic is also one-directional: **producers** (such as the web server, after a user does something) create work, and **consumers** (background workers) do it. That shape suits a different design.
 
-If every server talks **directly** to every other server that needs to communicate, you get a **full mesh topology**:
+### Put a broker in the middle
 
-```
-         S1
-        /|\ \
-       / | \ \
-      S2-+--S3-S4
-       \ | / /
-        \|/ /
-         S5
-```
+A **message broker** is a server whose only job is to receive messages from producers, hold them, and hand them to consumers.
 
-**The O(N²) connection problem:**
-- With **N** servers that all need to talk to each other, you need up to **N × (N-1) / 2** connections.
-- 5 servers → 10 connections
-- 10 servers → 45 connections
-- 100 servers → 4,950 connections
-- 1,000 servers → **499,500 connections** 🔥
+=== "Direct connections"
 
-Each connection must be:
-- Established and maintained (TCP keepalives, reconnects)
-- Authenticated and secured (TLS handshakes)
-- Handled for failure (what if the other server is down? retry logic?)
-- Versioned (what if the other server's API changes?)
+    ```mermaid
+    flowchart LR
+        A[Web server] --> B[Email service]
+        A --> C[Stock service]
+        A --> D[Warehouse service]
+    ```
 
-This becomes **operationally unmanageable** very quickly.
+    The web server must reach every service itself, and fails if any of them is down.
 
-### Asymmetric Communication: Producers vs. Consumers
+=== "With a broker"
 
-In practice, communication between servers is rarely symmetric (everyone talking to everyone equally). Instead, servers fall into roles:
+    ```mermaid
+    flowchart LR
+        A[Web server] --> Q[(Broker)]
+        Q --> B[Email service]
+        Q --> C[Stock service]
+        Q --> D[Warehouse service]
+    ```
 
-| Role | Description | Example |
-|---|---|---|
-| **Producer** | Generates/dispatches messages/tasks | Web server (after user action) |
-| **Consumer / Worker** | Receives and processes messages/tasks | Background worker processes |
+    The web server only talks to the broker, which holds each message until its service is ready.
 
-Often many producers send to **few consumers**, or few producers send to **many consumers**. The communication pattern is **directional and asymmetric**.
+Each service now has one connection, to the broker. And the producer and consumer no longer depend on each other:
 
-### Scaling & Failure Tolerance in Direct P2P
-
-In a direct server-to-server model, failures and scale changes are painful:
-
-**Failure tolerance:**
-- If the target server (Worker B) is **offline**, the sending server (Web A) must:
-  - Detect the failure (timeout or connection refused)
-  - Decide: retry immediately? retry later? give up? log the failure?
-  - Implement retry logic with backoff — **in your application code**
-  - Risk losing the message entirely if all retries fail
-
-**Busy server / rate mismatch:**
-- If Worker B is **busy** processing and can't keep up with incoming messages from Web A:
-  - Web A has no buffer — it must either wait (blocking) or drop the message
-  - No natural mechanism for **backpressure** (telling producers to slow down)
-  - Spikes in load cause immediate data loss or blocking
-
-**Solution → Introduce a Message Broker as intermediary.**
+- The **producer** doesn't need to know how many workers there are, which one will do the job, whether any is free right now, or how long the job takes.
+- The **consumer** doesn't need to know which server sent the job, or when.
+- They don't even need to be running at the same time. If the email service is down for five minutes, the messages wait in the broker and are sent when it comes back. This is called **temporal decoupling**.
 
 ---
 
-## The Role of Message Brokers
+## What a queue gives you
 
-A **Message Broker** is a dedicated intermediary server that sits between producers and consumers and manages message routing, storage, and delivery.
+### The producer doesn't wait
 
-```
-WITHOUT broker (direct):                  WITH broker:
+The producer adds a message to the queue, which takes about a millisecond, and carries on. A worker picks the job up when it's ready:
 
-Web Server ──────────────► Worker         Web Server ──► [Broker] ──► Worker
-           (direct connection)                       (enqueue)  (dequeue)
-           (what if worker is down?)
-           (what if worker is busy?)
-```
+```text
+POST /upload
+  → enqueue("process_image", image_id=42)    ~1 ms
+  → return 202 Accepted                      the user gets an answer immediately
 
-### Decoupling: Dispatch from Execution
-
-The broker **decouples who sends a message from who processes it**:
-
-- The **producer** (web server) does not need to know:
-  - How many workers exist
-  - Which specific worker will handle the task
-  - Whether any worker is currently available
-  - How long the task will take
-
-- The **consumer** (worker) does not need to know:
-  - Which web server sent the task
-  - How many web servers exist
-  - When exactly the task was submitted
-
-```
-Producer                   Broker                    Consumer
-────────                   ──────                    ────────
-"Do this task"   ────────► [msg1]  ◄──────────────  Worker pulls when ready
-                           [msg2]
-                           [msg3]
-                           ...
-
-Producer doesn't care when it's processed.
-Consumer doesn't care who sent it.
+a few seconds or minutes later, on a worker:
+  → take "process_image" from the queue, run it, store the result
 ```
 
-This is called **temporal decoupling** — producer and consumer don't need to be active at the same time.
+### It absorbs spikes
 
-### Asynchronous Communication & Delayed Responses
+If 1,000 tasks a second arrive but your workers can handle 100, a direct call would fail or time out for 900 of them. With a queue, the extra tasks wait their turn and are processed as workers free up. Work finishes **later** during a spike, but none is lost.
 
-With a broker:
-- The producer sends a message and **immediately continues** its own work.
-- The message sits in the broker until a consumer is ready to process it.
-- The consumer processes it at **its own pace**.
-- There is **no blocking** on either side.
+### It scales by adding workers
 
-This enables true **fire-and-forget** semantics:
-```
-Web server: POST /upload
-    │
-    ▼ enqueue("process_image", image_id=42)  ← ~1ms
-    │
-    ▼ return HTTP 202 Accepted               ← client gets response immediately
-    
-[5 minutes later, on worker]
-    Worker: picks up "process_image" task, runs it, stores result
-```
+All workers take tasks from the same queue, so adding workers adds capacity with no change to the producer and no coordination between workers. The broker hands each message to one worker at a time.
 
-### Dataflow Processing & Automatic Rate Matching / Backpressure
+### It tells you when you need more workers
 
-The broker acts as a **buffer** between producers and consumers:
+The number of messages waiting (**queue depth**) is one of the most useful numbers to watch:
 
-```
-Producers (fast)          Broker Queue           Consumers (slow)
-──────────────────        ────────────           ────────────────
-Web S1 → task ────────► [■■■■■■■■■■■■] ──────► Worker 1 (busy)
-Web S2 → task ────────► [■■■■■■■■■■■■] ──────► Worker 2 (busy)
-Web S3 → task ────────► [■■■■■■■■■■■■]
-                         Queue depth ↑
-                         (natural backpressure signal)
-```
+| Queue depth | What it means |
+|---|---|
+| Near zero | Workers are keeping up |
+| Growing steadily | Not enough workers: add more |
+| Stuck high | Sustained overload, or workers are failing |
+| Messages arrive but never leave | Workers have stopped; check they are running |
 
-- If producers are **faster** than consumers, the queue **grows** — it absorbs the excess instead of dropping messages or blocking producers.
-- Queue depth is a real-time signal: **"consumers cannot keep up"** → add more workers.
-- This is called **backpressure** — the queue's fill level implicitly signals the production-consumption rate mismatch.
-- Rate matching: consumers pull at **their own rate**, producers push at **their own rate** — the queue bridges the mismatch.
+Cloud platforms can add workers automatically when the queue grows. Messages that keep failing can be moved to a separate **dead-letter queue**, so you can inspect them instead of retrying forever.
 
-### Ordered Transactions (FIFO Processing)
+### Other useful properties
 
-Message queues typically guarantee **FIFO (First In, First Out)** ordering within a queue:
-- Task submitted at T=0 is processed before task submitted at T=1.
-- Critical for scenarios where **order matters**: e.g., process "account created" before "send welcome email".
-- Some brokers support **priority queues** (higher-priority messages jump the queue).
-- Some brokers guarantee **exactly-once** or **at-least-once** delivery semantics.
+- **Order:** a single queue normally hands out messages in the order they arrived (first in, first out). Some brokers also support **priority** queues.
+- **Batching:** a consumer can take 100 messages and write them to the database in one statement, instead of 100 separate writes. Daily digest emails work this way too.
+
+!!! mistake "Common mistake: assuming each message is processed exactly once"
+    Most brokers guarantee **at least once**: if a worker crashes before confirming it finished, the message is given to another worker, so a task can occasionally run twice. Write tasks so that running them twice is harmless. For example, "set the report status to done" is safe to repeat; "add ₹100 to the balance" is not.
 
 ---
 
-## Potential Benefits of Message Queues
+## Ways to send messages
 
-### Scalability — Horizontal Scaling of Consumers
+### Queue: each message to one consumer
 
-Because consumers are **decoupled** from producers, you can add or remove worker instances without any changes to the producer code:
-
-```
-Low traffic:             High traffic:
-                         
-[Queue] → Worker 1       [Queue] → Worker 1
-                                 → Worker 2
-                                 → Worker 3
-                                 → Worker 4
-
-→ All workers pull from the same queue
-→ Work is automatically distributed
-→ Adding workers = linear throughput increase
+```mermaid
+flowchart LR
+    P1[Producer] --> Q[(Queue)]
+    P2[Producer] --> Q
+    Q -->|task 1| W1[Worker 1]
+    Q -->|task 2| W2[Worker 2]
+    Q -->|task 3| W1
 ```
 
-**No coordination needed between workers** — the queue is the single source of truth. Each task is claimed by exactly one worker (guaranteed by the broker's acknowledge mechanism).
+Workers compete for messages, and each message goes to one of them. Use it to **share out work**: background jobs, emails to send, images to resize. Celery tasks work this way.
 
-### Absorbing Traffic Spikes
+### Publish/subscribe: each message to every subscriber
 
-Without a queue, a traffic spike overwhelms consumers immediately:
-
-```
-WITHOUT queue:
-Spike: 1000 requests/sec ──────────────────────────────► Workers (capacity: 100 req/sec)
-                                                          → 900 req/sec DROPPED or ERRORS
-
-WITH queue:
-Spike: 1000 requests/sec ──────────────► [■■■■■■■■■■■■■■■■■■■■■]
-                                         (queue absorbs spike)
-                                                │ 100 tasks/sec (sustained)
-                                                ▼
-                                          Workers process at capacity
-                                          Queue drains over time → delayed but NEVER LOST
+```mermaid
+flowchart LR
+    P[Order service] -->|order.placed| T{{Topic}}
+    T --> E[Email service]
+    T --> S[Stock service]
+    T --> A[Analytics]
 ```
 
-- Tasks are **delayed** during a spike, but **never lost**.
-- Users get an immediate acknowledgement ("Your request is queued") even during peak load.
-- This is the key trade-off: **latency increases** during spikes, but **reliability is maintained**.
+The publisher sends an **event** to a **topic** without knowing who is listening, and every subscriber gets its own copy. Adding a new subscriber needs no change to the publisher. Use it to **announce that something happened** to everyone who cares. This is the answer to the opening problem: the order code publishes "order placed", and the email, stock and warehouse services each react on their own.
 
-### System Monitoring & Metrics
-
-Queue depth (number of unprocessed messages) is a **first-class health and load metric**:
-
-| Queue Depth | Meaning | Action |
+| | Queue | Publish/subscribe |
 |---|---|---|
-| ~0 | Workers keeping up, healthy | No action needed |
-| Growing slowly | Workers slightly under-capacity | Consider adding a worker |
-| Growing rapidly | Workers severely under-capacity | Urgent: scale up workers |
-| Plateaued high | Sustained overload | Scale workers + investigate |
-| Suddenly drops to 0 | Workers stopped consuming (crash?) | Alert & investigate |
+| Who gets a message | One consumer | Every subscriber |
+| Used to | Share out work | Broadcast events |
+| Examples | Celery, RabbitMQ work queues, Amazon SQS | Redis Pub/Sub, Kafka, Google Cloud Pub/Sub, RabbitMQ fanout exchanges |
 
-- Queue depth can trigger **auto-scaling** (e.g., AWS SQS → CloudWatch alarm → add EC2 instances).
-- **Dead letter queues (DLQ)**: Messages that fail repeatedly are moved to a DLQ for inspection — a clear signal of bugs or infrastructure issues.
+A **message bus** is a shared channel where any service can both publish and subscribe, with routing rules deciding who receives what. It is pub/sub used as the backbone of a larger system, common in enterprise software (Azure Service Bus, for example).
 
-### Batch Processing
+### Why not just call an API?
 
-Instead of processing each task individually as it arrives, consumers can **accumulate messages** and process them together in batches:
+Calling another service's REST API directly is simple and gives an immediate answer, so it is right when you **need the result now**, such as checking a payment went through. For background work it has the problems from the start of this page: if the other service is down or busy the call fails, the caller must handle retries itself, and it must know the other service's address. Use a queue when the caller doesn't need to wait for the result.
 
-```
-Individual processing:             Batch processing:
-Task 1 → Process → DB write        Tasks 1-100 →
-Task 2 → Process → DB write             Process together →
-Task 3 → Process → DB write             Single bulk DB INSERT
-...                                     (100x fewer DB round-trips)
-Task 100 → Process → DB write
-```
+### Why not use the database as a queue?
 
-**Use cases:**
-- Bulk database inserts (100 writes → 1 batch write)
-- Aggregating analytics events before writing to a data warehouse
-- Sending digest emails (accumulate events, send once daily/hourly)
-- Log aggregation (buffer log lines, write to S3 in chunks)
-
----
-
-## Messaging Paradigms & Alternatives
-
-### Message Queue (Point-to-Point)
-
-The classic model: **one producer sends to one queue, one consumer receives each message**.
-
-```
-Producer A ──► [Queue] ──► Consumer 1 (gets msg1)
-Producer B ──►            ──► Consumer 2 (gets msg2)
-                          ──► Consumer 1 (gets msg3)
-```
-
-- Each message is delivered to **exactly one consumer** (competing consumers model).
-- Work is **distributed** across consumers — load balanced automatically.
-- **Best for:** Task queues, job processing, command dispatch.
-- Examples: RabbitMQ (work queues), AWS SQS, Celery tasks.
-
-### Pub/Sub — Publish/Subscribe (Fanout / Broadcast)
-
-Producers **publish** to a **topic** without knowing who the subscribers are. Every subscriber receives every message.
-
-```
-Publisher ──► [Topic: "user.created"]
-                    │
-                    ├──► Subscriber 1: Email service   (receives event)
-                    ├──► Subscriber 2: Analytics        (receives event)
-                    └──► Subscriber 3: CRM system       (receives event)
-```
-
-- One message → **delivered to ALL subscribers** (fanout).
-- Publishers and subscribers are **completely decoupled** — they don't know each other exist.
-- Adding a new subscriber requires **zero changes** to the publisher.
-- **Best for:** Event broadcasting, notifications, event-driven architectures.
-- Examples: Redis Pub/Sub, Google Cloud Pub/Sub, Apache Kafka topics, RabbitMQ fanout exchanges.
-
-**Key difference from Message Queue:**
-
-| | Message Queue | Pub/Sub |
-|---|---|---|
-| Delivery | One consumer gets each message | All subscribers get each message |
-| Purpose | Distribute work | Broadcast events |
-| Consumers | Competing (one wins) | Parallel (all receive) |
-
-### Message Bus
-
-A **shared communication channel** (bus) that multiple services can both publish to and subscribe from, based on **message routing rules**.
-
-```
-         ┌─────────── MESSAGE BUS ───────────┐
-         │                                   │
-Service A ──publish──►  [Bus]  ──subscribe──► Service B
-Service C ──publish──►         ──subscribe──► Service D
-                               ──subscribe──► Service A (can subscribe too)
-```
-
-- More flexible than a simple queue — services can be both producers and consumers.
-- Routing logic lives in the bus (content-based routing, address-based routing).
-- **Best for:** Enterprise integration patterns, microservice event mesh.
-- Examples: RabbitMQ topic exchanges, Apache ActiveMQ, Azure Service Bus.
-
-### APIs / Web Services (Direct Synchronous Calls)
-
-Instead of a queue, servers call each other's **REST or RPC APIs** directly:
-
-```
-Web Server ──HTTP POST──► Worker API ──► Process ──► HTTP Response
-```
-
-**Advantages:**
-- Simple to implement — just an HTTP call.
-- Immediate response — synchronous confirmation.
-
-**Disadvantages:**
-- **Zero buffering** — if the worker is down or busy, the call fails immediately.
-- **No durability** — if the call fails, the task is lost (unless caller implements retry).
-- **Tight coupling** — caller must know worker's address, API contract, and availability.
-- **Retry logic** is the caller's responsibility — complex to implement correctly.
-- **No natural backpressure** — caller must handle `503 Service Unavailable` and retry.
-
-> APIs are appropriate when the caller **needs an immediate result** and can tolerate failure. They are **not** appropriate for fire-and-forget background task dispatch.
-
-### Databases as Queues (Anti-Pattern)
-
-A common improvisation: use a database table as a task queue — insert rows to "enqueue", update rows to "mark as done".
+It's tempting to make a `tasks` table, insert a row for each job, and have workers check it:
 
 ```sql
--- "Queue" table
-INSERT INTO tasks (type, payload, status) VALUES ('email', '{"to": "..."}', 'pending');
-
--- Worker polls
 SELECT * FROM tasks WHERE status = 'pending' LIMIT 1 FOR UPDATE;
 UPDATE tasks SET status = 'processing' WHERE id = ?;
 ```
 
-**Why this is problematic:**
+This works for a handful of jobs, but it doesn't hold up under load:
 
-| Issue | Explanation |
+- Workers must keep querying the table even when it's empty, because a database can't notify them when a row arrives.
+- Several workers trying to claim the same row fight over locks.
+- Queue traffic slows down the database your app depends on for everything else.
+- There is no built-in way to broadcast to several consumers.
+
+Use a real broker. (Recording a task in the database in the same transaction as the data change, then passing it to a broker, is a known pattern called the *transactional outbox*. It still uses a broker for delivery.)
+
+---
+
+## Brokers you'll meet
+
+### Redis
+
+**Redis** is an in-memory data store that you may already use as a cache. It also works as a simple broker, and it's the usual choice for Celery in MAD2 projects: one small program to install, almost no configuration, and very fast.
+
+For a Celery queue, Redis keeps tasks in a **list**: Celery adds each task to one end (`LPUSH`), and workers wait for and take tasks from the other end (`BRPOP`). Redis also has built-in **pub/sub** channels, and **streams**, a durable log that several groups of consumers can read.
+
+Because Redis keeps data in memory, think about what happens if it restarts. By default it saves a snapshot to disk every so often, so a crash can lose the most recent tasks. Turning on its **append-only file** logs every write to disk and loses far less, at some cost in speed.
+
+### RabbitMQ and AMQP
+
+**RabbitMQ** is a dedicated message broker and Celery's default. It is more work to run than Redis, but it stores messages on disk by default, supports much richer routing, and has a web dashboard for watching queues.
+
+It implements **AMQP** (Advanced Message Queuing Protocol), an open standard for how producers, brokers and consumers talk. In AMQP, producers don't send to a queue directly. They send to an **exchange**, which uses **bindings** (rules) to decide which queues get a copy:
+
+```mermaid
+flowchart LR
+    P[Producer] -->|routing key: email| X{{Exchange}}
+    X -->|binding: email| Q1[(email_tasks)] --> C1[Email worker]
+    X -->|binding: sms| Q2[(sms_tasks)] --> C2[SMS worker]
+```
+
+| Exchange type | Sends each message to |
 |---|---|
-| **Polling overhead** | Workers must constantly query the DB even when no tasks exist — wasted CPU & DB load |
-| **Locking contention** | Multiple workers racing to claim the same row causes DB lock contention |
-| **No push notification** | Database cannot proactively notify workers — only polling works |
-| **Scalability ceiling** | General-purpose databases are not optimized for high-throughput queue patterns |
-| **No routing or fanout** | No native concept of topics, exchanges, or pub/sub |
-| **DB becomes a bottleneck** | Mixes transactional business data workload with queue workload on same DB |
+| **Direct** | The queue whose binding matches the routing key exactly |
+| **Fanout** | Every bound queue (publish/subscribe) |
+| **Topic** | Queues whose pattern matches, such as `logs.*` or `*.error` |
+| **Headers** | Queues matching values in the message headers |
 
-> **Use a proper message broker.** Databases-as-queues work for very low throughput systems but fail under any real load. This pattern is sometimes called the **"transactional outbox"** when done carefully, but even then a real broker is preferred.
-
----
-
-## Protocols & Implementations
-
-### AMQP — Advanced Message Queuing Protocol
-
-**AMQP** is an open standard wire-level protocol for message brokers — it defines exactly how bytes are transmitted between producers, brokers, and consumers.
-
-**Key concepts in AMQP:**
-
-```
-Producer
-   │
-   │ publish(exchange="tasks", routing_key="email")
-   ▼
-[Exchange]  ──binding──►  [Queue: email_tasks]  ──►  Consumer 1
-            ──binding──►  [Queue: sms_tasks]    ──►  Consumer 2
-            ──binding──►  [Queue: push_tasks]   ──►  Consumer 3
-```
-
-| AMQP Concept | Role |
-|---|---|
-| **Producer** | Publishes messages to an Exchange |
-| **Exchange** | Receives messages and routes them to queues based on rules |
-| **Binding** | Rule that connects an Exchange to a Queue (routing key / pattern) |
-| **Queue** | Buffer that holds messages until consumed |
-| **Consumer** | Subscribes to a Queue and processes messages |
-
-**Exchange types:**
-- **Direct**: Routes to queue whose binding key exactly matches the routing key.
-- **Fanout**: Routes to ALL bound queues (broadcast/pub-sub).
-- **Topic**: Routes based on wildcard pattern matching (`logs.#`, `*.error`).
-- **Headers**: Routes based on message header attributes.
-
-**Notable implementations:** RabbitMQ, Apache ActiveMQ, Azure Service Bus.
-
----
-
-### RabbitMQ
-
-**RabbitMQ** is the most popular open-source AMQP-compliant message broker.
-
-**Key characteristics:**
-- Implements the full AMQP protocol — supports all exchange types, complex routing.
-- Written in **Erlang** — extremely reliable, battle-tested for high-availability systems.
-- **Persistent queues** — messages can be written to disk, surviving broker restarts.
-- **Acknowledgements** — consumers explicitly ack messages; unacked messages are redelivered if worker crashes.
-- **Management UI** — built-in web dashboard for monitoring queues, exchanges, connections.
-- **Clustering & HA** — supports mirrored queues across nodes for fault tolerance.
-
-```
-RabbitMQ Architecture:
-                    ┌──────────────────────────────────┐
-                    │          RabbitMQ Broker          │
-Producer ──────────►│  Exchange ──routing──► Queue(s)  │──────────► Consumer(s)
-                    │                                  │
-                    └──────────────────────────────────┘
-                           (AMQP over TCP)
-```
-
-**Best for:** Complex routing scenarios, enterprise-grade reliability, when you need AMQP semantics, Celery's recommended broker for production.
-
-**Trade-offs:**
-- More complex to set up and operate than Redis.
-- Requires its own server process (Erlang runtime).
-- Heavier resource footprint.
-
----
-
-### Redis (as a Message Broker)
-
-**Redis** is primarily an **in-memory key-value data store**, but it has built-in features that make it suitable as a lightweight message broker.
-
-**Redis features for messaging:**
-
-| Feature | Description | Use Case |
-|---|---|---|
-| **Lists** (`LPUSH`/`BRPOP`) | Atomic list operations for simple queues | Basic task queue (Celery with Redis broker) |
-| **Pub/Sub** | Native publish/subscribe channels | Real-time event broadcasting |
-| **Streams** (`XADD`/`XREAD`) | Persistent, consumer-group-aware log | Kafka-like event streaming (Redis 5.0+) |
-| **Sorted Sets** | Priority queue by score | Priority task queues |
-
-**Key characteristics:**
-- **In-memory** — extremely fast (sub-millisecond operations), but data lives in RAM.
-- **Simple to set up** — single binary, minimal configuration vs. RabbitMQ.
-- **High performance** — handles hundreds of thousands of operations/second.
-- **Pub/Sub support** — built-in publish/subscribe for event broadcasting.
-
-**Persistence considerations:**
-- By default, Redis is **purely in-memory** — a crash loses all data in the queue.
-- **RDB snapshots** — periodic dumps to disk (risk: lose last N minutes of messages).
-- **AOF (Append Only File)** — log every write to disk (near-zero data loss, higher disk I/O).
-- For task queues where message loss is unacceptable, configure **AOF + fsync always** or use RabbitMQ.
-
-```
-Redis as Celery Broker:
-
-Celery App: task.delay()
-     │ LPUSH celery_queue "task_body"
-     ▼
-  [Redis List: celery_queue]
-     │ BRPOP (blocking pop, worker waits for tasks)
-     ▼
-  Celery Worker processes task
-```
-
-**Best for:** Development/testing (easy setup), low-to-medium throughput production, when Redis is already in the stack (as cache/session store), when persistence requirements are flexible.
-
-**Trade-offs vs. RabbitMQ:**
+### Choosing between them
 
 | | Redis | RabbitMQ |
 |---|---|---|
-| Setup complexity | ⭐ Simple | ⭐⭐⭐ Complex |
-| Performance | ⭐⭐⭐ Extremely fast | ⭐⭐ Fast |
-| Durability by default | ❌ In-memory (configurable) | ✅ Persistent |
-| Routing capabilities | ❌ Basic | ✅ Complex (AMQP) |
-| Pub/Sub | ✅ Native | ✅ Via fanout exchange |
-| Monitoring | ⭐ Redis-CLI / RedisInsight | ⭐⭐⭐ Built-in Management UI |
-| Production recommendation | Medium-scale | Large-scale / critical |
+| Setting up | Very simple | More work |
+| Speed | Very fast | Fast |
+| Keeps messages through a restart | Partly by default; fully with the append-only file | Yes, if queues are marked durable |
+| Routing | Basic | Rich (exchanges and bindings) |
+| Monitoring | `redis-cli`, RedisInsight | Built-in web dashboard |
+| Good for | Course projects, small and medium apps, apps that already use Redis | Larger systems where losing a message is unacceptable |
+
+---
 
 ## Summary
 
@@ -524,3 +240,9 @@ Try to answer before opening each answer.
 
     ??? success "Show answer"
         Producers keep enqueuing quickly, and the queue grows while workers process at their steady rate. Nothing crashes, you can add workers to drain it faster, and the work finishes later instead of failing.
+
+!!! quiz "Question 3"
+    A worker crashes halfway through a "send monthly report" task, and the broker gives the task to another worker. What could go wrong, and how do you prevent it?
+
+    ??? success "Show answer"
+        If the first worker had already sent some emails before crashing, those students get the report twice. Make the task safe to repeat: record who has been sent the report, and skip them on a retry.

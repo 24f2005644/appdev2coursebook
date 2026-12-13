@@ -417,7 +417,7 @@ Flower shows:
 
 #### Task Idempotency
 
-Because Celery uses **at-least-once delivery**, a task may execute more than once (worker crash + redeliver). Tasks must be **idempotent** — running them multiple times must be safe.
+With `task_acks_late = True` (above), Celery delivers **at least once**: if a worker crashes mid-task, the task is redelivered and may run again. Retries can repeat a task too. So tasks must be **idempotent**: running them more than once must be safe.
 
 ```python
 # ❌ NOT idempotent — may charge user twice if task runs twice
