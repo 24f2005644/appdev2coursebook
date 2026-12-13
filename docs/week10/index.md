@@ -26,7 +26,7 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 
 | # | Topic | Reading time |
 |---|---|---|
-| 1 | [Inter-service messaging and message queues](01_inter_service_messaging_and_message_queues_recap.md) | ~5 min |
+| 1 | [Inter-service messaging and message queues](01_inter_service_messaging_and_message_queues_recap.md) | ~6 min |
 | 2 | [Lightweight API calls and messaging patterns](02_lightweight_api_calls_and_messaging_patterns.md) | ~7 min |
 | 3 | [Webhooks](03_webhooks_deep_dive.md) | ~7 min |
 | 4 | [Webhooks and alternative architectures](04_webhooks_vs_alternative_architectures.md) | ~8 min |
@@ -36,7 +36,7 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 | 8 | [Server-Sent Events](08_server_sent_events_sse.md) | ~11 min |
 | 9 | [Push notifications and modern push protocols](09_push_notifications_and_modern_push_protocols.md) | ~13 min |
 
-**Total: about 74 minutes** of core reading, plus time to try the examples.
+**Total: about 75 minutes** of core reading, plus time to try the examples.
 
 
 ## Revision sheet

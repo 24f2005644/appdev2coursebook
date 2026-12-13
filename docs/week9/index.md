@@ -47,7 +47,7 @@ All of this week's key takeaways on one page, useful before a quiz. To print it,
 ### 2. Asynchronous task architecture
 
 - Web server = quick replies. Workers = slow jobs. Each can scale on its own.
-- Pattern: the route **enqueues** a task and returns `202 Accepted` with a task id, and the client checks the status later.
+- Pattern: the route enqueues a task and returns `202 Accepted` with a task id, and the client checks the status later.
 - Good candidates: emails, reports and exports, image or video processing, scheduled jobs, calls to slow third-party APIs.
 - Bad candidates: anything the user needs *right now* to continue, such as validating a login.
 - Backend async (task queues) is a different idea from frontend async (`fetch`/`await`).

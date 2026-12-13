@@ -438,6 +438,15 @@ Scoped slots are the most powerful slot variant. They allow the **child componen
 
 The same `CourseList` component works with **both** layouts without any changes to the component itself. The parent controls the rendering strategy.
 
+!!! mistake "Common mistake: using the child's data in slot content"
+    ```html
+    <course-card :course="mad2">
+      <p>{{ course.credits }} credits</p>   <!-- error: 'course' is not defined in the parent -->
+    </course-card>
+    ```
+
+    Slot content is compiled in the *parent's* scope, so it can only see the parent's data, even though it appears inside the child. Use the parent's own value (`mad2.credits`), or have the child pass its data out through a scoped slot.
+
 ---
 
 ### Slots vs Props — When to Use Which?

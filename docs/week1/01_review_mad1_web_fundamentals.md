@@ -18,7 +18,7 @@
 ## What is an App?
 
 ### Definition
-An **application (app)** is a program that **interacts with a computing system** to perform **useful tasks for a user**.
+An **application (app)** is a program that interacts with a computing system to perform useful tasks for a user.
 
 This deceptively simple definition has three key components:
 | Component | Meaning |
@@ -39,7 +39,7 @@ This deceptively simple definition has three key components:
 - **Mobile apps**: WhatsApp, Google Maps — interact with GPS, camera, network
 - **Web apps**: Gmail, YouTube — interact via browser over a network with remote servers
 
-> In the context of this course, "app" primarily means a **web application** — a program accessed through a browser that communicates with a remote server.
+> In the context of this course, "app" primarily means a web application — a program accessed through a browser that communicates with a remote server.
 
 ---
 
@@ -58,7 +58,7 @@ The **backend** is the "brains" of the application — the part that runs on a s
 - **Caches**: Temporary fast-access storage (e.g., Redis, Memcached) for reducing database load
 
 #### Business Logic
-- The **rules** that govern how data is processed and transformed
+- The rules that govern how data is processed and transformed
 - Examples:
   - "A user can only post if their account is verified"
   - "Calculate the total price including applicable taxes"
@@ -70,7 +70,7 @@ The **backend** is the "brains" of the application — the part that runs on a s
 - Example:
   - A `User` has many `Posts`; a `Post` belongs to one `User`
   - A `Student` can be enrolled in many `Courses`; a `Course` has many `Students` (Many-to-Many)
-- These relationships are managed through **foreign keys** in SQL or **references** in NoSQL
+- These relationships are managed through foreign keys in SQL or references in NoSQL
 
 ### Frontend
 The **frontend** is what the user actually sees and interacts with — it runs in the browser. It is responsible for:
@@ -81,14 +81,14 @@ The **frontend** is what the user actually sees and interacts with — it runs i
 - Technologies: **HTML** (structure), **CSS** (styling), **JavaScript** (interactivity)
 
 #### Abstraction Layer for Human-Machine Interaction
-- The frontend **translates** complex machine data into human-readable interfaces
+- The frontend translates complex machine data into human-readable interfaces
 - Instead of raw JSON, users see a formatted table or card
 - Instead of API endpoints, users click buttons
 - **Hides implementation details** — the user doesn't need to know about databases or server logic
 
 ### Client-Server / Request-Response Paradigm
 
-This is the **fundamental architectural model** of web applications:
+This is the fundamental architectural model of web applications:
 
 ```mermaid
 sequenceDiagram
@@ -111,6 +111,9 @@ Key Points:
 - **Server**: Processes requests, returns responses
 - **HTTP**: The protocol (language) they use to communicate
 - **Stateless by default**: Each HTTP request is independent — servers don't inherently remember previous requests (this is solved through sessions/cookies)
+
+!!! mistake "Common mistake: trusting what the browser sends"
+    Everything the frontend sends can be changed by the user: form fields, hidden inputs, a price in a JSON body, even the request itself (with DevTools or curl). The backend must check every request as if it came from a stranger, and look up things like prices itself.
 
 ---
 
@@ -136,17 +139,17 @@ There are many possible platforms for building apps (desktop, mobile, embedded s
 - **Rapid iteration**: Edit a file, refresh the browser — see results instantly
 - Rich ecosystem of tools, frameworks, and libraries reduces boilerplate
 - **Free hosting options**: GitHub Pages, Netlify, Vercel — a prototype can be live in minutes
-- Great for **MVPs (Minimum Viable Products)** and early-stage ideas
+- Great for MVPs (Minimum Viable Products) and early-stage ideas
 
 ### High Degree of Flexibility: Complex, Rich Systems
 
-- The web platform can scale from **simple static pages → complex enterprise applications**:
+- The web platform can scale from simple static pages → complex enterprise applications:
   - Static blog (HTML + CSS)
   - Dynamic web app (HTML + CSS + JS + Backend)
   - Real-time collaboration tools (Google Docs style — WebSockets + complex state management)
   - Social media platforms (user auth, media uploads, feeds, notifications)
   - E-commerce platforms (payments, inventory, logistics)
-- Mature **ecosystem of frameworks** for every layer:
+- Mature ecosystem of frameworks for every layer:
   - Frontend: React, Vue.js, Angular, Svelte
   - Backend: Flask, Django, Express, FastAPI, Spring Boot
   - Databases: PostgreSQL, MongoDB, Redis
@@ -164,7 +167,7 @@ There are many possible platforms for building apps (desktop, mobile, embedded s
 | **Offline support** | Limited (PWAs help) | Full | Full |
 | **Hardware access** | Limited | Full | Full |
 
-> For most business applications, the web platform offers the **best balance of reach, development speed, and maintainability**.
+> For most business applications, the web platform offers the best balance of reach, development speed, and maintainability.
 
 ---
 
@@ -193,7 +196,7 @@ Try to answer before opening each answer.
     In a Flask + Jinja2 app from MAD1, where does the HTML that the user sees get generated: on the client or the server?
 
     ??? success "Show answer"
-        On the **server**. Flask runs the Jinja2 template and sends finished HTML to the browser. In MAD2 you'll move much of this work to the **client** with Vue.
+        On the server. Flask runs the Jinja2 template and sends finished HTML to the browser. In MAD2 you'll move much of this work to the client with Vue.
 
 !!! quiz "Question 2"
     Name one advantage and one disadvantage of a web app compared with a native mobile app.
@@ -205,4 +208,4 @@ Try to answer before opening each answer.
     Which component would you change to switch the database from SQLite to PostgreSQL: frontend or backend?
 
     ??? success "Show answer"
-        The **backend**. The frontend talks to the backend only through requests and responses, so it shouldn't notice the change.
+        The backend. The frontend talks to the backend only through requests and responses, so it shouldn't notice the change.

@@ -509,6 +509,15 @@ The distinction is more than semantic — it maps to HTTP semantics:
 
 GraphQL enforces this: **multiple mutations in one request execute sequentially**, while multiple queries can be parallelized.
 
+!!! mistake "Common mistake: checking only the HTTP status for GraphQL errors"
+    GraphQL servers usually reply `200 OK` even when the query fails, and put the problem in an `errors` array:
+
+    ```json
+    { "data": { "course": null }, "errors": [{ "message": "Course 99 not found" }] }
+    ```
+
+    So `response.ok` (or Axios not throwing) doesn't mean success. Check `errors` in the body too.
+
 ---
 
 ## Tooling & Ecosystem

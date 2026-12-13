@@ -552,6 +552,21 @@ To render multiple elements per iteration without adding an extra wrapper elemen
 | Index access | `loop.index` | `(item, index) in items` |
 | End marker | `{% endfor %}` | (none needed — on the element itself) |
 
+!!! mistake "Common mistake: `v-if` and `v-for` on the same element"
+    ```html
+    <li v-for="c in courses" v-if="c.active" :key="c.id">{{ c.title }}</li>
+    ```
+
+    In Vue 2, `v-for` runs first, so the `v-if` is checked for every item on every render, and the style guide warns against it. (Vue 3 reverses the priority, so the same code breaks there.) Filter in a computed property instead:
+
+    ```javascript
+    computed: {
+      activeCourses() { return this.courses.filter(c => c.active); }
+    }
+    ```
+
+    and loop over `activeCourses`.
+
 ---
 
 ## Loop Keys & Virtual DOM Diffing

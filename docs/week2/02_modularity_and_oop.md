@@ -15,571 +15,245 @@
 
 ---
 
-## Modules Overview
+## Modules
 
-### The Problem Modules Solve
-Before modules, all JavaScript lived in the **global scope**. Every script tag dumped its variables and functions into one shared namespace. This caused:
-- **Name collisions** — two libraries both defining `utils` would overwrite each other
-- **Load order dependencies** — script B could silently break if script A hadn't loaded first
-- **No encapsulation** — all internals were exposed; nothing was truly "private"
+With plain `<script>` tags, every file shares one global scope. That causes three problems:
 
-> A **module** is a self-contained unit of code that **encapsulates** its own scope, exposes a deliberate public interface, and explicitly declares what it depends on.
+- **Name collisions:** two files that both define `format` overwrite each other.
+- **Load order:** if `app.js` loads before `utils.js`, it breaks.
+- **No privacy:** every helper is visible and changeable from anywhere.
 
----
-
-### The Three Pillars of a Module System
-
-#### ① Encapsulation
-Group related functions, objects, and values into a single logical unit. Everything inside the module is **private by default** — only what you explicitly export is accessible from outside.
-
-#### ② `export` — Defining the Public Interface
-Mark what you want to make available to the outside world:
+A **module** is a file with its own scope. Nothing leaks out unless you `export` it, and nothing comes in unless you `import` it.
 
 ```javascript
-// math.js
-const PI = 3.14159;
+// dates.js
+const MONTHS = ["Jan", "Feb", "Mar"];          // private: not exported
 
-export function add(a, b) { return a + b; }
-export function multiply(a, b) { return a * b; }
-// PI is NOT exported — it's private to this module
-```
-
-#### ③ `import` — Consuming Dependencies
-Declare exactly what you need from other modules:
-
-```javascript
-// app.js
-import { add, multiply } from './math.js';
-
-console.log(add(2, 3));       // 5
-console.log(multiply(4, 5));  // 20
-```
-
-> This makes dependencies **explicit and auditable** — you can see exactly what each file depends on, without hunting through global state.
-
----
-
-## Evolution and Implementation of Modules
-
-JavaScript did not always have a built-in module system. The ecosystem evolved through several stages:
-
----
-
-### Stage 1 — `<script>` Tags (No Modules)
-The original approach: include scripts directly in HTML.
-
-```html
-<script src="utils.js"></script>
-<script src="app.js"></script>
-```
-
-- Everything lands in the **global `window` object**
-- Scripts must be loaded in the **correct order** manually
-- No isolation — any script can overwrite any other's variables
-- **Still used today** for simple pages, but does not scale
-
----
-
-### Stage 2 — CommonJS (`require` / `module.exports`)
-Created for **Node.js** (server-side). CommonJS introduced the first widely-adopted module system.
-
-```javascript
-// math.js  (exporting)
-function add(a, b) { return a + b; }
-module.exports = { add };
-
-// app.js  (importing)
-const { add } = require('./math.js');
-console.log(add(2, 3));  // 5
-```
-
-| Property | CommonJS |
-|----------|----------|
-| **Environment** | Node.js (server-side) |
-| **Loading** | **Synchronous** — blocks until file is loaded |
-| **Syntax** | `require()` / `module.exports` |
-| **Works in browser?** | Not natively (needs bundling) |
-
-> **Why synchronous is fine on the server**: On the server, files are loaded from local disk (fast). In the browser, files are fetched over a network — synchronous loading would freeze the page.
-
----
-
-### Stage 3 — AMD (Asynchronous Module Definition)
-Designed specifically for the **browser**. Loads modules asynchronously so the page doesn't freeze.
-
-```javascript
-// AMD syntax (RequireJS library)
-define(['dependency1', 'dependency2'], function(dep1, dep2) {
-  return {
-    myFunction: function() { /* ... */ }
-  };
-});
-```
-
-| Property | AMD |
-|----------|-----|
-| **Environment** | Browser (client-side) |
-| **Loading** | **Asynchronous** |
-| **Syntax** | `define()` / `require()` (RequireJS) |
-| **Downside** | Verbose, non-standard syntax; required external library |
-
----
-
-### Stage 4 — ES6 Modules (`import` / `export`) Modern Standard
-ES2015 (ES6) introduced a **native, standardized** module system into the JavaScript language itself. This is what you should use today.
-
-```javascript
-// Named exports
-export const PI = 3.14;
-export function square(x) { return x * x; }
-
-// Default export (one per module)
-export default class Calculator { /* ... */ }
-```
-
-```javascript
-// Named imports
-import { PI, square } from './math.js';
-
-// Default import
-import Calculator from './math.js';
-
-// Import everything as a namespace
-import * as MathUtils from './math.js';
-MathUtils.square(4);  // 16
-```
-
-| Property | ES6 Modules |
-|----------|-------------|
-| **Environment** | Browser + Node.js |
-| **Loading** | **Asynchronous** (browser) |
-| **Syntax** | `import` / `export` (native keywords) |
-| **Static analysis** | Imports resolved at parse time (enables tree-shaking) |
-| **Use in HTML** | `<script type="module" src="app.js">` |
-
----
-
-### Comparison Table
-
-| Feature | `<script>` | CommonJS | AMD | ES6 Modules |
-|---------|-----------|----------|-----|-------------|
-| Environment | Browser | Node.js | Browser | Both |
-| Loading | Synchronous | Synchronous | Asynchronous | Asynchronous |
-| Scope isolation | Global | Yes | Yes | Yes |
-| Static analysis | No | No | No | Yes |
-| Native to JS | No | No | No | Yes |
-
----
-
-## Node.js & npm Ecosystem
-
-### Node.js — JavaScript Beyond the Browser
-> **Node.js** is a JavaScript runtime built on Chrome's V8 engine that lets you run JavaScript **outside of a browser** — on the command line, on servers, or in build tools.
-
-**Why it matters for frontend developers:**
-- Run JavaScript build tools locally (Webpack, Vite, Babel)
-- Write backend APIs in the same language as the frontend
-- Use npm packages in your development workflow
-- Run test suites from the terminal
-
-```bash
-# Run a JS file from terminal
-node app.js
-```
-
----
-
-### npm — Node Package Manager
-> **npm** is the default package manager for Node.js. It lets you install, manage, and publish reusable JavaScript libraries (packages).
-
-```bash
-npm install lodash          # install a package
-npm install --save-dev jest # install as dev dependency
-npm uninstall lodash        # remove a package
-npm run build               # run a script defined in package.json
-```
-
-**`package.json`** — every Node.js project has this file. It records:
-- Project metadata (name, version, description)
-- `dependencies` — packages needed at runtime
-- `devDependencies` — packages needed only during development (testing, building)
-- `scripts` — shorthand commands (`npm run dev`, `npm test`)
-
-```json
-{
-  "name": "my-app",
-  "version": "1.0.0",
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "test": "jest"
-  },
-  "dependencies": {
-    "react": "^18.0.0"
-  },
-  "devDependencies": {
-    "vite": "^5.0.0",
-    "jest": "^29.0.0"
-  }
+export function format(d) {                     // named export
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
 }
 ```
 
----
+```javascript
+// money.js
+export function format(amount) {
+  return "₹" + amount.toFixed(2);
+}
+```
 
-### Module Bundlers
-Browsers cannot natively import thousands of small files efficiently. **Module bundlers** solve this by combining all your modules into one (or a few) optimized output files.
+```javascript
+// app.js
+import { format as formatDate } from "./dates.js";
+import { format as formatMoney } from "./money.js";
 
-| Bundler | Notes |
-|---------|-------|
-| **Webpack** | Most established, highly configurable |
-| **Rollup** | Excellent for libraries; pioneered tree-shaking |
-| **Vite** | Modern, extremely fast (uses native ES modules in dev) |
-| **Parcel** | Zero-config bundler |
+formatDate(new Date(2026, 0, 5));   // "5 Jan"
+formatMoney(42);                     // "₹42.00"
+```
 
-> **Tree-shaking**: A bundler optimization that removes unused exports from the final bundle. Only possible with ES6 Modules (because imports are statically analyzable).
+That answers the 800-line `app.js`: split it into files, each exporting a small public interface. The two `format` functions no longer collide, and each file lists exactly what it depends on.
 
----
+### Named and default exports
 
-## Objects & Function Context
+```javascript
+// math.js
+export const PI = 3.14;                       // named
+export function square(x) { return x * x; }   // named
+export default class Calculator {}            // default: at most one per file
+```
 
-### Everything is an Object (Almost)
-In JavaScript, nearly everything is an object or behaves like one:
-- Arrays are objects (`typeof [] === 'object'`)
-- Functions are objects (`typeof function(){} === 'function'`, but they have object properties)
-- Even primitives like strings get object-like behavior temporarily via **boxing**
+```javascript
+import Calculator, { PI, square } from "./math.js";   // default first, then named in braces
+import * as MathUtils from "./math.js";               // everything, as one object
+MathUtils.square(4);                                  // 16
+```
 
----
+Every Vue single-file component you write later ends in `export default { ... }`, and you import it with `import CourseCard from './CourseCard.vue'`.
 
-### Object Literals
-The simplest way to create an object — a comma-separated list of key-value pairs in `{}`:
+To use modules directly in a browser, load the entry file with `<script type="module" src="app.js">`.
+
+??? info "Deep dive: how modules evolved"
+    | Stage | Syntax | Where | Loading | Notes |
+    |---|---|---|---|---|
+    | Script tags | `<script src>` | Browser | In order, blocking | One global scope; still fine for tiny pages |
+    | CommonJS | `require()` / `module.exports` | Node.js | Synchronous | Fine on a server reading local disk; still common in Node code |
+    | AMD | `define([...], fn)` | Browser (RequireJS) | Asynchronous | Verbose; now obsolete |
+    | ES modules | `import` / `export` | Browser and Node.js | Asynchronous | The standard since ES2015 |
+
+    ```javascript
+    // CommonJS, as you'll see in older Node.js code
+    const { add } = require("./math.js");
+    module.exports = { add };
+    ```
+
+    ES module imports are *static*: they must be at the top level with fixed paths, so tools can work out the whole dependency graph without running the code. That makes tree-shaking possible (see below).
+
+## Node.js, npm and bundlers
+
+**Node.js** runs JavaScript outside the browser. Frontend developers need it for the tools: the dev server, the build, tests, linters. Run a file with `node app.js`.
+
+**npm** installs packages and runs project scripts. Each project has a `package.json`:
+
+```json
+{
+  "name": "course-app",
+  "scripts": {
+    "serve": "vue-cli-service serve",
+    "build": "vue-cli-service build",
+    "test": "jest"
+  },
+  "dependencies": { "vue": "^2.7.16", "axios": "^1.7.0" },
+  "devDependencies": { "@vue/cli-service": "^5.0.8", "jest": "^29.7.0" }
+}
+```
+
+| Command | Does |
+|---|---|
+| `npm install` | Installs everything listed in `package.json` into `node_modules/` |
+| `npm install axios` | Adds a runtime dependency |
+| `npm install --save-dev jest` | Adds a tool needed only during development |
+| `npm run build` | Runs the `build` script |
+
+Commit `package.json` and `package-lock.json`; never commit `node_modules/`.
+
+A **bundler** (webpack, which Vue CLI uses; Vite; Rollup; Parcel) follows your imports from the entry file and combines everything into a few optimised files for the browser. Along the way it does *tree-shaking*: exports nothing imports are left out of the bundle.
+
+## Objects and `this`
+
+An object literal groups data and the functions that work on it:
 
 ```javascript
 const person = {
   name: "Alice",
-  age: 30,
-  greet: function() {
-    console.log("Hello, I'm " + this.name);
+  greet() {                       // shorthand for greet: function () {...}
+    return "Hello, I'm " + this.name;
   },
-  // ES6 shorthand method syntax:
-  farewell() {
-    console.log("Goodbye from " + this.name);
-  }
 };
 
-person.name;       // "Alice"
-person["age"];     // 30  ← bracket notation (useful for dynamic keys)
-person.greet();    // "Hello, I'm Alice"
+person.name;        // "Alice"
+person["name"];     // same, useful when the key is in a variable
+person.greet();     // "Hello, I'm Alice"
 ```
 
----
+Inside a function, `this` is the object the function was *called on*. It's decided by how the function is called, not by where it was written:
 
-### The `this` Keyword & Execution Context
-> **`this`** refers to the **object that is currently executing the function** — the "execution context".
-
-`this` is **not** determined by where a function is defined, but by **how it is called**:
-
-```javascript
-const obj = {
-  name: "Alice",
-  greet() {
-    console.log(this.name);  // "this" = obj → "Alice"
-  }
-};
-obj.greet();
-
-// But if you detach the function...
-const fn = obj.greet;
-fn();   // "this" = undefined (strict mode) or window (non-strict) → NOT "Alice"
-```
-
-This is one of the most common sources of bugs in JavaScript.
-
-**`this` in arrow functions:**
-Arrow functions do **not** have their own `this` — they inherit `this` from the surrounding lexical scope:
+| Call | `this` is |
+|---|---|
+| `person.greet()` | `person` |
+| `const f = person.greet; f()` | `undefined` in strict mode (the default in modules and classes) |
+| `f.call(bob)` / `f.apply(bob, [...])` | `bob` |
+| `const g = f.bind(bob); g()` | `bob`, permanently |
+| `new Person()` | The new object |
+| Inside an arrow function | Whatever `this` was in the surrounding code |
 
 ```javascript
-const obj = {
-  name: "Alice",
-  greet() {
-    const inner = () => {
-      console.log(this.name);  // inherits "this" from greet() → "Alice"
-    };
-    inner();
-  }
-};
-obj.greet();
-```
-
----
-
-### Controlling `this`: `call()`, `apply()`, `bind()`
-These three methods let you **explicitly set** what `this` refers to when calling a function.
-
-#### `call(thisArg, arg1, arg2, ...)` — Call Immediately with Arguments
-```javascript
-function greet(greeting, punctuation) {
-  console.log(`${greeting}, ${this.name}${punctuation}`);
+function greet(greeting, mark) {
+  return `${greeting}, ${this.name}${mark}`;
 }
-
 const alice = { name: "Alice" };
-const bob   = { name: "Bob" };
 
-greet.call(alice, "Hello", "!");   // "Hello, Alice!"
-greet.call(bob,   "Hi",    ".");   // "Hi, Bob."
+greet.call(alice, "Hello", "!");      // "Hello, Alice!"  (comma-separated arguments)
+greet.apply(alice, ["Hello", "!"]);   // "Hello, Alice!"  (arguments as an array)
+const hiAlice = greet.bind(alice, "Hi");
+hiAlice("?");                         // "Hi, Alice?"     (a new function, called later)
 ```
 
-#### `apply(thisArg, [argsArray])` — Call Immediately with Arguments as Array
-```javascript
-greet.apply(alice, ["Hello", "!"]);  // "Hello, Alice!"
-// Same as call(), but arguments are passed as an array
-```
+Arrow functions don't have their own `this`, which makes them ideal for callbacks inside methods:
 
-> **Memory tip**: `call` = **C**omma-separated args. `apply` = **A**rray of args.
-
-#### `bind(thisArg, ...args)` — Returns a New Function (Doesn't Call Immediately)
 ```javascript
-const greetAlice = greet.bind(alice, "Hello");  // pre-set this AND first arg
-greetAlice("!");   // "Hello, Alice!"
-greetAlice("?");   // "Hello, Alice?"
-```
-
-`bind` is commonly used to preserve `this` when passing methods as callbacks:
-```javascript
-class Timer {
-  constructor() { this.seconds = 0; }
-  
+const timer = {
+  seconds: 0,
   start() {
-    // Without bind, `this` inside the callback would be wrong
-    setInterval(this.tick.bind(this), 1000);
-  }
-  
-  tick() { console.log(++this.seconds); }
-}
-```
-
----
-
-### Object Utility Functions
-Quick recap of the three static helpers:
-
-```javascript
-const obj = { a: 1, b: 2, c: 3 };
-
-Object.keys(obj);     // ["a", "b", "c"]    — array of property names
-Object.values(obj);   // [1, 2, 3]           — array of property values
-Object.entries(obj);  // [["a",1],["b",2],["c",3]]  — array of [key, value] pairs
-```
-
----
-
-## Prototype-based Inheritance
-
-### JavaScript's Inheritance Model
-JavaScript uses **prototype-based inheritance** — objects inherit directly from other objects, not from classes (even though ES6 classes look class-based, they're syntactic sugar over prototypes).
-
-Every JavaScript object has an internal `[[Prototype]]` link (accessible via `__proto__` or `Object.getPrototypeOf()`). When you access a property that doesn't exist on the object itself, JavaScript **walks up the prototype chain** looking for it.
-
----
-
-### The Prototype Chain
-
-```javascript
-const animal = {
-  breathe() { console.log("breathing..."); }
+    setInterval(() => { this.seconds++; }, 1000);   // `this` is still timer
+  },
 };
-
-const dog = {
-  bark() { console.log("Woof!"); }
-};
-
-// Set animal as the prototype of dog
-Object.setPrototypeOf(dog, animal);
-
-dog.bark();     // "Woof!"    ← found on dog itself
-dog.breathe();  // "breathing..." ← NOT on dog, found on animal via prototype
-dog.toString(); // "[object Object]" ← found further up on Object.prototype
 ```
 
-The chain: `dog` → `animal` → `Object.prototype` → `null`
+!!! mistake "Common mistake: arrow functions as Vue methods"
+    In a Vue component, `this` inside a method is the component. That works only for normal methods:
 
----
+    ```javascript
+    methods: {
+      save: () => { this.saving = true; },     // Wrong: `this` is not the component
+      load() { this.loading = true; },         // Right
+    }
+    ```
 
-### Property Lookup (Delegation)
-When you access `obj.prop`:
-1. Check `obj` itself for `prop`
-2. If not found, check `obj.__proto__` (its prototype)
-3. If not found, check `obj.__proto__.__proto__` (prototype's prototype)
-4. Continue until `null` is reached → return `undefined`
+    The rule is the reverse inside a method: for callbacks such as `setTimeout(...)` or `.then(...)`, use an arrow function so `this` stays the component.
 
-This is called **property delegation** — child objects delegate unknown lookups to their prototype.
+## Prototypes and classes
 
----
-
-### Single Inheritance
-JavaScript's prototype chain is **linear** — each object has exactly one prototype. There is no native multiple inheritance (one object cannot directly inherit from two separate prototypes).
-
-```
-MyClass → ParentClass → GrandparentClass → Object.prototype → null
-```
-
-> (Multiple inheritance can be partially simulated with **mixins** — covered in 2.6)
-
----
-
-## ES6 Classes
-
-### Classes as Syntactic Sugar
-ES6 classes do **not** introduce a new inheritance model. They are syntactic sugar over the existing prototype-based system — more readable and familiar to developers coming from Java/Python/C++.
+JavaScript objects inherit from other objects. Each object has a hidden link to its *prototype*. When a property isn't found on the object, JavaScript looks at the prototype, then the prototype's prototype, until it reaches `null`:
 
 ```javascript
-// Old way (constructor function + prototype)
-function Animal(name) {
-  this.name = name;
-}
-Animal.prototype.speak = function() {
-  console.log(this.name + " makes a sound.");
-};
+const animal = { breathe() { return "breathing"; } };
+const dog = Object.create(animal);      // dog's prototype is animal
+dog.bark = () => "Woof!";
 
-// New way (ES6 class — equivalent result)
-class Animal {
-  constructor(name) {
-    this.name = name;
-  }
-
-  speak() {
-    console.log(`${this.name} makes a sound.`);
-  }
-}
-
-const a = new Animal("Cat");
-a.speak();  // "Cat makes a sound."
+dog.bark();       // found on dog
+dog.breathe();    // not on dog, found on animal
+dog.toString();   // found on Object.prototype
+// chain: dog → animal → Object.prototype → null
 ```
 
-Under the hood, `speak` is still placed on `Animal.prototype`.
+Each object has exactly one prototype, so inheritance is single.
 
----
-
-### Class Anatomy
-
-```javascript
-class Vehicle {
-  // Static property (belongs to the class, not instances)
-  static count = 0;
-
-  // Constructor — called with `new Vehicle(...)`
-  constructor(make, model) {
-    this.make = make;    // instance property
-    this.model = model;
-    Vehicle.count++;
-  }
-
-  // Instance method (on prototype)
-  describe() {
-    return `${this.make} ${this.model}`;
-  }
-
-  // Static method (called on the class, not instances)
-  static getCount() {
-    return Vehicle.count;
-  }
-}
-
-const car = new Vehicle("Toyota", "Corolla");
-car.describe();         // "Toyota Corolla"
-Vehicle.getCount();     // 1
-```
-
----
-
-### Subclassing with `extends`
-Create a child class that inherits from a parent:
+**Classes** are a friendlier syntax for the same mechanism. Methods end up on the class's prototype, shared by all instances.
 
 ```javascript
 class Animal {
+  static count = 0;                  // belongs to the class itself
+
   constructor(name) {
-    this.name = name;
+    this.name = name;                // belongs to each instance
+    Animal.count++;
   }
 
-  speak() {
-    console.log(`${this.name} makes a sound.`);
+  speak() {                          // shared, on Animal.prototype
+    return `${this.name} makes a sound.`;
   }
 }
 
 class Dog extends Animal {
   constructor(name, breed) {
-    super(name);         // ← MANDATORY: must call super() before using `this`
+    super(name);                     // must come before using `this`
     this.breed = breed;
   }
 
-  // Override parent method
-  speak() {
-    console.log(`${this.name} barks!`);
-  }
-
-  // New method only on Dog
-  fetch() {
-    console.log(`${this.name} fetches the ball.`);
+  speak() {                          // overrides the parent's method
+    return super.speak() + " Woof!"; // and can still call it
   }
 }
 
-const d = new Dog("Rex", "Labrador");
-d.speak();   // "Rex barks!"     ← overridden
-d.fetch();   // "Rex fetches the ball."
+const rex = new Dog("Rex", "Labrador");
+rex.speak();       // "Rex makes a sound. Woof!"
+Animal.count;      // 1
 ```
 
-> **`super()`** — In a subclass constructor, `super()` calls the parent class constructor. It **must** be called before you can access `this`. Forgetting it throws a `ReferenceError`.
+!!! mistake "Common mistake: using `this` before `super()`"
+    In a subclass constructor, the parent creates the object. Until `super(...)` runs, `this` doesn't exist, and `this.breed = breed` throws a `ReferenceError`. Call `super(...)` first.
 
----
+??? info "Deep dive: constructor functions and mixins"
+    Before ES2015, classes were written as constructor functions with methods added to `.prototype`. You'll still see this in older code:
 
-### `super` for Method Calls
-You can also use `super.methodName()` to call the parent's version of an overridden method:
+    ```javascript
+    function Animal(name) { this.name = name; }
+    Animal.prototype.speak = function () { return this.name + " makes a sound."; };
+    ```
 
-```javascript
-class Dog extends Animal {
-  speak() {
-    super.speak();   // calls Animal.speak() → "Rex makes a sound."
-    console.log(`${this.name} barks too!`);
-  }
-}
-```
+    A class can extend only one parent. To reuse behaviour from several sources, a *mixin* is a function that takes a class and returns a subclass with extra methods:
 
----
+    ```javascript
+    const Serializable = Base => class extends Base {
+      serialize() { return JSON.stringify(this); }
+    };
 
-### Multiple Inheritance & Mixins
-JavaScript classes support only **single inheritance** (`extends` one class). To reuse behavior from multiple sources, use **mixins** — plain functions that add methods to a class's prototype:
+    class User { constructor(name) { this.name = name; } }
+    class SavedUser extends Serializable(User) {}
 
-```javascript
-// Mixin: a function that returns a class with extra methods
-const Serializable = (Base) => class extends Base {
-  serialize() {
-    return JSON.stringify(this);
-  }
-};
+    new SavedUser("Asha").serialize();   // '{"name":"Asha"}'
+    ```
 
-const Validatable = (Base) => class extends Base {
-  validate() {
-    return Object.keys(this).every(k => this[k] !== null);
-  }
-};
-
-class User {
-  constructor(name, email) {
-    this.name = name;
-    this.email = email;
-  }
-}
-
-// Apply both mixins
-class EnhancedUser extends Serializable(Validatable(User)) {}
-
-const u = new EnhancedUser("Alice", "alice@example.com");
-u.serialize();  // '{"name":"Alice","email":"alice@example.com"}'
-u.validate();   // true
-```
-
-> Mixins are a common pattern for achieving mixin-style composition without true multiple inheritance.
-
----
+    Vue 2 has its own `mixins` option built on the same idea, though composing with plain functions is usually clearer.
 
 ## Summary
 
@@ -590,21 +264,17 @@ u.validate();   // true
     - Classes are syntactic sugar over prototypes. A property lookup walks up the prototype chain.
     - Vue components and Vuex stores are configured with plain objects, while ES modules organise them into files.
 
-| Concept | Key Idea | Key Syntax / Tool |
-|---------|----------|-------------------|
-| **Modules** | Encapsulate code, explicit imports/exports | `import` / `export` |
-| **Script tag** | Global scope, no isolation | `<script src="...">` |
-| **CommonJS** | Sync loading, Node.js standard | `require()` / `module.exports` |
-| **AMD** | Async loading for browsers | `define()` (RequireJS) |
-| **ES6 Modules** | Native, static, async, tree-shakeable | `import` / `export` |
-| **Node.js** | JS runtime outside browser | `node app.js` |
-| **npm** | Package manager + scripts | `npm install`, `package.json` |
-| **Bundlers** | Combine modules for browser delivery | Webpack, Vite, Rollup |
-| **`this`** | Execution context of a function | Depends on call site |
-| **`call/apply/bind`** | Explicitly set `this` | `.call()`, `.apply()`, `.bind()` |
-| **Prototypes** | Delegation-based inheritance chain | `[[Prototype]]`, `__proto__` |
-| **ES6 Classes** | Syntactic sugar over prototypes | `class`, `extends`, `super()` |
-| **Mixins** | Simulate multiple inheritance | HOF returning a class |
+??? abstract "Recap card"
+    | Concept | Key idea | Syntax or tool |
+    |---|---|---|
+    | **Modules** | Own scope; explicit exports and imports | `import` / `export` |
+    | **CommonJS** | Node's older module system | `require()` / `module.exports` |
+    | **npm** | Install packages, run scripts | `npm install`, `package.json` |
+    | **Bundlers** | Combine modules for the browser; drop unused code | webpack (Vue CLI), Vite |
+    | **`this`** | Set by how a function is called | `obj.method()`, `call`, `apply`, `bind` |
+    | **Arrow functions** | Inherit `this` from around them | `() => {}` |
+    | **Prototypes** | Lookups walk up a chain of objects | `Object.create`, `Object.getPrototypeOf` |
+    | **Classes** | Nicer syntax over prototypes | `class`, `extends`, `super` |
 
 ## Check yourself
 
@@ -636,3 +306,9 @@ Try to answer before opening each answer.
 
     ??? success "Show answer"
         The parent constructor creates and initialises the object. Until `super()` runs, `this` doesn't exist in a derived class, and using it throws a `ReferenceError`.
+
+!!! quiz "Question 4"
+    A Vue component has `methods: { refresh: () => { this.items = []; } }`. Clicking the button throws "Cannot set properties of undefined". Why?
+
+    ??? success "Show answer"
+        Arrow functions take `this` from the surrounding code, not from the component, so `this` isn't the Vue instance. Write it as a normal method: `refresh() { this.items = []; }`.

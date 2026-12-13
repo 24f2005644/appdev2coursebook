@@ -17,14 +17,14 @@
 
 ## Presentation & Logic Layers
 
-Modern web applications are built with a **clear separation between what the user sees and what processes the data**. This separation is fundamental to maintainability and scalability.
+Modern web applications are built with a clear separation between what the user sees and what processes the data. This separation is fundamental to maintainability and scalability.
 
 ### The Presentation Layer
 
-The presentation layer is responsible for **how information is displayed** to the user. It lives entirely in the browser (client-side).
+The presentation layer is responsible for how information is displayed to the user. It lives entirely in the browser (client-side).
 
 #### HTML — Semantic Markup
-- **HTML (HyperText Markup Language)** provides the **structure and meaning** of content
+- **HTML (HyperText Markup Language)** provides the structure and meaning of content
 - "Semantic" means tags convey meaning, not just appearance:
 
 | Tag | Semantic Meaning |
@@ -38,7 +38,7 @@ The presentation layer is responsible for **how information is displayed** to th
 | `<button>` | Clickable action trigger |
 
 - **Non-semantic** (avoid overusing): `<div>`, `<span>` — have no meaning, just group elements
-- Proper semantic HTML improves: **accessibility (screen readers)**, **SEO (search indexing)**, and **maintainability**
+- Proper semantic HTML improves: accessibility (screen readers), **SEO (search indexing)**, and maintainability
 
 #### CSS — Layout and Styling
 - **CSS (Cascading Style Sheets)** controls **visual presentation**: colors, fonts, spacing, layout, animations
@@ -47,11 +47,11 @@ The presentation layer is responsible for **how information is displayed** to th
   - **Flexbox**: One-dimensional layout (rows OR columns)
   - **CSS Grid**: Two-dimensional layout (rows AND columns simultaneously)
 - CSS is intentionally decoupled from HTML — the same HTML can look completely different with different stylesheets
-- This enables **themes**, **responsive design** (different layouts for mobile vs. desktop), and **design consistency**
+- This enables themes, **responsive design** (different layouts for mobile vs. desktop), and design consistency
 
 ### The Logic Layer
 
-The logic layer is responsible for **what the application does** — processing, storing, and serving data. It runs on a server (server-side).
+The logic layer is responsible for what the application does — processing, storing, and serving data. It runs on a server (server-side).
 
 #### Python with Flask
 - **Flask** is a lightweight Python web microframework
@@ -94,7 +94,7 @@ flowchart TD
 ### Breaking Down Each Component
 
 #### Model — Data & Business Logic
-- Represents the **data structure** and **business rules** of the application
+- Represents the data structure and business rules of the application
 - Interacts directly with the database
 - Contains validation, computations, relationships
 - Example (Flask-SQLAlchemy):
@@ -107,8 +107,8 @@ flowchart TD
   ```
 
 #### View — Presentation
-- Responsible for **rendering data** into a format the user can see (HTML pages, JSON responses)
-- Should contain **no business logic** — only display logic
+- Responsible for rendering data into a format the user can see (HTML pages, JSON responses)
+- Should contain no business logic — only display logic
 - In Flask, views are Jinja2 templates:
   ```html
   <!-- user_profile.html -->
@@ -121,7 +121,7 @@ flowchart TD
   ```
 
 #### Controller — Request Orchestration
-- **Receives user requests**, decides what to do, and **coordinates** between Model and View
+- **Receives user requests**, decides what to do, and coordinates between Model and View
 - The "traffic controller" of the application
 - In Flask, controllers are route handler functions:
   ```python
@@ -150,16 +150,16 @@ flowchart TD
 ### REST Principles & Sessions
 
 #### HTTP is Stateless by Design
-- Every HTTP request is **completely independent** — the server has no memory of previous requests
+- Every HTTP request is completely independent — the server has no memory of previous requests
 - Problem: Web apps need to maintain **stateful experiences** (e.g., logged-in users, shopping carts)
 - Solution: **Sessions & Cookies**
-  - The server creates a **session** upon login, stores session data server-side
+  - The server creates a session upon login, stores session data server-side
   - A **session ID** is stored in a cookie on the client's browser
   - Every subsequent request sends the cookie, allowing the server to identify the user
   - Result: Stateful user experience over a stateless protocol
 
 #### REST (Representational State Transfer)
-REST is an **architectural style** for designing web APIs, not a protocol or standard. Key principles:
+REST is an architectural style for designing web APIs, not a protocol or standard. Key principles:
 
 | Constraint | Description |
 |---|---|
@@ -182,7 +182,7 @@ REST is an **architectural style** for designing web APIs, not a protocol or sta
 
 ### APIs: Decoupling Data from Presentation
 
-An **API (Application Programming Interface)** in web terms typically means an **HTTP endpoint that returns structured data** (usually JSON) rather than an HTML page.
+An API (Application Programming Interface) in web terms typically means an HTTP endpoint that returns structured data (usually JSON) rather than an HTML page.
 
 #### Why Decouple?
 - **Traditional approach**: Flask route → renders HTML → sends complete page to browser
@@ -223,7 +223,7 @@ flowchart LR
 
 ### Pragmatic RESTful APIs vs. Strict REST
 
-**Strictly RESTful** APIs follow all REST constraints perfectly. In practice, most real-world APIs are **"RESTful" (pragmatic REST)** — they use HTTP methods and resource-based URLs but don't strictly adhere to every constraint.
+**Strictly RESTful** APIs follow all REST constraints perfectly. In practice, most real-world APIs are "RESTful" (pragmatic REST) — they use HTTP methods and resource-based URLs but don't strictly adhere to every constraint.
 
 | Strict REST | Pragmatic REST (Common in practice) |
 |---|---|
@@ -232,7 +232,7 @@ flowchart LR
 | Strict resource URLs | May include action-based endpoints like `/login`, `/search` |
 | Strict status code usage | May use `200 OK` for everything with error messages in body |
 
-> The course acknowledges this pragmatism — real applications often blend REST principles with practical needs. **Dogmatic adherence to REST is less important than building systems that work well.**
+> The course acknowledges this pragmatism — real applications often blend REST principles with practical needs. Dogmatic adherence to REST is less important than building systems that work well.
 
 ---
 
@@ -255,6 +255,15 @@ These are often confused but are distinct concepts:
   - Token-based auth (JWT — JSON Web Tokens)
   - OAuth2 (login with Google/GitHub)
   - Multi-factor authentication (MFA)
+
+!!! mistake "Common mistake: checking login but not permission"
+    ```python
+    @app.delete("/api/courses/<int:id>")
+    @login_required                      # only checks that *someone* is logged in
+    def delete_course(id): ...
+    ```
+
+    Any logged-in student can now delete courses. Authentication answers "who are you?"; authorization answers "are you allowed to do this?". Check the user's role too, for example `if current_user.role != "admin": abort(403)`.
 
 ### Role-Based Access Control (RBAC)
 

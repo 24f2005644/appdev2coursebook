@@ -19,13 +19,13 @@
 
 ## Context & Motivation: Why Inter-Service Messaging?
 
-In modern web applications, monolithic architectures are broken down into **microservices** or independent components (e.g., Frontend Web Server, Authentication Service, Background Workers, Email Notification Service, Database, and Media/Image Processing Service).
+In modern web applications, monolithic architectures are broken down into microservices or independent components (e.g., Frontend Web Server, Authentication Service, Background Workers, Email Notification Service, Database, and Media/Image Processing Service).
 
 These independent components must communicate to complete business workflows. For example:
 - A user uploads an avatar image $\rightarrow$ The frontend needs to notify the image processing service to generate thumbnails.
 - An order is placed $\rightarrow$ Payment service, inventory service, and email confirmation service need to coordinate.
 
-How these services talk to each other defines the **coupling**, **scalability**, and **reliability** of the system.
+How these services talk to each other defines the coupling, scalability, and reliability of the system.
 
 ---
 
@@ -90,11 +90,14 @@ Traditional message queues (typically implemented inside an internal private net
 - **Data Warehousing & Analytics**: Streaming audit logs and user activity events to long-term storage.
 - **Database Synchronization**: Propagating writes to secondary read-replicas or Elasticsearch indexes.
 
+!!! mistake "Common mistake: assuming each message arrives exactly once"
+    Most brokers promise *at-least-once* delivery: if a consumer crashes before acknowledging a message, the broker sends it again. So a "charge the card" message can be processed twice. Make consumers *idempotent*: record each message's ID and skip ones you've already handled.
+
 ---
 
 ## The Transition: What About Internet-Distributed Services?
 
-Traditional message queues work smoothly within a **single organization's managed infrastructure**, but modern web ecosystems operate across the **public internet** between distinct, autonomous organizations:
+Traditional message queues work smoothly within a single organization's managed infrastructure, but modern web ecosystems operate across the public internet between distinct, autonomous organizations:
 
 ```mermaid
 graph TD
@@ -114,7 +117,7 @@ graph TD
 1. **No Common Message Broker**: Organization A (e.g., your app) and Organization B (e.g., GitHub or Stripe) cannot share a private RabbitMQ/Kafka cluster due to security, firewall, network isolation, and liability reasons.
 2. **Public Endpoint Exposure**: Services across the internet communicate via standard public protocols, specifically **HTTP/HTTPS**.
 3. **Relaxed Guarantees**: Delivery ordering or complex distributed transaction locks across third-party internet services are neither practical nor required.
-4. **Need for Simplicity**: What is needed is **lightweight messaging** built on open, ubiquitous standards (like REST / HTTP POST callbacks).
+4. **Need for Simplicity**: What is needed is lightweight messaging built on open, ubiquitous standards (like REST / HTTP POST callbacks).
 
 ---
 
@@ -127,8 +130,8 @@ graph TD
 
 ### Transition to Next Topic
 
-- **Internal / Microservice Messaging** $\rightarrow$ Solved efficiently with **Message Queues / Brokers** (RabbitMQ, Redis, Celery).
-- **Cross-Organization / Internet-Distributed Messaging** $\rightarrow$ Requires **Lightweight API Calls & Webhooks** using standard HTTP infrastructure.
+- **Internal / Microservice Messaging** $\rightarrow$ Solved efficiently with Message Queues / Brokers (RabbitMQ, Redis, Celery).
+- **Cross-Organization / Internet-Distributed Messaging** $\rightarrow$ Requires Lightweight API Calls & Webhooks using standard HTTP infrastructure.
 
 ## Check yourself
 

@@ -375,6 +375,9 @@ This design guarantees that every state change is:
 
 This is exactly what **Vuex** implements.
 
+!!! mistake "Common mistake: putting everything in global state"
+    Once a store exists, it's tempting to put every value in it: the text of a search box, whether a dropdown is open, which tab is selected. The store fills with noise, and each component becomes harder to reuse. Keep state local unless more than one distant component needs it. Good global candidates are the logged-in user, the cart and shared lists of data.
+
 ---
 
 ## Ecosystem Perspectives: Flux, Redux & Elm

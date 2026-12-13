@@ -18,7 +18,7 @@ Many of JavaScript's quirks make sense once you know how it started. This page f
 
 ## 1995: a "glue language" built in ten days
 
-In 1995 the web was a few years old, and browsers mostly displayed static documents. **Netscape Navigator**, the dominant browser, wanted pages to respond to the user. Netscape hired **Brendan Eich**, who wrote the first version of the language in about **ten days**.
+In 1995 the web was a few years old, and browsers mostly displayed static documents. **Netscape Navigator**, the dominant browser, wanted pages to respond to the user. Netscape hired **Brendan Eich**, who wrote the first version of the language in about ten days.
 
 It was meant to be a small **"glue" language**: easy enough for web designers and beginners to add simple behaviour to a page, such as checking a form, and to connect the page to heavier **Java applets**, which were expected to do the serious work. It was not designed for the large applications it runs today.
 
@@ -39,7 +39,7 @@ The language was called **Mocha** during development, shipped as **LiveScript** 
 
 Until then, getting new data meant loading a whole new page: a blank flash, a lost scroll position, and a wait.
 
-In 1999 Microsoft had added `XMLHttpRequest` to Internet Explorer, for the web version of Outlook. It let JavaScript fetch data from the server **in the background** and update just part of the page, but few people noticed. In February 2005 Jesse James Garrett gave the technique a name, **Ajax** (Asynchronous JavaScript and XML), and two Google products showed what it could do:
+In 1999 Microsoft had added `XMLHttpRequest` to Internet Explorer, for the web version of Outlook. It let JavaScript fetch data from the server in the background and update just part of the page, but few people noticed. In February 2005 Jesse James Garrett gave the technique a name, **Ajax** (Asynchronous JavaScript and XML), and two Google products showed what it could do:
 
 - **Google Maps** loaded new map tiles in the background as you dragged, instead of reloading the page for every pan.
 - **Google Suggest** showed search suggestions as you typed, fetching them on each keystroke.
@@ -66,7 +66,7 @@ With Netscape's JavaScript and Microsoft's JScript drifting apart, there was no 
 So:
 
 - **ECMAScript** is the specification: the rulebook.
-- **JavaScript** is what you actually run: an implementation of that rulebook in an **engine**. The main engines are **V8** (Chrome, Edge and Node.js), **SpiderMonkey** (Firefox) and **JavaScriptCore** (Safari). Each is written independently, and all follow the same specification.
+- **JavaScript** is what you actually run: an implementation of that rulebook in an engine. The main engines are **V8** (Chrome, Edge and Node.js), **SpiderMonkey** (Firefox) and **JavaScriptCore** (Safari). Each is written independently, and all follow the same specification.
 
 ### Versions
 
@@ -104,9 +104,9 @@ Not every browser supports every feature, so you have a few options:
     }
     ```
 
-    Polyfills work for missing **functions and objects** (`includes`, `Promise`, `fetch`). They can't add new **syntax**. The core-js library provides most of them.
+    Polyfills work for missing **functions and objects** (`includes`, `Promise`, `fetch`). They can't add new syntax. The core-js library provides most of them.
 
-4. **Transpile new syntax.** A **transpiler** rewrites modern code as older, equivalent code. **Babel** is the best known, and Vue CLI runs it for you:
+4. **Transpile new syntax.** A transpiler rewrites modern code as older, equivalent code. **Babel** is the best known, and Vue CLI runs it for you:
 
     ```javascript
     // What you write
@@ -121,13 +121,16 @@ Not every browser supports every feature, so you have a few options:
 
     **TypeScript**, JavaScript with type annotations, is compiled to plain JavaScript in the same way.
 
+!!! mistake "Common mistake: using a feature only your browser has"
+    You test in the latest Chrome and use `courses.toSorted(...)` (ES2023). It works for you, but a student on an older phone browser sees `toSorted is not a function`. Check a feature's browser support on MDN or caniuse.com before relying on it, or let your build tool add the polyfills.
+
 ---
 
 ## JavaScript outside the browser
 
-**Node.js** (2009, by Ryan Dahl) took Chrome's V8 engine out of the browser and added what a server needs: files, networking and access to the operating system. For the first time, one language could run both the frontend and the backend. Its package registry, **npm**, became the largest in the world, and the tools you use for Vue (Vue CLI, Vite, Babel) run on Node.
+**Node.js** (2009, by Ryan Dahl) took Chrome's V8 engine out of the browser and added what a server needs: files, networking and access to the operating system. For the first time, one language could run both the frontend and the backend. Its package registry, npm, became the largest in the world, and the tools you use for Vue (Vue CLI, Vite, Babel) run on Node.
 
-**Deno** (2018) is Ryan Dahl's second attempt, fixing what he regretted about Node: programs have **no access** to files or the network unless you grant it with flags such as `--allow-net`, it runs TypeScript directly, and it comes with a large standard library. Since Deno 2 (2024) it can also use npm packages. **Bun** (2023) is another fast, Node-compatible runtime.
+**Deno** (2018) is Ryan Dahl's second attempt, fixing what he regretted about Node: programs have no access to files or the network unless you grant it with flags such as `--allow-net`, it runs TypeScript directly, and it comes with a large standard library. Since Deno 2 (2024) it can also use npm packages. **Bun** (2023) is another fast, Node-compatible runtime.
 
 ---
 
@@ -137,7 +140,7 @@ Not every browser supports every feature, so you have a few options:
     - JavaScript was built in 1995 in about 10 days, to add small bits of interactivity to pages. Many of its quirks come from that.
     - Ajax (about 2005) let pages fetch data in the background, which made apps like Gmail and Google Maps possible.
     - ECMAScript is the standard and JavaScript is an implementation of it. TC39 evolves it, with yearly releases since ES2015 (ES6).
-    - **Polyfill**: adds a missing *API* (for example `Promise`). **Transpiler** (Babel): rewrites new *syntax* (for example `=>`) into older syntax.
+    - **Polyfill**: adds a missing *API* (for example `Promise`). Transpiler (Babel): rewrites new *syntax* (for example `=>`) into older syntax.
 
 ## Check yourself
 
@@ -147,7 +150,7 @@ Try to answer before opening each answer.
     You use `Array.prototype.includes` and arrow functions, and must support an old browser. Which needs a polyfill and which needs transpiling?
 
     ??? success "Show answer"
-        `includes` is a missing **API**, so it needs a polyfill. Arrow functions are new **syntax**, so Babel must transpile them, because a polyfill can't add syntax.
+        `includes` is a missing **API**, so it needs a polyfill. Arrow functions are new syntax, so Babel must transpile them, because a polyfill can't add syntax.
 
 !!! quiz "Question 2"
     Why is the language standard called ECMAScript and not JavaScript?

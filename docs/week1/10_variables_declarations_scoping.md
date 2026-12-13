@@ -28,8 +28,8 @@
 A **variable** is a named binding between an identifier and a value stored in system memory. How a programming language manages variables—how they are declared, where they are visible (scoping), and how their lifecycles are managed in memory (hoisting and garbage collection)—forms the backbone of its execution model.
 
 JavaScript's variable system has a dramatic history:
-- From **1995 to 2015 (ES1 to ES5)**, JavaScript had only one declaration keyword: `var`. Variables were function-scoped, hoisted with an initial value of `undefined`, and if you forgot to type `var`, JavaScript quietly created an accidental global variable.
-- In **2015 (ES6 / ECMAScript 2015)**, TC39 overhauled the language by introducing `let` and `const`. These introduced true **block scoping**, the **Temporal Dead Zone (TDZ)**, and **binding immutability**, solving two decades of bugs and architectural pitfalls.
+- From 1995 to 2015 (ES1 to ES5), JavaScript had only one declaration keyword: `var`. Variables were function-scoped, hoisted with an initial value of `undefined`, and if you forgot to type `var`, JavaScript quietly created an accidental global variable.
+- In 2015 (ES6 / ECMAScript 2015), TC39 overhauled the language by introducing `let` and `const`. These introduced true block scoping, the Temporal Dead Zone (TDZ), and binding immutability, solving two decades of bugs and architectural pitfalls.
 
 Understanding the difference between the legacy paradigm (`var`) and the modern standard (`let` / `const`) is essential for maintaining existing codebases and building modern, bug-free web applications.
 
@@ -71,10 +71,10 @@ x = 10
 total_users = 100
 ```
 
-In JavaScript, variables **must be explicitly declared** using a keyword (`let`, `const`, or legacy `var`).
+In JavaScript, variables must be explicitly declared using a keyword (`let`, `const`, or legacy `var`).
 
 #### The Accidental Global Disaster (Sloppy Mode):
-If you assign a value to an identifier in JavaScript without declaring it first, JavaScript does not throw a syntax error in non-strict (sloppy) mode. Instead, it navigates all the way up the scope chain and, failing to find the variable, **creates it as a global property on the global object** (`window` in browsers, `global` in Node.js):
+If you assign a value to an identifier in JavaScript without declaring it first, JavaScript does not throw a syntax error in non-strict (sloppy) mode. Instead, it navigates all the way up the scope chain and, failing to find the variable, creates it as a global property on the global object (`window` in browsers, `global` in Node.js):
 
 ```javascript
 function calculateTax() {
@@ -108,7 +108,7 @@ function calculateTax() {
 
 ### JavaScript vs. C / C++ / Java: Dynamic Typing
 
-Languages like C, C++, and Java are **statically typed**. In these languages, the variable itself is bound to a fixed data type, and the compiler enforces type checks before execution:
+Languages like C, C++, and Java are statically typed. In these languages, the variable itself is bound to a fixed data type, and the compiler enforces type checks before execution:
 
 ```c
 /* C / C++: Static typing */
@@ -116,7 +116,7 @@ int age = 25;
 age = "twenty-five"; /* COMPILE ERROR: incompatible types */
 ```
 
-JavaScript is **dynamically typed**. The variable is simply an identifier bound to a memory location. **Types belong to values, not variables.** Any variable can hold any data type at any time during execution:
+JavaScript is dynamically typed. The variable is simply an identifier bound to a memory location. Types belong to values, not variables. Any variable can hold any data type at any time during execution:
 
 ```javascript
 let data = 42;          // data holds a Number
@@ -157,7 +157,7 @@ Each inner scope can see the variables of the scopes around it, but not the othe
 ---
 
 ### Global Scope
-A variable declared outside of any function or block resides in the **global scope**. It can be read and modified from anywhere in the application.
+A variable declared outside of any function or block resides in the global scope. It can be read and modified from anywhere in the application.
 
 - **In the Browser**: The global object is `window`.
 - **In Node.js**: The global object is `global`.
@@ -171,7 +171,7 @@ A variable declared outside of any function or block resides in the **global sco
 ---
 
 ### Module Scope
-When JavaScript files are loaded as ES modules (e.g., `<script type="module" src="app.js">` or using `import`/`export` syntax), the top level of the file is **module-scoped**, not global-scoped.
+When JavaScript files are loaded as ES modules (e.g., `<script type="module" src="app.js">` or using `import`/`export` syntax), the top level of the file is module-scoped, not global-scoped.
 
 Variables declared at the top of a module are private to that file unless explicitly shared via the `export` keyword:
 
@@ -202,7 +202,7 @@ console.log(userId);      // ReferenceError: userId is not defined
 console.log(role);        // ReferenceError: role is not defined
 ```
 
-Historically (before ES6), functions were the **only** mechanism JavaScript had to create a new scope. This forced developers to write complex IIFEs (Immediately Invoked Function Expressions) simply to create temporary variables without leaking them into the surrounding code.
+Historically (before ES6), functions were the only mechanism JavaScript had to create a new scope. This forced developers to write complex IIFEs (Immediately Invoked Function Expressions) simply to create temporary variables without leaking them into the surrounding code.
 
 ---
 
@@ -236,7 +236,7 @@ console.log(blockScopedConst);   // ReferenceError: blockScopedConst is not defi
 ### Lexical Scoping & The Scope Chain
 
 JavaScript uses **lexical scoping** (also known as static scoping):
-- The scope of an identifier is determined by **where it is physically written in the source code**, not where or how the function is called at runtime.
+- The scope of an identifier is determined by where it is physically written in the source code, not where or how the function is called at runtime.
 - When an identifier is referenced, the JavaScript engine performs an identifier resolution by traversing up the **Scope Chain**:
   1. Searches the current local block / function.
   2. If not found, searches the enclosing (outer) block / function.
@@ -266,13 +266,13 @@ console.log("Outside:", score);    // 100 (outer unchanged)
 
 | Feature | `var` (Legacy ES1) | `let` (Modern ES6) | `const` (Modern ES6) |
 | :--- | :--- | :--- | :--- |
-| **Scope** | **Function scope** (ignores blocks) | **Block scope** `{ ... }` | **Block scope** `{ ... }` |
-| **Hoisting Behavior** | Hoisted and initialized to `undefined` | Hoisted into **Temporal Dead Zone (TDZ)** | Hoisted into **Temporal Dead Zone (TDZ)** |
-| **Re-declaration** | **Allowed** within same scope | **Forbidden** (Throws `SyntaxError`) | **Forbidden** (Throws `SyntaxError`) |
-| **Re-assignment** | **Allowed** | **Allowed** | **Forbidden** (Throws `TypeError`) |
-| **Initial Value Required?** | No (defaults to `undefined`) | No (defaults to `undefined`) | **Yes** (Throws `SyntaxError` if omitted) |
-| **Global Object Property** | Creates property on `window`/`global` | Does **not** attach to global object | Does **not** attach to global object |
-| **Modern Recommendation** | **NEVER USE** | Use when reassignment is needed | **DEFAULT TO THIS** |
+| **Scope** | Function scope (ignores blocks) | Block scope `{ ... }` | Block scope `{ ... }` |
+| **Hoisting Behavior** | Hoisted and initialized to `undefined` | Hoisted into Temporal Dead Zone (TDZ) | Hoisted into Temporal Dead Zone (TDZ) |
+| **Re-declaration** | Allowed within same scope | Forbidden (Throws `SyntaxError`) | Forbidden (Throws `SyntaxError`) |
+| **Re-assignment** | Allowed | Allowed | Forbidden (Throws `TypeError`) |
+| **Initial Value Required?** | No (defaults to `undefined`) | No (defaults to `undefined`) | Yes (Throws `SyntaxError` if omitted) |
+| **Global Object Property** | Creates property on `window`/`global` | Does not attach to global object | Does not attach to global object |
+| **Modern Recommendation** | NEVER USE | Use when reassignment is needed | DEFAULT TO THIS |
 
 ---
 
@@ -303,7 +303,7 @@ for (var i = 0; i < 3; i++) {
 ```
 
 **Why does this happen?**
-1. Because `var` is function-scoped, there is **only one single `i` variable** allocated in memory for all iterations of the loop.
+1. Because `var` is function-scoped, there is only one single `i` variable allocated in memory for all iterations of the loop.
 2. The `setTimeout` callbacks are asynchronous and are scheduled to execute after the loop finishes.
 3. By the time the callbacks fire 100ms later, the loop has completed, and `i` has incremented to `3`.
 4. All three callbacks reference the *exact same* single memory binding for `i`, printing `3, 3, 3`.
@@ -317,7 +317,7 @@ for (let i = 0; i < 3; i++) {
 }
 // Output: 0, 1, 2 (Correct!)
 ```
-**Why?** The ECMAScript specification explicitly defines that for `for (let ...)` loops, JavaScript **creates a brand-new lexical binding of `i` for each iteration**. Each callback captures its own isolated copy of `i`.
+**Why?** The ECMAScript specification explicitly defines that for `for (let ...)` loops, JavaScript creates a brand-new lexical binding of `i` for each iteration. Each callback captures its own isolated copy of `i`.
 
 #### Hazard C: Accidental Re-declaration
 `var` allows the same variable name to be re-declared within the same scope without warning:
@@ -342,13 +342,13 @@ count = count + 5; // Valid
 ```
 
 #### What is the Temporal Dead Zone (TDZ)?
-Many beginners are told: *"var is hoisted, but let and const are not hoisted."* **This is a technical misconception.**
+Many beginners are told: *"var is hoisted, but let and const are not hoisted."* This is a technical misconception.
 
-In JavaScript, **all declarations (`var`, `let`, `const`, `function`, `class`) are hoisted** to the top of their enclosing scope during the compilation/creation phase. 
+In JavaScript, all declarations (`var`, `let`, `const`, `function`, `class`) are hoisted to the top of their enclosing scope during the compilation/creation phase. 
 
 The critical difference is how they are initialized:
 - `var`: Hoisted and **immediately initialized to `undefined`**.
-- `let` and `const`: Hoisted, but **left uninitialized**. They enter the **Temporal Dead Zone (TDZ)**.
+- `let` and `const`: Hoisted, but left uninitialized. They enter the Temporal Dead Zone (TDZ).
 
 > **Definition**: The **Temporal Dead Zone** is the temporal span between entering the scope where the variable is declared and the actual line of code where the variable is initialized. Accessing a variable while it is in the TDZ immediately throws a `ReferenceError`.
 
@@ -375,13 +375,23 @@ let text = "global";
 ```
 The error proves that the inner `let text` was hoisted and shadowed the outer `text`, but because execution had not reached the declaration line yet, reading it was forbidden.
 
+!!! mistake "Common mistake: re-declaring a variable inside a block"
+    ```javascript
+    let total = 0;
+    for (const item of cart) {
+      let total = total + item.price;   // ReferenceError: Cannot access 'total' before initialization
+    }
+    ```
+
+    The inner `let total` creates a *new* variable for the block, and the right-hand side refers to that one, which is still in its temporal dead zone. Drop the `let` to update the outer variable: `total += item.price`.
+
 ---
 
 ### Modern `const`: Immutable Bindings vs. Mutable Values
 
 A variable declared with `const` has the same scoping and TDZ rules as `let`, with two critical differences:
-1. It **must be initialized** immediately upon declaration.
-2. The identifier **cannot be reassigned**.
+1. It must be initialized immediately upon declaration.
+2. The identifier cannot be reassigned.
 
 ```javascript
 const maxLimit = 100;
@@ -399,9 +409,9 @@ This is one of the most frequently tested concepts in JavaScript interviews and 
 !!! warning
     **`const` prevents REASSIGNMENT of the identifier; it does NOT make objects or arrays immutable!**
 
-When you assign an Object or Array to a variable, the variable stores a **memory address (reference)** pointing to the heap memory where the object data lives. 
+When you assign an Object or Array to a variable, the variable stores a memory address (reference) pointing to the heap memory where the object data lives. 
 
-`const` guarantees that the variable will always point to that exact same memory address. It does **not** protect the internal contents of that object from being modified (mutated).
+`const` guarantees that the variable will always point to that exact same memory address. It does not protect the internal contents of that object from being modified (mutated).
 
 ```javascript
 // Example 1: Arrays with const
@@ -461,7 +471,7 @@ Common causes of unintended memory leaks related to variable declarations:
 - **Accidental closures in timer loops**: Retaining variables in memory indefinitely through `setInterval`.
 
 ### Historical Namespace Isolation: IIFEs
-Before ES6 introduced modules and block scope, JavaScript developers had to wrap entire files and libraries in **Immediately Invoked Function Expressions (IIFEs)** to prevent polluting the global namespace:
+Before ES6 introduced modules and block scope, JavaScript developers had to wrap entire files and libraries in Immediately Invoked Function Expressions (IIFEs) to prevent polluting the global namespace:
 
 ```javascript
 // The Pre-ES6 Pattern: IIFE
@@ -482,7 +492,7 @@ console.log(typeof privateKey); // "undefined" (not leaked!)
 ```
 
 ### The Modern Solution: ES Modules (ESM)
-Today, **ES Modules have made IIFEs obsolete for namespace isolation**:
+Today, ES Modules have made IIFEs obsolete for namespace isolation:
 - Every file loaded with `<script type="module">` or bundled via modern tools (Vite, Webpack) automatically has its own private scope.
 - Variables do not leak into the global environment.
 - Only items explicitly marked with `export` are accessible to other modules.
@@ -514,7 +524,7 @@ Today, **ES Modules have made IIFEs obsolete for namespace isolation**:
 2. **Use `let` only when reassignment is mandatory**: Loop counters (`for (let i = 0; ...)`), accumulators, and state flags that change values over time.
 3. **Never use `var` in modern JavaScript**: It is a legacy keyword that breaks block scoping, hoists with `undefined`, permits silent re-declarations, and introduces subtle asynchronous bugs.
 4. **Remember the TDZ**: Variables declared with `let` and `const` exist throughout their block scope, but cannot be read or written until execution passes their declaration.
-5. **Remember `const` mutability**: `const` freezes the **binding**, not the **value**. Arrays and objects declared with `const` can still be mutated unless locked with `Object.freeze()`.
+5. **Remember `const` mutability**: `const` freezes the binding, not the value. Arrays and objects declared with `const` can still be mutated unless locked with `Object.freeze()`.
 
 ## Check yourself
 
@@ -547,4 +557,4 @@ Try to answer before opening each answer.
     ```
 
     ??? success "Show answer"
-        A `ReferenceError`. `x` is hoisted but sits in the **temporal dead zone** until its declaration runs. With `var x` it would print `undefined` instead.
+        A `ReferenceError`. `x` is hoisted but sits in the temporal dead zone until its declaration runs. With `var x` it would print `undefined` instead.

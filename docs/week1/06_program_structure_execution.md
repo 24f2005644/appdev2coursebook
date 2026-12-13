@@ -325,6 +325,9 @@ init();
 
 This structure is convention, not enforced by the language.
 
+!!! mistake "Common mistake: running browser code in Node (or the reverse)"
+    Running a browser script with `node app.js` fails with `ReferenceError: document is not defined`, because Node has no page and no DOM. The reverse also fails: `require("fs")` doesn't exist in a browser. Know which environment a file is written for: the language is the same, but the available objects differ.
+
 ---
 
 ### Comments

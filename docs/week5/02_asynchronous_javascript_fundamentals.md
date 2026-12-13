@@ -18,63 +18,17 @@
 
 ---
 
-## The Need for Asynchronous Operations
+## Why network calls must be asynchronous
 
-### The Core Problem: Factors Outside Our Control
+How long a request takes depends on things neither your code nor the server controls: the distance to the server, a weak mobile signal, how busy the server is, the DNS lookup and the TLS handshake. The same request can take 50 ms or 5 seconds.
 
-When a web app fetches data from a server, the duration of that operation is determined by factors **completely outside the control** of both the client and the server code:
+Meanwhile, the browser's **main thread** does everything else as well: it runs all your JavaScript, handles clicks, keys and scrolling, works out the layout, and paints the screen, ideally 60 times a second (a frame every 16 ms or so). If that thread sat waiting for a response, the page would freeze exactly as in the opening problem, until the browser offered to kill the script.
 
-- **Network latency** — physical distance data must travel, routing hops, undersea cables
-- **Network disruptions** — packet loss, mobile handoffs, intermittent connectivity
-- **Server load** — the remote server may be handling thousands of simultaneous requests, causing queuing delays
-- **DNS resolution delays** — converting a domain name to an IP address takes time
-- **TLS/SSL handshake** — establishing a secure encrypted connection adds round-trips
+So JavaScript never waits. It:
 
-There is **no way to predict or guarantee** how long any given HTTP request will take — it could be 50ms or 5 seconds.
-
----
-
-### The Single-Threaded Constraint
-
-JavaScript in the browser runs on a **single main thread**. This one thread is responsible for:
-- Executing all JavaScript code
-- Responding to user interactions (clicks, keyboard, scroll)
-- Running CSS layout calculations
-- Painting frames to the screen (ideally 60 fps = 1 frame every ~16ms)
-
-There is no second thread to offload work to (within the main JS runtime itself).
-
-#### What Happens If We Block This Thread?
-
-Imagine JavaScript had a hypothetical `fetchSync()` that waited for the response before returning:
-
-```js
-// Careful: Hypothetical blocking example — this is NOT how real fetch() works
-const data = fetchSync('https://api.example.com/data');  // Takes 2 seconds
-console.log(data);  // Only runs after the 2-second wait
-```
-
-During those 2 seconds:
-- The single thread is **stuck** waiting
-- The browser **cannot process click events** — buttons don't respond
-- The browser **cannot scroll** the page
-- The browser **cannot repaint** — animations freeze
-- The user sees a completely unresponsive, frozen page
-- In severe cases, the browser shows a **"Page Unresponsive"** dialog
-
-This is completely unacceptable for user experience.
-
----
-
-### The Solution: The Non-Blocking Execution Model
-
-Instead of waiting, JavaScript uses a **non-blocking** approach:
-
-1. **Start the operation** — hand the request off to the browser's background APIs
-2. **Return immediately** — the main thread is freed to keep running other code
-3. **Register a callback** — a function to call when the operation eventually completes
-4. **Continue executing** — the main thread processes other events, renders frames, handles clicks
-5. **Handle the result** — when the data arrives, the registered callback is executed to update the UI
+1. **starts** the request, handing it to the browser;
+2. **returns** at once, so the thread keeps handling clicks and painting;
+3. **runs a callback** when the response arrives, to update the page.
 
 ```mermaid
 %%{init: {"themeVariables": {"titleColor": "#8a8a8a", "sectionBkgColor": "transparent", "altSectionBkgColor": "transparent", "sectionBkgColor2": "transparent", "gridColor": "#8a8a8a55"}}}%%
@@ -93,11 +47,9 @@ gantt
 
 With a blocking call, the page ignores clicks until the response arrives. With a non-blocking one, the network waits in the background while the page stays usable.
 
----
-
 ## Recap: call stack and event loop
 
-You met these in [Week 2](../week2/03_asynchrony_and_runtime.md#event-loop-and-task-queue). Here is the short version, because everything in this week builds on it.
+You met these in [Week 2](../week2/03_asynchrony_and_runtime.md#the-event-loop). Here is the short version, because everything in this week builds on it.
 
 | Piece | What it does | Example |
 |---|---|---|
@@ -120,51 +72,30 @@ You met these in [Week 2](../week2/03_asynchrony_and_runtime.md#event-loop-and-t
 
 **Why this matters for Vue:** when `mounted()` calls `fetch()`, the request is handed to the browser and `mounted()` returns at once. Vue renders the page with your empty or loading state, and the data arrives later through the microtask queue. That is why every component that loads data needs a loading state.
 
----
+!!! mistake "Common mistake: thinking `async` makes slow code non-blocking"
+    Marking a function `async` doesn't move its work off the main thread. This still freezes the page for as long as the loop runs:
 
-## Concurrency vs. Parallelism
+    ```javascript
+    async function crunch(rows) {
+      return rows.map(expensiveCalculation);   // runs entirely on the main thread
+    }
+    ```
 
-These two terms are frequently confused but describe fundamentally different concepts.
+    `async`/`await` only helps when you're *waiting* for something the browser does elsewhere, such as a network response or a timer. Heavy computation needs a Web Worker, smaller chunks of work, or the server.
 
----
+## Concurrency and parallelism
 
-### Definitions
+These sound alike but mean different things:
 
-**Concurrency** — *dealing with multiple things at once*
-> Multiple tasks are **in progress** simultaneously, but they may not be executing at the exact same physical instant. They make progress by taking turns on a shared resource (time-multiplexing / interleaving).
+| | Concurrency | Parallelism |
+|---|---|---|
+| **Means** | Several tasks *in progress* at once, taking turns | Several tasks *running at the same instant* |
+| **Needs** | One worker is enough | Several workers (CPU cores, threads, machines) |
+| **Café analogy** | One barista making two coffees: grind for A, pour for B, froth for A… | Two baristas, each making one coffee |
 
-**Parallelism** — *doing multiple things at once*
-> Multiple tasks are **physically executing** at the exact same instant on separate processing units (different CPU cores or processors).
+All parallel work is concurrent, but concurrent work needn't be parallel.
 
----
-
-### Visual Analogy
-
-```
-CONCURRENCY — a single barista making multiple coffees:
-  [Coffee A: grind beans] → [Coffee B: pour water] → [Coffee A: froth milk] → [Coffee B: finish]
-  One person, multiple tasks interleaved over time.
-
-PARALLELISM — multiple baristas each making their own coffee:
-  Barista 1: [═══════════ Coffee A ═══════════]
-  Barista 2: [═══════════ Coffee B ═══════════]
-  Multiple people, each task running simultaneously.
-```
-
----
-
-### The Fundamental Relationship
-
-> **Parallelism implies concurrency, but concurrency does NOT require parallelism.**
-
-- If tasks are running in parallel (on different cores), they are by definition also concurrent
-- But tasks can be concurrent (interleaved, time-multiplexed) on a single core without any parallelism
-
----
-
-### How JavaScript Implements Concurrency
-
-JavaScript is **single-threaded** — it achieves concurrency through **interleaving** via the Event Loop, not through parallelism:
+JavaScript code on the main thread is concurrent, not parallel: many requests can be in flight, but only one callback runs at a time. The *browser*, though, is parallel. Its network, timer and rendering work happens on other threads alongside your script:
 
 ```mermaid
 sequenceDiagram
@@ -177,39 +108,31 @@ sequenceDiagram
     Note over M: runs the callback when it's free
 ```
 
-The JavaScript code itself runs one piece at a time (no parallelism within JS code), but the **browser as a whole is multithreaded** — the network thread, timer thread, and rendering thread all run in parallel with the JS thread. Only the callbacks registered with those APIs get queued back onto the single JS thread.
+| Mechanism | Concurrent or parallel? |
+|---|---|
+| Event loop, `fetch`, timers | Concurrent: callbacks take turns on the main thread |
+| Web Workers | Parallel: separate JavaScript threads on other cores |
+| Several Flask worker processes or servers | Parallel (Week 9) |
 
----
+??? info "Deep dive: a Web Worker"
+    A Web Worker runs a separate script on its own thread. It can't touch the DOM; it exchanges messages with the page instead.
 
-### Concurrency in JavaScript Runtimes
+    ```javascript
+    // main.js
+    const worker = new Worker("worker.js");
+    worker.postMessage([1, 2, 3, 4, 5]);
+    worker.onmessage = (event) => console.log("Sum:", event.data);   // Sum: 15
+    ```
 
-| Environment | Mechanism | Concurrency or Parallelism? |
-|---|---|---|
-| **Single JS main thread** | Event Loop + Callback Queue | **Concurrency** (interleaved on one thread) |
-| **`setTimeout` / `setInterval`** | Browser timer thread queues callbacks | **Concurrency** (callback runs on main thread when due) |
-| **`fetch()` / network requests** | Browser network thread; callback queued on completion | **Concurrency** (callback runs on main thread when response arrives) |
-| **Web Workers** | Separate JS execution thread per worker | **Parallelism** (truly simultaneous JS execution on different CPU cores) |
+    ```javascript
+    // worker.js
+    self.onmessage = (event) => {
+      const sum = event.data.reduce((a, b) => a + b, 0);   // heavy work goes here
+      self.postMessage(sum);
+    };
+    ```
 
-```js
-// Web Workers: genuine parallelism in the browser
-// main.js (runs on main thread)
-const worker = new Worker('worker.js');    // spawns a new parallel thread
-
-worker.postMessage({ task: 'heavyCalc', data: [1,2,3,4,5] });
-
-worker.onmessage = function(event) {
-    // Runs on main thread after worker finishes
-    console.log('Result:', event.data.result);
-};
-
-// worker.js (runs on a SEPARATE parallel thread — does not block the UI)
-self.onmessage = function(event) {
-    const result = event.data.data.reduce((a, b) => a + b, 0);
-    self.postMessage({ result });
-};
-```
-
----
+    The page stays responsive while the worker computes, because the two run in parallel.
 
 ## Summary
 
@@ -244,3 +167,9 @@ Try to answer before opening each answer.
 
     ??? success "Show answer"
         After about 3 seconds, not 1. The timer expires at 1 second and queues `cb`, but the event loop can't run it until the loop finishes and the stack is empty. The delay is a *minimum*, not a guarantee.
+
+!!! quiz "Question 3"
+    A developer wraps a 4-second image-filtering loop in an `async` function and `await`s it, but the page still freezes. Why, and what would help?
+
+    ??? success "Show answer"
+        `async` doesn't move work to another thread; the loop still runs on the main thread, blocking clicks and painting. Move the computation into a Web Worker, split it into small chunks with breaks between them, or do it on the server.

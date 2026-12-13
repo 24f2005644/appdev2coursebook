@@ -14,164 +14,106 @@
 
 ---
 
-## Overview
-
-When building a frontend, developers can approach the problem from two fundamentally different **mental models** — **Imperative** and **Declarative**. Understanding the distinction is essential because modern frameworks (React, Vue, Flutter, etc.) are all built on the declarative paradigm.
+## Two ways to build a UI
 
 | | Imperative | Declarative |
 |---|---|---|
-| **Focus** | *How* to do it | *What* the result should be |
-| **Control** | Developer controls every step | Runtime/compiler handles the steps |
-| **DOM** | Manual DOM manipulation | Automated DOM reconciliation |
-| **Mental model** | Sequence of instructions | Description of desired UI |
+| **You write** | *How*: each step, in order | *What*: the result you want |
+| **The DOM** | You create and change elements yourself | The framework updates it for you |
+| **When data changes** | You find every affected element and update it | You change the data; the view follows |
+| **Examples** | Plain DOM code, jQuery | Vue templates, React, HTML, SQL |
 
----
+## Imperative: tell it how
 
-## Imperative Programming
-
-### Core Idea
-> **"Tell the computer *how* to do it, step by step."**
-
-In the imperative style, you explicitly describe every action needed to produce the desired output. The developer is fully in control of the *procedure*.
-
-### How it Works in Frontend
-You interact directly with the **DOM (Document Object Model)** — the browser's live representation of the page:
-
-1. **Draw boxes** → Create HTML elements (`document.createElement(...)`)
-2. **Insert text** → Set `innerText` or `innerHTML`
-3. **Bind click listeners** → `element.addEventListener('click', handler)`
-4. **Update on change** → Manually find the element and mutate it
-
-### Example
-Suppose you want to display a counter that increments on a button click:
+A counter in plain JavaScript. You create each element, add it to the page, listen for clicks, and update the text yourself:
 
 ```javascript
-// Imperative approach (Vanilla JS)
 let count = 0;
 
-const countDisplay = document.createElement('p');
-countDisplay.innerText = `Count: ${count}`;
-document.body.appendChild(countDisplay);
+const display = document.createElement("p");
+display.textContent = `Count: ${count}`;
+document.body.appendChild(display);
 
-const button = document.createElement('button');
-button.innerText = 'Increment';
-button.addEventListener('click', () => {
+const button = document.createElement("button");
+button.textContent = "Increment";
+button.addEventListener("click", () => {
   count++;
-  countDisplay.innerText = `Count: ${count}`; // manually update DOM
+  display.textContent = `Count: ${count}`;   // you must remember this line
 });
 document.body.appendChild(button);
 ```
 
-Every step is spelled out — create the element, append it, listen for events, and **manually update the DOM** when state changes.
+This is fine for one counter. Now show the count in the page title, a badge and a progress bar too: every place that displays `count` needs its own update line in every handler that changes it. Forget one and the screen shows stale data. As an app grows, keeping the DOM in step with the data by hand becomes the main source of bugs.
 
-### Composition
-- Code is structured as **discrete procedural functions** — `createHeader()`, `renderList()`, `updateCart()` — each responsible for a specific DOM task.
-- Functions are composed together to build the full page.
+## Declarative: describe what
 
-### Drawbacks
-- **Verbose**: A lot of boilerplate for even simple UI.
-- **Error-prone**: Easy to forget to update one element when state changes, leading to UI inconsistencies.
-- **Hard to scale**: As the app grows, manually tracking which DOM nodes need updating becomes unmanageable.
+The same counter in Vue 2. The template describes what the page looks like for any value of `count`; the click handler only changes the data:
 
----
+```html
+<div id="app">
+  <p>Count: {{ count }}</p>
+  <button @click="count++">Increment</button>
+</div>
 
-## Declarative Programming
-
-### Core Idea
-> **"Tell the computer *what* the result should look like — let it figure out *how*."**
-
-In the declarative style, you describe the **desired end state** of the UI. The runtime (framework/compiler) is responsible for comparing the current state to the desired state and making the necessary changes to the DOM.
-
-### How it Works in Frontend
-You define a **template or component** that describes what the UI should look like *given the current state*. When state changes:
-- The framework detects the change.
-- It computes the **diff** (difference between old and new UI) via a process called **reconciliation**.
-- It applies the **minimal set of DOM updates** automatically.
-
-You never touch the DOM directly.
-
-### Example
-The same counter, written declaratively in React:
-
-```jsx
-// Declarative approach (React)
-import { useState } from 'react';
-
-function Counter() {
-  const [count, setCount] = useState(0);
-
-  return (
-    <div>
-      <p>Count: {count}</p>
-      <button onClick={() => setCount(count + 1)}>Increment</button>
-    </div>
-  );
-}
+<script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
+<script>
+  new Vue({
+    el: "#app",
+    data: { count: 0 },
+  });
+</script>
 ```
 
-Notice: there is **no** `document.createElement`, no manual DOM update. You simply describe *what* the UI should render for a given `count`, and React handles the rest.
+There is no `createElement` and no `textContent`. When `count` changes, Vue works out which parts of the page depend on it and updates only those. Showing the count in three more places means writing `{{ count }}` three more times, with no extra update code.
 
-### Automation
-- **Automated function integration**: The framework wires together rendering logic and state bindings automatically.
-- **Automated DOM updates**: Reconciliation engine (e.g., React's Virtual DOM) diffs and patches the real DOM efficiently.
-- **Predictable**: The UI is always a pure function of the current state — no hidden mutations.
+And the problem at the top of the page:
 
-### Advantages over Imperative
-- **Less code**: Focus on *what*, not *how*.
-- **Predictable UI**: The rendered output is always determined by state — no stale DOM nodes.
-- **Scalable**: Adding more components doesn't increase coordination complexity.
-- **Testable**: Components are easier to unit test since they are functions of state.
-
----
-
-## The Declarative Paradigm: `UI = f(state)`
-
-This is the **foundational equation** of modern frontend development, formalized by frameworks like **React** and **Flutter**.
-
-```
-UI = f(state)
+```html
+<li v-for="course in courses.filter(c => !c.done)" :key="course.id">
+  {{ course.title }}
+</li>
 ```
 
-### What Each Part Means
+Mark a course done, and it disappears from the list on its own.
 
-| Symbol | Represents | In Practice |
+??? example "The same counter in React"
+    React is declarative too; only the syntax differs:
+
+    ```jsx
+    import { useState } from "react";
+
+    function Counter() {
+      const [count, setCount] = useState(0);
+      return (
+        <div>
+          <p>Count: {count}</p>
+          <button onClick={() => setCount(count + 1)}>Increment</button>
+        </div>
+      );
+    }
+    ```
+
+## UI = f(state)
+
+Declarative frameworks share one idea:
+
+> **UI = f(state)**: what's on screen is a function of the current data.
+
+| Part | Is | In Vue |
 |---|---|---|
-| **`UI`** | The visual output rendered on screen | The actual pixels, layout, and interactive elements the user sees |
-| **`f`** | The rendering/build function | Component functions, `render()` methods, `build()` methods in Flutter |
-| **`state`** | The current data / application state | All variables, props, and data that describe the current condition of the app |
+| **state** | All the data that describes the app right now: the user, the cart, whether a menu is open | `data`, `props`, Vuex state |
+| **f** | The code that turns state into a view | The template, plus `computed` properties |
+| **UI** | The result on screen | The rendered DOM |
 
-### Breaking it Down
+When the state changes, the framework re-runs `f` and patches the real DOM to match, changing only what differs (*reconciliation*, done with a virtual DOM in Vue and React).
 
-#### `state` — The Input
-- State is the **single source of truth**.
-- It includes everything the UI needs to know: is the user logged in? what items are in the cart? is a modal open?
-- When state changes, **the entire equation is re-evaluated**.
+`f` should be *pure*: the same state always gives the same UI, with no side effects such as fetching data or changing other variables. Then the screen can never drift out of step with the data, and every screen can be reproduced by setting up its state.
 
-#### `f` — The Rendering Function
-- A pure function (ideally): given the same state, it always produces the same UI.
-- In React: a function component.
-- In Flutter: the `build()` method.
-- In Vue: the template + script logic.
+!!! mistake "Common mistake: changing the DOM by hand inside a Vue app"
+    `document.querySelector("#count").textContent = 5` inside a Vue component works until Vue next re-renders, which silently overwrites your change. Inside a Vue app, change the data and let the template follow. Direct DOM access is for things outside Vue's control, such as giving focus to an input or starting a chart library, done through `this.$refs` in `mounted`.
 
-#### `UI` — The Output
-- The visual representation resulting from applying `f` to the current `state`.
-- The framework then **reconciles** this new UI with the previously rendered UI and patches only what changed.
-
-### Why This Matters
-
-Before this paradigm, developers had to manually keep the UI in sync with data — a major source of bugs. `UI = f(state)` makes the relationship **explicit and automatic**:
-
-- Change the state → `f` runs again → UI updates automatically.
-- No manual DOM calls needed.
-- The UI is always **consistent** with the state.
-
-### Concept Origin
-This idea was popularized by:
-- **React** (Facebook, 2013) — component-based rendering, Virtual DOM
-- **Flutter** (Google, 2018) — widget tree rebuilt on state change via `build()`
-- **Vue, Svelte, SolidJS** — various implementations of the same core idea
-
----
+??? info "Deep dive: where the idea came from"
+    React (2013) popularised rendering components as a function of state, with a virtual DOM to apply the changes efficiently. Flutter (2018) applied the same model to mobile apps, rebuilding its widget tree in `build()` when state changes. Vue (2014), Svelte and SolidJS implement the same idea in different ways: Vue tracks exactly which data each part of the template uses, while Svelte compiles templates into direct DOM updates at build time.
 
 ## Summary
 
@@ -181,14 +123,13 @@ This idea was popularized by:
     - `UI = f(state)`: the screen is a pure function of the data. Change the state, and the UI follows.
     - SQL, HTML and Vue templates are all declarative.
 
-```
-Imperative  →  "Do this, then this, then update that element..."
-Declarative →  "This is what the UI should look like. Now figure it out."
-```
-
-- The **imperative** approach gives full control but is fragile and hard to scale.
-- The **declarative** approach is the foundation of all modern frontend frameworks.
-- `UI = f(state)` is the elegant mathematical expression of the declarative paradigm: the UI is always a **deterministic function** of the current state.
+??? abstract "Recap card"
+    | | Imperative | Declarative |
+    |---|---|---|
+    | **Says** | "Do this, then this, then update that element" | "This is what the UI should look like" |
+    | **Strength** | Full control | Less code; the screen always matches the data |
+    | **Weakness** | Fragile as the app grows | You work through the framework's rules |
+    | **In this course** | Week 1 DOM code | Vue from Week 4 onwards |
 
 ## Check yourself
 
@@ -205,3 +146,9 @@ Try to answer before opening each answer.
 
     ??? success "Show answer"
         Given the same state, it always produces the same UI, with no hidden side effects. That makes the UI predictable and easy to test.
+
+!!! quiz "Question 3"
+    You add a "courses left" badge to a page built with plain DOM code, and it shows the wrong number after a student finishes a course. Why is this bug less likely in Vue?
+
+    ??? success "Show answer"
+        In plain DOM code, every handler that changes the course list must also remember to update the badge. In Vue, the badge is `{{ courses.filter(c => !c.done).length }}`; it depends on the data, so it updates whenever the data changes, with nothing to forget.

@@ -47,6 +47,9 @@ Each idea above has its own page. This page is the map; read it first, then foll
     3. **What do the numbers say?** Run Lighthouse and note LCP and CLS, so you can tell whether a change helped.
     4. **Is it only slow at 9 a.m. when the quiz opens?** That is a *scaling* problem: one user is fine, 2,000 at once are not.
 
+!!! mistake "Common mistake: optimising before measuring"
+    Guessing where the slowness is usually leads to speeding up code that wasn't the problem. Measure first: the Network tab, Lighthouse, Flask request timings, the database's query plan. Then fix the biggest cost, and measure again to confirm it helped.
+
 ## Summary
 
 !!! takeaways "Remember"

@@ -105,6 +105,9 @@ The sender only looks at the **status code**; the body of your reply is ignored,
 | `5xx` (500, 503…) | Retries later, waiting longer each time |
 | No reply in time | Treats it as failed and retries |
 
+!!! mistake "Common mistake: returning an error for events you don't handle"
+    Providers send many event types to the same URL. If your handler returns `400` or `500` for ones it doesn't recognise, some providers retry them for days and may disable your webhook after repeated failures. Reply `200` to anything correctly signed, and simply ignore the event types you don't need.
+
 ## No new infrastructure
 
 A webhook receiver is just another route in the Flask app you already run. It uses ordinary HTTPS on port 443, which firewalls allow, and there's no broker to install. Setting up an integration is as simple as pasting a URL into the provider's settings page. The catch is that the URL must be reachable from the internet; see the [next pages](05_webhook_implementation_debugging_security.md) for testing locally and keeping strangers out.

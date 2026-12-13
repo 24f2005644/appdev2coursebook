@@ -14,200 +14,124 @@
 
 ---
 
-## Overview
+## HTTP is stateless
 
-We established in [Understanding state](03_understanding_state.md) that state is unavoidable in real applications. The next challenge is: **how do we manage it?**
-
-This becomes especially tricky because of a fundamental mismatch:
-
-> Users expect a **stateful experience** — they stay logged in, their cart persists, the page "remembers" them.
-> But HTTP, the protocol that delivers the web, is **stateless** by design.
-
-This section explores that tension and the two primary strategies for resolving it.
-
----
-
-## The Stateless HTTP Challenge
-
-### What Does "Stateless" Mean?
-
-HTTP is **stateless**: every request from the client to the server is **completely independent**. The server treats each request as if it has never seen the client before.
-
-```
-Client → "GET /dashboard"  →  Server
-Server → "Who are you? I don't know you." → responds with raw data
-Client → "GET /cart"       →  Server
-Server → "Who are you? I don't know you." → responds with raw data
-```
-
-The server has **no memory** between requests. There is no built-in session, no built-in identity, no built-in continuity.
-
-### Why Was HTTP Designed This Way?
-
-Statelessness was an intentional design decision for good reasons:
-- **Scalability**: Any server in a cluster can handle any request — no need to route a user to "their" server.
-- **Simplicity**: Servers don't need to maintain per-client memory.
-- **Reliability**: Failed requests can be retried without worrying about corrupted session data.
-
-### The Core Problem
-
-But users don't experience the web as a series of isolated, anonymous requests. They expect:
-
-| User Expectation | Requires State |
-|---|---|
-| Stay logged in across pages | Authentication state |
-| Shopping cart persists | Cart / session state |
-| Preferences remembered | User profile state |
-| "Pick up where I left off" | Application state |
-
-**Reconciling this mismatch** — a stateful user journey on top of a stateless protocol — is the central challenge of web state management.
-
-### The Classic Solutions to the Stateless Problem
-
-Before diving into the two strategies, here are the low-level mechanisms used to carry state across stateless HTTP requests:
-
-| Mechanism | How it Works | Typical Use |
-|---|---|---|
-| **Cookies** | Small key-value pairs stored in the browser, sent automatically with every request | Session IDs, authentication tokens |
-| **JWT (JSON Web Tokens)** | A signed, encoded token sent in the `Authorization` header | Stateless authentication |
-| **Sessions** | Server stores a session object keyed by a session ID sent to the client as a cookie | Traditional server-side sessions |
-| **LocalStorage / SessionStorage** | Browser key-value store (not sent to server automatically) | Client-maintained state |
-| **URL Parameters / Query Strings** | State encoded in the URL itself | Shareable state (filters, pagination) |
-
-All of these are tools — the **strategy** determines how they are used.
-
----
-
-## Client vs. Server State Conveyance Strategies
-
-There are two fundamentally different philosophies for *who* owns and manages state during a user session.
-
----
-
-### Strategy 1: Client-Maintained State
-
-> **The client tracks state locally and queries the server only for specific data items it needs.**
-
-In this model, the client (browser) is the **source of truth** for the current user's session state. The server is treated as a **data provider** — it answers specific queries but does not control the flow.
-
-#### How It Works
-
-```mermaid
-flowchart LR
-    C["Client holds:<br/>cart, preferences,<br/>UI state, session"] -- "Give me product 42" --> S[("Server<br/>DB / API")]
-    S -- data --> C
-    C -- "Give me the user profile" --> S
-```
-
-*Here the client decides what to fetch, and when.*
-
-- The client **stores application state** locally — in memory (JS variables), `localStorage`, cookies, or a state management library (Redux, Zustand, Pinia).
-- The client **decides** what data to request from the server, when to request it, and how to integrate the response into local state.
-- The server is essentially a **REST/GraphQL API** — it answers specific resource queries without knowledge of the client's full state.
-
-#### Characteristics
-- **Client is autonomous**: The client controls navigation flow and state transitions.
-- **Server is thin**: Serves data but does not orchestrate user flow.
-- **Fast and responsive**: State changes (e.g., opening a modal, adding to cart optimistically) happen instantly without a server round-trip.
-- **Optimistic UI**: The client can update the UI immediately and sync with the server in the background.
-
-#### Examples
-- **Single-Page Applications (SPAs)** built with React, Vue, Angular — the entire application runs in the browser after the initial load.
-- **JWT-based auth**: The client stores the token and sends it with requests; the server validates it but does not track sessions.
-- A **shopping cart** stored in `localStorage` — the client owns it, syncs to the server on checkout.
-
-#### Advantages
-- Fast, responsive UX (no round-trip for every state change)
-- Works offline or with intermittent connectivity
-- Reduces server load (server just serves data)
-- Great for complex, interactive UIs
-
-#### Disadvantages
-- State can get out of sync with server (stale data)
-- Client-side state is **mutable by the user** (inspect/tamper with localStorage, JS variables)
-- More complex state management code required on the frontend
-- Security-sensitive logic must still be enforced on the server
-
----
-
-### Strategy 2: Server-Maintained State
-
-> **The server dictates and enforces allowable state transitions and requests.**
-
-In this model, the server is the **source of truth** and the **orchestrator** of the session. The client is a relatively thin "view" layer that renders what the server tells it to.
-
-#### How It Works
+Every HTTP request stands alone. The server handles `GET /dashboard`, replies, and forgets; when `GET /cart` arrives a second later, nothing in HTTP itself tells the server it's the same person.
 
 ```mermaid
 sequenceDiagram
-    participant C as Client (a thin view)
-    participant S as Server (holds session, cart, flow)
-    C->>S: "The user clicked Add"
-    Note over S: decides what's allowed and what comes next
-    S-->>C: "Here's the new page"
-    Note over C: just renders what it receives
+    participant C as Browser
+    participant S as Server
+    C->>S: GET /dashboard
+    Note over S: who is this?
+    S-->>C: response
+    C->>S: GET /cart
+    Note over S: who is this? (no memory of the last request)
+    S-->>C: response
 ```
 
-- The server **stores session state** — it knows who the user is, what they've done, and what they're allowed to do next.
-- Every user interaction is sent to the server as a **request**, and the server responds with the new state or the next page to render.
-- The client has little to no local state — it just renders what comes back from the server.
+This was a deliberate design choice:
 
-#### Characteristics
-- **Server is authoritative**: All business logic, validation, and flow control lives on the server.
-- **Client is thin**: Minimal JavaScript; may be just HTML rendered from templates (e.g., Django, Rails, Laravel).
-- **Every action = a server round-trip**: A user clicking a button triggers a request, server processes it, returns a new response.
-- **Session stored server-side**: The server keeps track of the session in its memory or a database.
+- **Scaling:** any server in a group can answer any request; no user is tied to "their" server.
+- **Simplicity:** servers keep no per-client memory.
+- **Reliability:** a failed request can simply be retried.
 
-#### Examples
-- **Traditional Multi-Page Applications (MPAs)** — e.g., a Django or Rails app where every page is rendered server-side.
-- **Server-Side Sessions**: A session cookie holds just an ID; the server looks up the session data in its store.
-- **Bank/financial applications**: Server enforces every step of a transaction flow; the client cannot jump ahead.
-- **Checkout flows** with strict step sequencing — the server dictates whether you can proceed to payment or must go back.
+But users expect to stay logged in, keep their cart and have their preferences remembered. Every one of those needs state carried from one request to the next.
 
-#### Advantages
-- Server is always the authoritative source of truth — no desync
-- Harder to tamper with (client holds no sensitive state)
-- Simpler client code
-- Easier to enforce business rules and security constraints
+## Ways to carry state
 
-#### Disadvantages
-- Slower UX — every interaction requires a server round-trip
-- Higher server load — server must maintain state for all active users
-- Poor offline support — app is unusable without a connection
-- Less interactive / dynamic feel
+| Mechanism | How it works | Sent to the server automatically? | Typical use |
+|---|---|---|---|
+| **Cookie** | A small value the browser stores per site | Yes, with every request to that site | A session ID or a signed session |
+| **Token (JWT)** | A signed string the client keeps | No, the client adds it to an `Authorization` header | API authentication (Week 8) |
+| **Server session** | Data stored on the server, found by an ID kept in a cookie | The ID is, via the cookie | Classic logins, carts |
+| **`localStorage`** | Key-value storage in the browser | No | Preferences, drafts (Week 6) |
+| **URL** | State in the path or query string: `?page=3&sort=price` | Yes, as part of the request | Filters, pages, anything worth bookmarking |
 
----
+These are the tools. The bigger question is the strategy: who owns the state, the client or the server?
 
-## Comparison at a Glance
+## Two strategies
 
-| Dimension | Client-Maintained | Server-Maintained |
+=== "Client-maintained"
+
+    ```mermaid
+    flowchart LR
+        C["Client holds:<br/>cart, preferences,<br/>UI state, session"] -- "Give me product 42" --> S[("Server<br/>DB / API")]
+        S -- data --> C
+        C -- "Give me the user profile" --> S
+    ```
+
+    The browser holds the session's state and decides what to fetch and when. The server is an API that answers questions about data but doesn't run the user's journey. This is how a single-page app works: a Vue app with Vuex, talking to a Flask REST API.
+
+=== "Server-maintained"
+
+    ```mermaid
+    sequenceDiagram
+        participant C as Client (a thin view)
+        participant S as Server (holds session, cart, flow)
+        C->>S: "The user clicked Add"
+        Note over S: decides what's allowed and what comes next
+        S-->>C: "Here's the new page"
+        Note over C: just renders what it receives
+    ```
+
+    The server holds the session, decides what's allowed next, and sends back the next page. The browser just displays it. This is how a classic multi-page app works, such as your MAD1 Flask + Jinja2 project, and how banks enforce each step of a transaction.
+
+| | Client-maintained | Server-maintained |
 |---|---|---|
-| **State location** | Browser (memory, storage) | Server (session store, DB) |
-| **Who controls flow** | Client | Server |
-| **Speed** | Fast (local updates) | Slower (round-trips) |
-| **Security** | Client state is tamperable | Server state is authoritative |
-| **Offline support** | Possible | Not possible |
-| **Complexity** | Frontend complex, backend thin | Frontend simple, backend complex |
-| **Example** | React SPA + REST API | Django / Rails MPA |
+| **State lives in** | Browser memory, `localStorage`, a token | The server's session store and database |
+| **Who controls the flow** | The client | The server |
+| **Speed** | Fast: many changes need no round trip | Slower: every action is a request |
+| **Trust** | The user can edit anything the client holds | The server's copy is authoritative |
+| **Offline** | Possible | No |
+| **Complexity** | Heavier frontend, thin backend | Simple frontend, heavier backend |
+| **Server load** | Lower: the server just answers data requests | Higher: the server keeps state for every active user |
 
----
+### A Flask session in practice
 
-## The Modern Reality: A Hybrid Approach
+Flask's built-in `session` keeps a dictionary per user across requests:
 
-Most production applications today use a **hybrid**:
-- **Server is authoritative** for sensitive data and business logic (purchases, auth, access control).
-- **Client manages UI and application state** for responsiveness (cart rendering, UI interactions, caching).
-- Techniques like **React Query**, **SWR**, and **Tanstack Query** bridge the gap — they cache server data on the client and keep it in sync automatically.
+```python
+from flask import Flask, session, jsonify
 
+app = Flask(__name__)
+app.secret_key = "dev-only-change-me"     # load from an environment variable in real apps
+
+@app.post("/api/cart/<int:product_id>")
+def add_to_cart(product_id):
+    cart = session.get("cart", [])
+    cart.append(product_id)
+    session["cart"] = cart                # Flask sends an updated cookie
+    return jsonify(cart=cart)
 ```
-User clicks "Add to Cart"
-  → Client updates cart state immediately (optimistic update), which feels fast
-  → Client sends request to server in background
-  → Server confirms (or rejects)
-  → Client reconciles local state with server response
-```
 
----
+Two requests from the same browser return `[42]`, then `[42, 7]`.
+
+!!! mistake "Common mistake: thinking Flask's `session` is stored on the server"
+    By default, Flask puts the whole session *in the cookie*, signed with `secret_key`. The user can read it (it's only base64-encoded) but can't change it without breaking the signature. So it's client-maintained state: never put secrets in it, and keep it small, since cookies are limited to about 4 KB. For true server-side sessions, use the Flask-Session extension with Redis or a database.
+
+## What real apps do: a hybrid
+
+Most apps mix the two. The server stays the authority for anything that matters (payments, permissions, stock levels), while the client holds a copy for speed (the cart display, UI state, cached lists).
+
+This answers the opening problem. The shopping site keeps a login cookie or token in your browser, which carries your identity across requests. Your cart is stored against your account in the database, so it outlasts the browser tab. The page itself keeps a local copy so that clicks feel instant.
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant C as Vue app
+    participant S as Flask API
+    U->>C: clicks "Add to cart"
+    C->>C: shows the item in the cart at once (optimistic update)
+    C->>S: POST /api/cart/42
+    alt accepted
+        S-->>C: 200 and the updated cart
+        C->>C: replaces its copy with the server's
+    else out of stock
+        S-->>C: 409 Conflict
+        C->>C: removes the item and shows a message
+    end
+```
 
 ## Summary
 
@@ -217,12 +141,15 @@ User clicks "Add to Cart"
     - Client-held state (JWT, URL parameters) scales well but can be tampered with unless it is signed. Server sessions are easy to revoke but must be stored and shared between servers.
     - Typical setup: the server keeps the truth in a database, the client keeps a token and some cached data.
 
-- **The problem**: HTTP is stateless; users expect stateful experiences.
-- **Solution A — Client-maintained state**: Client owns state, queries server for data. Fast, interactive, but complex.
-- **Solution B — Server-maintained state**: Server owns and enforces state. Authoritative, secure, but slower.
-- **Real world**: Most apps use a thoughtful hybrid of both.
-
-The choice of strategy directly impacts **UX, security, scalability, and development complexity** — it is one of the most important architectural decisions in web development.
+??? abstract "Recap card"
+    | Idea | Key point |
+    |---|---|
+    | **Stateless HTTP** | Requests are independent; continuity must be added |
+    | **Carriers** | Cookies, tokens, server sessions, `localStorage`, the URL |
+    | **Client-maintained** | Fast and interactive; the user can edit it |
+    | **Server-maintained** | Authoritative; every action costs a round trip |
+    | **Hybrid** | Server for truth, client for speed, with optimistic updates reconciled against the server |
+    | **Flask `session`** | A signed cookie by default; use Flask-Session for server-side storage |
 
 ## Check yourself
 
@@ -239,3 +166,9 @@ Try to answer before opening each answer.
 
     ??? success "Show answer"
         It survives a refresh and can be bookmarked and shared, and the server stays stateless.
+
+!!! quiz "Question 3"
+    A developer stores `session["is_admin"] = True` after login and also `session["discount"] = 50` from a form field. Which of these is unsafe, and why?
+
+    ??? success "Show answer"
+        The discount. Both values sit in the signed cookie, so the user can't edit either one directly. But the discount came from a form the user filled in, so the user chose it. Calculate discounts on the server from trusted data, and keep the session for identity and other values the server itself decided.

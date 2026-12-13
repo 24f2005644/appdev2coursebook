@@ -24,13 +24,13 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 
 | # | Topic | Reading time |
 |---|---|---|
-| 1 | [Architecture and separation of concerns](01_architecture_separation_of_concerns.md) | ~9 min |
-| 2 | [Asynchronous JavaScript fundamentals](02_asynchronous_javascript_fundamentals.md) | ~8 min |
-| 3 | [Callbacks, events, and promises](03_async_patterns_callbacks_events_promises.md) | ~18 min |
-| 4 | [Fetch API and Axios](04_fetch_api_and_axios.md) | ~17 min |
-| 5 | [Vue lifecycle and asynchronous integration](05_vue_lifecycle_async_integration.md) | ~20 min |
+| 1 | [Architecture and separation of concerns](01_architecture_separation_of_concerns.md) | ~8 min |
+| 2 | [Asynchronous JavaScript fundamentals](02_asynchronous_javascript_fundamentals.md) | ~7 min |
+| 3 | [Callbacks, events, and promises](03_async_patterns_callbacks_events_promises.md) | ~10 min |
+| 4 | [Fetch API and Axios](04_fetch_api_and_axios.md) | ~11 min |
+| 5 | [Vue lifecycle and asynchronous integration](05_vue_lifecycle_async_integration.md) | ~11 min |
 
-**Total: about 72 minutes** of core reading, plus time to try the examples.
+**Total: about 47 minutes** of core reading, plus time to try the examples.
 
 
 ## Revision sheet

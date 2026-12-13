@@ -94,6 +94,9 @@ exports.handler = async (event) => {
 };
 ```
 
+!!! mistake "Common mistake: putting secret keys in the frontend build"
+    Environment variables such as `VUE_APP_CMS_TOKEN` are copied into the JavaScript bundle at build time, and anyone can read them in DevTools. Only public values (a public API URL, a read-only public key) belong there. Calls that need a secret key must go through a backend or a serverless function that keeps the key on the server.
+
 ---
 
 ## Headless content management

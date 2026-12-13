@@ -638,6 +638,9 @@ Slots allow parent components to inject arbitrary template content into designat
 </template>
 ```
 
+!!! mistake "Common mistake: editing `dist/` or serving an old build"
+    `dist/` is generated output. Edits made there disappear on the next `npm run build`, and changes to `src/` don't appear in `dist/` until you build again. If Flask serves `dist/` and your change isn't showing, rebuild (and hard-refresh the browser) before you go looking for a bug.
+
 ---
 
 ## Full Project Integration: `App.vue`, Router & Vuex

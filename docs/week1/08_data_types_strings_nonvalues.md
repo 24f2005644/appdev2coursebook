@@ -708,6 +708,14 @@ const city = user?.address?.city ?? "Unknown City";
 | Checking for specifically undefined | `value === undefined` or `typeof value === "undefined"` |
 | Avoid using | `typeof null === "object"` to check for null (it's a bug!) |
 
+!!! mistake "Common mistake: using `||` for defaults when 0 or an empty string is valid"
+    ```javascript
+    const credits = course.credits || 4;   // a 0-credit course becomes 4
+    const credits = course.credits ?? 4;   // only null or undefined become 4
+    ```
+
+    `||` replaces every falsy value: `0`, `""`, `false` and `NaN` as well as `null` and `undefined`. Use `??` when those values are meaningful.
+
 ---
 
 ## Summary

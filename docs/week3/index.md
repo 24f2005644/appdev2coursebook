@@ -26,12 +26,12 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 | # | Topic | Reading time |
 |---|---|---|
 | 1 | [Introduction to frontend development](01_introduction_to_frontend.md) | ~4 min |
-| 2 | [Programming paradigms](02_programming_paradigms.md) | ~7 min |
-| 3 | [Understanding state](03_understanding_state.md) | ~8 min |
-| 4 | [State management](04_state_management.md) | ~9 min |
-| 5 | [Tic-Tac-Toe case study](05_case_study_tictactoe.md) | ~10 min |
+| 2 | [Programming paradigms](02_programming_paradigms.md) | ~6 min |
+| 3 | [Understanding state](03_understanding_state.md) | ~5 min |
+| 4 | [State management](04_state_management.md) | ~7 min |
+| 5 | [Tic-Tac-Toe case study](05_case_study_tictactoe.md) | ~8 min |
 
-**Total: about 38 minutes** of core reading, plus time to try the examples.
+**Total: about 30 minutes** of core reading, plus time to try the examples.
 
 
 ## Revision sheet

@@ -19,9 +19,9 @@ This page covers multi-user performance — how a web application behaves when m
 
 ## What is Scaling?
 
-**Scaling** is the ability of a system to **handle increasing amounts of work** — more users, more requests, more data — without degrading in performance or availability.
+**Scaling** is the ability of a system to handle increasing amounts of work — more users, more requests, more data — without degrading in performance or availability.
 
-Unlike **speed** (a single-user concern), scaling is about **many users at once**:
+Unlike **speed** (a single-user concern), scaling is about many users at once:
 
 | Users at once | Response time | |
 |---|---|---|
@@ -58,7 +58,7 @@ The nature of your content fundamentally determines how hard it is to scale.
 
 ### Static Content
 
-**Definition:** Content that is the **same for every user** and does not change based on user input or database state. Generated at build time, not request time.
+**Definition:** Content that is the same for every user and does not change based on user input or database state. Generated at build time, not request time.
 
 **Examples:**
 - **Wikipedia** — Articles are mostly pre-rendered HTML. The same page is served to every visitor.
@@ -79,7 +79,7 @@ User in USA   ──▶ CDN Node (Virginia) ──▶ cached HTML ──▶ Resp
 
 ### Dynamic Content
 
-**Definition:** Content that is **generated per request**, tailored to the specific user, their session, or the current state of the database.
+**Definition:** Content that is generated per request, tailored to the specific user, their session, or the current state of the database.
 
 **Examples:**
 - **E-commerce** (Amazon, Flipkart) — Product pages show personalised recommendations, live inventory, user-specific prices.
@@ -147,6 +147,9 @@ When a system struggles under load, the bottleneck is usually one of:
 | **Network I/O** | High network latency, timeouts | CDN, HTTP/2, compression |
 | **Disk I/O** | Slow file reads/writes | SSD, in-memory storage (Redis), caching |
 
+!!! mistake "Common mistake: judging by the average response time"
+    An average of 200 ms can hide 1 request in 20 taking 4 seconds. Those slow requests are what users remember and complain about. Look at percentiles: the 95th percentile (p95) is the time that 95% of requests beat. Track p95 or p99 as load grows, not only the mean.
+
 ---
 
 ## Response Under Sudden Changes in Load
@@ -202,7 +205,7 @@ Knowing *when* load will come is as important as being able to handle it.
 ### Why Predictability Matters
 
 - **Predictable:** You can pre-scale — provision extra servers *before* the event, not after.
-- **Unpredictable:** You need **auto-scaling** and **resilience** built in from day one.
+- **Unpredictable:** You need auto-scaling and resilience built in from day one.
 
 **Example:**
 A Diwali sale announcement is sent at 10am for a 12pm sale start — the dev team can manually scale up the fleet at 11:30am. A news story going viral at 3am gives no such warning.
@@ -237,11 +240,11 @@ flowchart LR
 
 !!! takeaways "Remember"
     - **Scaling = multi-user performance.** Speed is for one user; scaling is for thousands.
-    - **Vertical scaling** (bigger machine) is simple but has a ceiling. **Horizontal scaling** (more machines) is complex but unlimited.
+    - **Vertical scaling** (bigger machine) is simple but has a ceiling. Horizontal scaling (more machines) is complex but unlimited.
     - **Static content scales trivially** (CDN); **dynamic content** is where the real scaling challenges live.
-    - Know your load patterns — **predictable spikes** can be pre-scaled; **unpredictable spikes** require auto-scaling and resilience.
-    - Every component — **load balancer, proxy/CDN, app server, database, language/runtime** — is a potential bottleneck.
-    - **Reads scale easily** (replicas); **writes are the hard part** in database scaling.
+    - Know your load patterns — predictable spikes can be pre-scaled; unpredictable spikes require auto-scaling and resilience.
+    - Every component — load balancer, proxy/CDN, app server, database, language/runtime — is a potential bottleneck.
+    - **Reads scale easily** (replicas); writes are the hard part in database scaling.
     - **Language choice matters:** interpreted languages (Python) are slower and have concurrency limitations (GIL); async I/O (asyncio, Node.js) is key for I/O-bound scaling.
     - **You cannot scale what you cannot see** — implement server logs and live monitoring (ELK + Prometheus/Grafana) from day one.
     - **Measure first, then scale** — find your actual bottleneck before throwing more hardware at the problem.

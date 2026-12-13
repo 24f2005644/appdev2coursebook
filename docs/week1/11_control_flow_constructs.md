@@ -385,6 +385,16 @@ console.log(getPermissions("guest"));  // ["none"]
 ```
 This pattern is declarative, easier to extend dynamically, and avoids switch-scoping and fall-through bugs.
 
+!!! mistake "Common mistake: switching on a string from an input"
+    ```javascript
+    switch (document.querySelector("#level").value) {   // "1", a string
+      case 1: showBeginner(); break;                     // never matches: "1" !== 1
+      default: showError();
+    }
+    ```
+
+    `switch` compares with `===`, so the types must match. Convert first with `Number(...)`, or write the cases as strings.
+
 ---
 
 ## Iteration & Loops

@@ -35,7 +35,7 @@ Each one can be the bottleneck, so it helps to know what each does.
 
 ## The frontend (static file) server
 
-The frontend server sends **files that are the same for everyone**: your built Vue app's HTML, JavaScript and CSS, plus images and fonts. It runs no business logic and never touches the database.
+The frontend server sends files that are the same for everyone: your built Vue app's HTML, JavaScript and CSS, plus images and fonts. It runs no business logic and never touches the database.
 
 Flask can serve these files, but slowly, and every file it sends ties up a worker that could be handling an API request. A web server such as **Nginx** sends static files very fast with little CPU, so the usual arrangement is: Nginx serves `/static/` straight from disk and forwards everything else to Flask.
 
@@ -62,9 +62,9 @@ Other common choices are **Apache**, **Caddy** (which sets up HTTPS automaticall
 
 ## The database server
 
-The database stores everything that must last: users, enrolments, submissions. In production it runs as its **own server**, often on its own machine, because it needs a lot of memory (for indexes and cached data) and disk speed, and shouldn't compete with the app for them. Separating them also lets you give the database more resources without touching the app servers.
+The database stores everything that must last: users, enrolments, submissions. In production it runs as its own server, often on its own machine, because it needs a lot of memory (for indexes and cached data) and disk speed, and shouldn't compete with the app for them. Separating them also lets you give the database more resources without touching the app servers.
 
-**Connection pooling.** Opening a database connection costs a network round trip, authentication and setup. A **connection pool** keeps a few connections open and lends them to requests in turn; when all are busy, the next request waits for one. SQLAlchemy (and so Flask-SQLAlchemy) pools connections for you; PgBouncer does it in front of PostgreSQL for many app servers.
+**Connection pooling.** Opening a database connection costs a network round trip, authentication and setup. A connection pool keeps a few connections open and lends them to requests in turn; when all are busy, the next request waits for one. SQLAlchemy (and so Flask-SQLAlchemy) pools connections for you; PgBouncer does it in front of PostgreSQL for many app servers.
 
 **Scaling the database.** Most apps read far more than they write, which suggests the first step:
 
@@ -77,14 +77,14 @@ flowchart LR
     R2 --> Q
 ```
 
-- **Read replicas** are copies of the database that answer `SELECT` queries, while the single **primary** takes all writes. Replicas lag slightly behind, so a page that must show the user's own fresh write should read from the primary.
+- **Read replicas** are copies of the database that answer `SELECT` queries, while the single primary takes all writes. Replicas lag slightly behind, so a page that must show the user's own fresh write should read from the primary.
 - **Sharding** splits the data itself across several databases, for example by user ID. It's powerful and complicated, and needed only at very large scale.
 
 ---
 
 ## The load balancer
 
-Once one app server isn't enough, you run several, and a **load balancer** in front spreads requests between them. It also:
+Once one app server isn't enough, you run several, and a load balancer in front spreads requests between them. It also:
 
 | Job | What it means |
 |---|---|
@@ -99,7 +99,7 @@ How it chooses a server:
 - **Least connections**: whichever server has the fewest requests in progress; better when some requests take much longer than others.
 - **IP hash**: the same client address always goes to the same server.
 
-A **layer 4** load balancer sees only TCP connections (addresses and ports) and is very fast. A **layer 7** load balancer understands HTTP, so it can route by URL or header, for example `/api/` to API servers and `/static/` to file servers. Nginx, HAProxy and cloud load balancers can do both.
+A layer 4 load balancer sees only TCP connections (addresses and ports) and is very fast. A layer 7 load balancer understands HTTP, so it can route by URL or header, for example `/api/` to API servers and `/static/` to file servers. Nginx, HAProxy and cloud load balancers can do both.
 
 !!! mistake "Common mistake: keeping state on one app server"
     With several app servers, a user's next request may go to a different one. Anything kept in one server's memory, such as a Python dict of logged-in users, uploaded files on its local disk, or the default in-memory Flask-Caching backend, then seems to vanish. Keep shared state in the database, Redis or object storage, and the servers become interchangeable.
@@ -108,12 +108,12 @@ A **layer 4** load balancer sees only TCP connections (addresses and ports) and 
 
 ## The proxy
 
-A **proxy** passes requests on for someone else.
+A proxy passes requests on for someone else.
 
-- A **forward proxy** acts for **clients**: a company's proxy that employees' browsers go through to reach the internet.
-- A **reverse proxy** acts for **servers**: clients connect to it as if it were your site, and it passes the requests to your app servers behind it. Nginx in the config above is a reverse proxy, and so are CDNs and load balancers.
+- A forward proxy acts for **clients**: a company's proxy that employees' browsers go through to reach the internet.
+- A reverse proxy acts for **servers**: clients connect to it as if it were your site, and it passes the requests to your app servers behind it. Nginx in the config above is a reverse proxy, and so are CDNs and load balancers.
 
-A reverse proxy is the natural place for jobs that every request needs: **caching**, **TLS**, **compression**, **rate limiting**, **routing** different paths to different services, and hiding the app servers' addresses. Nginx can cache API responses for a short time:
+A reverse proxy is the natural place for jobs that every request needs: caching, **TLS**, compression, rate limiting, routing different paths to different services, and hiding the app servers' addresses. Nginx can cache API responses for a short time:
 
 ```nginx
 proxy_cache_path /var/cache/nginx keys_zone=api_cache:10m max_size=1g;
@@ -157,11 +157,11 @@ What your app mostly does decides where it will struggle.
 
 **Data-intensive apps**, such as dashboards, feeds, search and transaction histories, run many or heavy database queries per request, so the **database** is the bottleneck. In roughly this order:
 
-1. Add **indexes** on the columns you filter and sort by, and look at slow queries with `EXPLAIN`.
+1. Add indexes on the columns you filter and sort by, and look at slow queries with `EXPLAIN`.
 2. **Paginate**: never return every row.
 3. **Cache** expensive results in Redis for a few minutes.
 4. Move heavy reports to **background tasks** (Celery).
-5. Add **read replicas**, or store precomputed totals instead of computing them on every request.
+5. Add read replicas, or store precomputed totals instead of computing them on every request.
 
 Caching a slow aggregate with Redis:
 
@@ -180,7 +180,7 @@ def sales_by_region():
     return result
 ```
 
-**Media- and script-heavy apps**, such as shop catalogues, photo sites, news sites and large single-page apps, have quick database work but **many large files**, so bandwidth and the browser are the bottleneck. The fixes are on the client side: a CDN, modern image formats at the right sizes, lazy loading, code-splitting, long cache lifetimes for static files, and streaming video rather than downloading it. Resizing and converting images is usually done once, on upload, with a library such as Pillow or a service such as Cloudinary.
+**Media- and script-heavy apps**, such as shop catalogues, photo sites, news sites and large single-page apps, have quick database work but many large files, so bandwidth and the browser are the bottleneck. The fixes are on the client side: a CDN, modern image formats at the right sizes, lazy loading, code-splitting, long cache lifetimes for static files, and streaming video rather than downloading it. Resizing and converting images is usually done once, on upload, with a library such as Pillow or a service such as Cloudinary.
 
 | App type | Usual bottleneck | Main fixes |
 |---|---|---|
@@ -213,7 +213,7 @@ To find the bottleneck from the opening problem, measure each step rather than g
 ## Summary
 
 !!! takeaways "Remember"
-    - A production app is **never just one server** — it is a system of specialized components, each with a distinct role.
+    - A production app is never just one server — it is a system of specialized components, each with a distinct role.
     - **Frontend server** (Nginx) handles static assets efficiently, freeing the app server for dynamic work.
     - **Database server** is the most common scaling bottleneck — separate it from the app server and scale it independently with replicas.
     - **Load balancer** enables horizontal scaling — add more app servers and distribute traffic across them.
@@ -231,7 +231,7 @@ Try to answer before opening each answer.
     What's the difference between a forward proxy and a reverse proxy?
 
     ??? success "Show answer"
-        A **forward** proxy acts for *clients* (for example a corporate proxy filtering employees' browsing). A **reverse** proxy acts for *servers*: it sits in front of your app (for example Nginx) to balance load, cache and terminate TLS.
+        A forward proxy acts for *clients* (for example a corporate proxy filtering employees' browsing). A reverse proxy acts for *servers*: it sits in front of your app (for example Nginx) to balance load, cache and terminate TLS.
 
 !!! quiz "Question 2"
     You add a second Flask server behind a load balancer, and users start getting logged out at random. What's the likely cause?

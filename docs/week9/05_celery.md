@@ -254,6 +254,14 @@ celery -A tasks worker --loglevel=info --pool=gevent --concurrency=100
 7. Browser receives: {"status": "SUCCESS", "result": 10}
 ```
 
+!!! mistake "Common mistake: calling the task instead of queuing it"
+    ```python
+    generate_report(42)             # runs right here, inside the request: the user waits
+    generate_report.delay(42)       # queues it; a worker runs it and the request returns at once
+    ```
+
+    A Celery task is still an ordinary function, so calling it directly gives no error, just no benefit. If a "background" job makes the request slow, check for a missing `.delay()` (or `.apply_async()`).
+
 ---
 
 ## Operational Considerations & Challenges

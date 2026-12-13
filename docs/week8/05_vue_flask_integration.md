@@ -681,6 +681,9 @@ export default {
     </script>
     ```
 
+!!! mistake "Common mistake: hard-coding the API's address"
+    `axios.get("http://localhost:5000/api/students")` works on your laptop and breaks everywhere else. Use relative paths such as `/api/students` with the dev-server proxy shown above, or put the base URL in one configured Axios instance (`axios.create({ baseURL: process.env.VUE_APP_API_URL })`), so only one line changes between development and production.
+
 ---
 
 ## One feature, both sides: adding a student

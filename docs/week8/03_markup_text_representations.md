@@ -173,6 +173,9 @@ Install the library with `pip install markdown`, then run `python render_md.py`.
 - **Tools disagree on edge cases.** Unusual Markdown, such as asterisks inside words, can render differently in different converters, which matters when you move content between systems.
 - **Old assumptions about text.** Some older tools assume one character is one byte, which breaks with UTF-8, and right-to-left scripts such as Arabic need extra care (the `dir` attribute in HTML).
 
+!!! mistake "Common mistake: storing the rendered HTML instead of the source"
+    If you save the HTML produced from a user's Markdown, the user can't edit their post later (you no longer have the Markdown), and any sanitising rules you improve later won't apply to old posts. Store the Markdown source, and render and sanitise it when you display it, caching the result if rendering is slow.
+
 ---
 
 ## Converting between formats

@@ -15,311 +15,82 @@
 
 ---
 
-## Fundamentals of Validation
+## What validation checks
 
-### What is Form Validation?
-Form validation is the process of **checking that user-submitted data meets required constraints** before it is processed or stored. It acts as a quality gate — ensuring data integrity at the point of entry.
+Validation checks that submitted data meets your rules before you use or store it. It keeps bad data out of the database, helps users fix mistakes, and blocks malformed or malicious input.
 
-### Why Validate?
-- **Data integrity**: Prevent garbage data from entering your system (e.g., an empty email field, a negative age).
-- **User experience**: Give immediate, helpful feedback so users can correct mistakes without waiting for a server response.
-- **Security**: Defend against malformed or malicious inputs (though client-side validation alone is **never sufficient** for security).
-
-### Constraint Criteria (Types of Validation Rules)
-
-| Rule Type | Example |
+| Kind of rule | Example |
 |---|---|
-| **Required** | Field must not be empty |
-| **Type** | Must be a number, email format, date, etc. |
-| **Length / Range** | Min/max characters, min/max numeric value |
-| **Pattern / Regex** | Must match a specific format (e.g., phone number) |
-| **Custom / Cross-field** | Password must match confirm-password field |
-| **Domain / Business logic** | Email must be from a specific domain (e.g., `@iitm.ac.in`) |
+| Required | The email can't be empty |
+| Type | A number, an email, a date |
+| Length or range | At least 8 characters; age between 16 and 100 |
+| Pattern | A 10-digit Indian mobile number: `/^[6-9]\d{9}$/` |
+| Across fields | The password and "confirm password" match |
+| Business rule | Must be an `@iitm.ac.in` address; the email isn't already registered |
 
----
+## Validate in both places
 
-### Client-side vs. Server-side Validation
-
-This is one of the most important trade-offs in web development:
-
-| Aspect | Client-side | Server-side |
+| | In the browser | On the server |
 |---|---|---|
-| **Where it runs** | In the browser (JavaScript) | On the server (Python, Node.js, etc.) |
-| **Speed / UX** | Instant feedback — no network wait | Requires a round-trip request |
-| **Security** | **Not secure**: the user can bypass it | **Authoritative** — cannot be bypassed |
-| **Can be skipped?** | Yes — users can disable JS or send raw HTTP | No — always enforced |
-| **Purpose** | Improving user experience | Enforcing data integrity and security |
+| **Speed** | Instant, as the user types | A round trip per submit |
+| **Can be skipped** | **Yes**: by turning off JavaScript, editing it in DevTools, or sending the request with curl | No |
+| **Purpose** | A better experience | Real protection |
+| **Can check** | Format, length, matching fields | All of that, plus anything needing the database ("email already taken") |
 
-> **Critical rule**: **Never rely solely on client-side validation for security.** A malicious user can bypass JavaScript entirely using browser dev tools or tools like `curl`. Always re-validate on the server.
+Browser validation is a convenience for honest users. The server must check everything again, because it can't know whether the request came from your form at all.
 
-**Best practice**: Use **both**. Client-side for fast UX; server-side as the authoritative safety net.
+## Binding a form in Vue
 
----
+`v-model` keeps an input and a data property in sync both ways. It's shorthand for binding the value and listening for input:
 
-## Vue Reactivity & Form Handling
-
-Vue's reactivity system makes form handling elegant — the UI and data are always in sync.
-
-### Two-way Data Binding with `v-model`
-
-`v-model` creates a **two-way binding** between a form input and a Vue data property. When the user types, the data updates. When the data changes, the input reflects it.
-
-```vue
-<template>
-  <input v-model="email" type="email" placeholder="Enter email" />
-  <p>You typed: {{ email }}</p>
-</template>
-
-<script>
-export default {
-  data() {
-    return {
-      email: ''
-    };
-  }
-}
-</script>
-```
-
-`v-model` is essentially syntactic sugar for:
 ```html
-<input :value="email" @input="email = $event.target.value" />
+<input v-model="email">
+<!-- is the same as -->
+<input :value="email" @input="email = $event.target.value">
 ```
 
-#### `v-model` Modifiers
+Modifiers clean the value as it's bound:
 
-| Modifier | Behavior | Example |
+| Modifier | Does | Example |
 |---|---|---|
-| `.lazy` | Sync on `change` event (on blur), not on every keystroke | `v-model.lazy="name"` |
-| `.number` | Auto-cast input to a Number | `v-model.number="age"` |
-| `.trim` | Auto-strip leading/trailing whitespace | `v-model.trim="username"` |
+| `.trim` | Strips spaces from both ends | `v-model.trim="email"` |
+| `.number` | Converts to a number | `v-model.number="age"` |
+| `.lazy` | Updates on `change` (when the field loses focus), not on every keystroke | `v-model.lazy="bio"` |
 
----
+A form's default action is a real submission that reloads the page and wipes your Vue state. `@submit.prevent` stops that and calls your method instead. (`.prevent` calls `event.preventDefault()`; there are also `.stop`, `.once` and `.self`.)
 
-### Conditional Error Rendering with `v-if` and `v-show`
+Browsers also show their own validation popups for `type="email"`, `required` and so on. Add `novalidate` to the form to turn them off, so only your messages appear and look consistent.
 
-Error messages should only appear when a field is invalid. Vue's directives make this straightforward:
+## Errors as computed properties
 
-```vue
-<template>
-  <div>
-    <input v-model="email" type="text" placeholder="Email" />
-    <!-- v-if: removes the element from the DOM entirely when false -->
-    <p v-if="!isValidEmail" class="error">Please enter a valid email.</p>
-  </div>
-</template>
+Write each field's error as a `computed` property that returns a message, or `null` when the field is fine. Vue recalculates it whenever the field changes, so errors appear and disappear as the user types:
 
-<script>
-export default {
-  data() {
-    return { email: '' };
-  },
-  computed: {
-    isValidEmail() {
-      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email);
-    }
-  }
-}
-</script>
-```
-
-**`v-if` vs `v-show` for error messages:**
-
-| | `v-if` | `v-show` |
-|---|---|---|
-| **DOM behavior** | Adds/removes the element entirely | Always in DOM; toggles `display: none` |
-| **Performance** | Higher toggle cost (DOM manipulation) | Higher initial cost (renders element early) |
-| **Best for** | Elements rarely shown | Elements toggled frequently |
-| **Recommendation for errors** | Preferred — errors are infrequent |  |
-
----
-
-### Intercepting Form Submission — `@submit.prevent`
-
-By default, an HTML `<form>` submission causes a **full page reload** (native browser behavior). In a Vue SPA, you want to **prevent this** and handle submission in JavaScript.
-
-```vue
-<template>
-  <!-- @submit.prevent = event.preventDefault() + call handleSubmit() -->
-  <form @submit.prevent="handleSubmit">
-    <input v-model="email" type="text" />
-    <button type="submit">Submit</button>
-  </form>
-</template>
-
-<script>
-export default {
-  data() {
-    return { email: '' };
-  },
-  methods: {
-    handleSubmit() {
-      if (this.isValid()) {
-        // Safe to process / send data to API
-        console.log('Submitting:', this.email);
-      }
-    },
-    isValid() {
-      return this.email.includes('@');
-    }
-  }
-}
-</script>
-```
-
-**How `.prevent` works**: `@submit.prevent` is Vue's shorthand for calling `event.preventDefault()` on the submit event. This is equivalent to:
-```js
-// Without Vue shorthand:
-<form @submit="(event) => { event.preventDefault(); handleSubmit(); }">
-```
-
-Other useful **event modifiers**:
-
-| Modifier | Effect |
-|---|---|
-| `.prevent` | Calls `event.preventDefault()` |
-| `.stop` | Calls `event.stopPropagation()` |
-| `.once` | Handler fires only once |
-| `.self` | Only fires if event target is the element itself |
-
----
-
-## Custom & Advanced Validation
-
-### Custom Validation Rules
-
-Beyond simple required/type checks, real-world apps need business-logic validations:
-
-#### Regex Validation (Pattern Matching)
-```vue
-<script>
-export default {
-  data() {
-    return { phone: '' };
-  },
-  computed: {
-    phoneError() {
-      const regex = /^[6-9]\d{9}$/; // Indian phone number format
-      if (!this.phone) return 'Phone is required.';
-      if (!regex.test(this.phone)) return 'Enter a valid 10-digit phone number.';
-      return null; // no error
-    }
-  }
-}
-</script>
-```
-
-#### Domain / Business Logic Validation
-```vue
+```javascript
 computed: {
   emailError() {
-    if (!this.email) return 'Email is required.';
-    if (!this.email.endsWith('@iitm.ac.in')) return 'Must use an IITM email address.';
-    return null;
-  }
-}
-```
-
-#### Cross-field / Aggregate Validation
-```vue
-data() {
-  return { password: '', confirmPassword: '' };
-},
-computed: {
-  passwordMatchError() {
-    if (this.confirmPassword && this.password !== this.confirmPassword) {
-      return 'Passwords do not match.';
-    }
+    if (!this.email) return "Email is required.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email)) return "Enter a valid email address.";
     return null;
   },
-  // Aggregated: is the entire form valid?
+  passwordError() {
+    if (!this.password) return "Password is required.";
+    if (this.password.length < 8) return "Password must be at least 8 characters.";
+    return null;
+  },
+  confirmError() {
+    return this.confirm && this.confirm !== this.password ? "Passwords don't match." : null;
+  },
   isFormValid() {
-    return !this.emailError && !this.passwordMatchError && this.password.length >= 8;
-  }
+    return !this.emailError && !this.passwordError && !this.confirmError;
+  },
 }
 ```
 
----
+Show each message with `v-if`. It removes the element entirely when there's no error; `v-show` would keep it in the page, hidden with CSS, which suits things toggled very often.
 
-### Suppressing Browser's Native Validation — `novalidate`
+Don't show "Email is required" before the user has even started. Track which fields have been *touched* (focused and left) and show a field's error only after that, or after a submit attempt.
 
-Browsers have built-in form validation that shows native UI tooltips (e.g., "Please fill in this field"). These can **conflict with your custom Vue validation UI**.
-
-To disable browser-native validation and fully control the experience:
-```html
-<form @submit.prevent="handleSubmit" novalidate>
-  <!-- Now browser won't show its own tooltips; you control all error messages -->
-  <input v-model="email" type="email" />
-  <p v-if="emailError">{{ emailError }}</p>
-</form>
-```
-
-> **Note**: Setting `novalidate` on the form **disables all HTML5 built-in validation**. You become fully responsible for validating every field.
-
----
-
-### Complete Example — Putting It All Together
-
-```vue
-<template>
-  <form @submit.prevent="handleSubmit" novalidate>
-    <div>
-      <label>Email</label>
-      <input v-model.trim="email" type="text" placeholder="you@example.com" />
-      <p v-if="emailError" class="error">{{ emailError }}</p>
-    </div>
-
-    <div>
-      <label>Password</label>
-      <input v-model="password" type="password" />
-      <p v-if="passwordError" class="error">{{ passwordError }}</p>
-    </div>
-
-    <button type="submit" :disabled="!isFormValid">Register</button>
-  </form>
-</template>
-
-<script>
-export default {
-  data() {
-    return {
-      email: '',
-      password: '',
-      submitted: false,
-    };
-  },
-  computed: {
-    emailError() {
-      if (!this.email) return 'Email is required.';
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email)) return 'Invalid email format.';
-      return null;
-    },
-    passwordError() {
-      if (!this.password) return 'Password is required.';
-      if (this.password.length < 8) return 'Password must be at least 8 characters.';
-      return null;
-    },
-    isFormValid() {
-      return !this.emailError && !this.passwordError;
-    }
-  },
-  methods: {
-    handleSubmit() {
-      this.submitted = true;
-      if (this.isFormValid) {
-        console.log('Form is valid — submitting!', { email: this.email });
-      }
-    }
-  }
-}
-</script>
-
-<style>
-.error { color: red; font-size: 0.85rem; margin-top: 4px; }
-</style>
-```
-
-**Try it — the same form with the CDN.** This version also waits until a field has been *touched* before showing its error, so users aren't scolded before they start typing:
+**Try it: a registration form.** Leave a field, or press Register, to see its error:
 
 ``` { .html .runnable title="register-form.html" }
 <!DOCTYPE html>
@@ -379,10 +150,76 @@ export default {
 </html>
 ```
 
+## The server's side
+
+The Flask route checks the same rules again, plus anything only the server can know, and returns errors per field with status `400`:
+
+```python
+import re
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+EMAIL = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+
+@app.post("/api/register")
+def register():
+    data = request.get_json(silent=True) or {}     # bad JSON → empty dict, not a crash
+    email = str(data.get("email", "")).strip()
+    password = str(data.get("password", ""))
+
+    errors = {}
+    if not EMAIL.match(email):
+        errors["email"] = "Enter a valid email address."
+    if len(password) < 8:
+        errors["password"] = "Password must be at least 8 characters."
+    if not errors and User.query.filter_by(email=email).first():
+        errors["email"] = "An account with this email already exists."
+    if errors:
+        return jsonify(errors=errors), 400
+
+    # hash the password, save the user...
+    return jsonify(message="Registered"), 201
+```
+
+The Vue form shows those errors next to the same fields, and keeps what the user typed:
+
+```javascript
+methods: {
+  async handleSubmit() {
+    this.submitted = true;
+    this.serverErrors = {};
+    if (!this.isFormValid) return;                    // don't send what we know is wrong
+
+    try {
+      await axios.post("/api/register", { email: this.email, password: this.password });
+      this.$router.push("/welcome");
+    } catch (err) {
+      if (err.response && err.response.status === 400) {
+        this.serverErrors = err.response.data.errors; // e.g. { email: "already exists" }
+      } else {
+        this.serverErrors = { form: "Something went wrong. Please try again." };
+      }
+    }
+  },
+},
+```
+
+```html
+<p v-if="emailError || serverErrors.email" class="error">
+  {{ emailError || serverErrors.email }}
+</p>
+```
+
+That fixes every part of the opening problem: the format and length errors show instantly, before any request; the server still protects the data; and nothing clears the inputs.
+
 !!! mistake "Common mistake: validating only in the browser"
     Client-side validation is for **user experience**. Anyone can skip it by sending the request with `curl` or Postman, so your Flask route must check every field again before saving it.
 
----
+!!! mistake "Common mistake: clearing the form when the server says no"
+    Resetting `email` and `password` after a failed request makes users retype everything to fix one mistake. Clear the form only after success. On failure, keep the values and point to the field that needs changing.
+
+??? info "Deep dive: validation libraries"
+    Hand-written computed properties are fine for a few fields. Larger forms often use a library. For Vue 2 the common ones are **Vuelidate** (rules declared next to your data) and **VeeValidate** (rules attached to the inputs). On the Flask side, **marshmallow** and **pydantic** describe the expected fields and types once and produce per-field error messages. The ideas are the same as on this page: rules per field, messages per field, and the server as the final judge.
 
 ## Summary
 
@@ -393,16 +230,15 @@ export default {
     - Show an error only after the field is touched or the form is submitted, so users aren't scolded before they start.
     - `novalidate` turns off the browser's own popups so your Vue messages are the only ones shown.
 
-```
-Form Validation in Vue
-├── Why validate?         → Data integrity, UX, security
-├── Client vs Server      → Client = UX speed; Server = security authority; use BOTH
-├── v-model               → Two-way binding; modifiers: .lazy, .number, .trim
-├── Error rendering       → v-if (preferred) / v-show to show/hide messages
-├── @submit.prevent       → Stops page reload; gives control to Vue handler
-├── novalidate            → Disables browser-native tooltips for full custom control
-└── Custom rules          → Regex, domain checks, cross-field (computed properties)
-```
+??? abstract "Recap card"
+    | Topic | Key point |
+    |---|---|
+    | **Why** | Clean data, a better experience, security |
+    | **Client vs server** | Client for speed; server for safety; always both |
+    | **`v-model`** | Two-way binding; `.trim`, `.number`, `.lazy` |
+    | **Errors** | Computed properties returning a message or `null`; shown with `v-if` after a field is touched |
+    | **Submitting** | `@submit.prevent`; `novalidate` to replace the browser's popups |
+    | **Server errors** | `400` with `{ errors: { field: message } }`, shown beside the same fields |
 
 ## Check yourself
 
@@ -425,3 +261,9 @@ Try to answer before opening each answer.
 
     ??? success "Show answer"
         Yes. The browser checks can be skipped completely by sending the request directly (curl, Postman, a modified script). The server is the last line of defence.
+
+!!! quiz "Question 4"
+    Which check can *only* be done on the server: "the email has an @", "the password is 8+ characters", or "the email isn't already registered"? How should the form show it?
+
+    ??? success "Show answer"
+        "Not already registered" needs the database. The server returns `400` with `{"errors": {"email": "An account with this email already exists."}}`, and the form shows that message under the email field, keeping what the user typed.

@@ -15,130 +15,48 @@
 
 ---
 
-## Testing Levels & Strategies
+## Levels of testing
 
-### Why Test?
+A test is code that runs your code and checks the result. Run the whole set after every change, and a broken discount badge shows up in seconds instead of a week later. That's also what makes it safe to refactor, and what protects new team members from breaking things they didn't know about.
 
-Testing is the practice of **systematically verifying that your application behaves as expected** — both in isolation and as a whole. Without tests:
-- Bugs discovered late (in production) are far more expensive to fix.
-- Refactoring becomes risky — you can't be sure you haven't broken something.
-- New developers have no safety net when modifying existing code.
+| | Unit tests | End-to-end (E2E) tests | Cross-browser testing |
+|---|---|---|---|
+| **Checks** | One component or function, on its own | A whole user journey through the real app: UI, API and database | That the app works and looks right in each browser |
+| **Runs in** | Node, with a simulated DOM | A real browser driven by a tool | Real browsers, often on a cloud service |
+| **Example** | "Clicking + makes the count 1" | "Log in, add a course to the cart, see the right total" | "The form layout works in Safari" |
+| **Speed** | Milliseconds | Seconds each; minutes for a suite | Slow |
+| **When it fails** | Points to exactly what broke | Says *something* in the journey broke | Says which browser |
+| **Weak spot** | Doesn't test how the pieces fit; mocks can differ from reality | Brittle (renaming a button breaks it); needs a running backend | Costly; each extra browser adds less |
+| **Tools** | Jest or Mocha + Vue Test Utils | Cypress, Playwright | BrowserStack, Sauce Labs, Playwright |
 
-There are **three primary levels** of testing for Vue applications, each with a different scope and purpose:
+In a unit test, the things around the unit, such as API calls or child components, are replaced with *mocks* or *stubs*, so a failure can only come from the unit itself.
 
----
+### The testing pyramid
 
-### Level 1: Unit Testing
+Balance the levels by cost:
 
-**Scope**: Individual components or functions **in isolation**.
-
-- Tests a single unit of code — typically a single Vue component, a `computed` property, a `method`, or a utility function.
-- The component is **mounted into a mock / virtual DOM** (not a real browser), so tests can run headlessly (e.g., in Node.js via CI pipelines).
-- External dependencies (API calls, child components) are **mocked** — the unit under test is isolated from the rest of the system.
-
-**What to unit test in Vue:**
-
-| Target | Example |
-|---|---|
-| `data()` initialization | Does a counter start at 0? |
-| `computed` properties | Does `fullName` return `"John Doe"` given `firstName` and `lastName`? |
-| `methods` | Does `increment()` increase `count` by 1? |
-| Conditional rendering | Is `.error-msg` present in the DOM when `isError` is `true`? |
-| Event emission | Does a button click emit the `submit` event? |
-| Props rendering | Does the component display the correct `title` prop? |
-
-**Advantages:**
-- Very fast to run (no browser, no network).
-- Pinpoints exactly which unit is broken.
-- Easiest to write and maintain.
-
-**Disadvantages:**
-- Doesn't test how components integrate with each other.
-- Mocked dependencies may not reflect real behaviour.
-
----
-
-### Level 2: End-to-End (E2E) Testing
-
-**Scope**: The **entire application stack** — frontend UI + backend APIs + database — as a real user would experience it.
-
-- A real browser is automated (via tools like **Cypress** or **Playwright**) to simulate user actions: clicking buttons, filling forms, navigating pages.
-- Verifies complete **user workflows** (user stories) end-to-end.
-- Example workflow: *"User opens the login page → enters credentials → clicks Submit → is redirected to the dashboard → sees their username in the header."*
-
-**What E2E tests verify:**
-
-- Navigation and routing work correctly.
-- API calls are made and responses are handled properly.
-- Data persists correctly (e.g., a form submission saves to the database).
-- Authentication and authorization flows work.
-
-**Advantages:**
-- Tests the system exactly as a user experiences it.
-- Catches integration bugs that unit tests miss.
-- High confidence that the whole system works together.
-
-**Disadvantages:**
-- Slow — can take minutes to run a full suite.
-- Brittle — minor UI changes (e.g., renaming a button) break tests.
-- Requires a running backend and test database.
-- Harder to debug when they fail.
-
----
-
-### Level 3: Cross-Browser Testing
-
-**Scope**: Verifying that the application functions correctly and looks right across **different browsers and versions** (Chrome, Firefox, Safari, Edge, and legacy versions like IE11).
-
-- Different browsers implement web standards differently — CSS rendering, JavaScript APIs, and HTML parsing can vary.
-- Testing in every browser version is extremely resource-intensive.
-
-**Cost vs. Benefit / Diminishing Returns:**
-
-This is a key exam concept — there's a diminishing returns curve:
-
-| Browser Coverage | Value | Cost |
-|---|---|---|
-| Testing in Chrome + Firefox | High — covers ~75%+ of users | Low |
-| Adding Safari | Good — adds iOS/macOS users | Moderate |
-| Adding Edge | Reasonable | Low |
-| Adding IE11 | Very low — tiny user base today | Very High (major compatibility work) |
-| Testing every version of every browser | Effectively zero marginal gain | Enormous |
-
-> **Practical rule**: Focus cross-browser testing on browsers that represent a meaningful share of your user base. Use analytics data to make this decision. Don't spend engineering time supporting browsers used by <1% of your users.
-
-**Tools for cross-browser testing**: BrowserStack, Sauce Labs (cloud-based; lets you run tests on real browsers without owning every device).
-
----
-
-### The Testing Pyramid
-
-A well-tested application has more low-level tests (fast, cheap) and fewer high-level tests (slow, expensive):
-
-```
-          /\
-         /  \          ← E2E Tests (few, slow, expensive, high confidence)
-        /----\
-       /      \        ← Integration Tests (moderate number)
-      /--------\
-     /          \      ← Unit Tests (many, fast, cheap)
-    /____________\
+```mermaid
+flowchart TB
+    E["End-to-end<br/><small>a few: log in, pay</small>"]
+    I["Integration / component<br/><small>some: a parent with its real children</small>"]
+    U["Unit<br/><small>many: fast, cheap and precise, each checking one component or function</small>"]
+    E --- I --- U
+    style E fill:#ef9a9a33,stroke:#e57373
+    style I fill:#ffe08233,stroke:#ffb300
+    style U fill:#a5d6a733,stroke:#66bb6a
 ```
 
-- Write **many unit tests** (they run in milliseconds).
-- Write **some integration/component tests**.
-- Write **a few critical E2E tests** for core user flows.
+### How many browsers?
 
----
+Browsers differ in how they handle CSS, JavaScript features and HTML, but testing every version of every browser costs far more than it finds. Chrome and Firefox cover most users cheaply; Safari adds iPhone and Mac users; each further browser adds less. Check your analytics and test the browsers your users actually have.
 
-## Test Mechanisms & Concepts
+## The building blocks
 
-### Test Fixtures
+Every test follows the same three steps: **arrange** a known starting state, **act** as the user would, then **assert** what should now be true.
 
-A **test fixture** is the **set of preconditions and data** needed to run a test reliably. It defines the known state of the world *before* the test executes.
+### Fixtures
 
-- Fixtures ensure tests are **deterministic** — they always produce the same result given the same inputs.
-- Prevents tests from depending on each other (order independence).
+A **fixture** is the fixed data or state a test starts from. Because it's the same every run, the test is *deterministic*: it gives the same result every time and doesn't depend on other tests running first.
 
 ```js
 // Example: A fixture providing mock user data for component tests
@@ -158,196 +76,77 @@ it('displays user name in the header', () => {
 });
 ```
 
-**Types of fixtures:**
-- **Data fixtures**: Pre-built mock objects (like the example above).
-- **State fixtures**: A specific application state to test from (e.g., "user is logged in").
-- **DOM fixtures**: A specific HTML structure to test against.
+Fixtures can be data (like this user), a state ("the user is logged in", "the cart has two items"), or a piece of HTML to test against.
 
----
+### Suites
 
-### Test Suites
-
-A **test suite** is a **logical grouping of related tests** — typically all tests for a single component or module. Test suites help organise tests and make output readable.
-
-In most testing frameworks, `describe()` creates a suite and `it()` (or `test()`) defines individual test cases:
+`describe` groups related tests into a **suite**; `it` (or `test`) is one test case. Suites can nest, and each can share setup in `beforeEach`:
 
 ```js
-// Test suite for a LoginForm component
-describe('LoginForm.vue', () => {
-
-  // Sub-suite: initial state
-  describe('on initial render', () => {
-    it('renders an email input', () => { /* ... */ });
-    it('renders a password input', () => { /* ... */ });
-    it('has the submit button disabled', () => { /* ... */ });
+describe("LoginForm.vue", () => {
+  describe("validation", () => {
+    it("shows an error when the email is invalid", () => { /* ... */ });
+    it("shows an error when the password is too short", () => { /* ... */ });
   });
 
-  // Sub-suite: validation
-  describe('validation', () => {
-    it('shows an error when email is invalid', () => { /* ... */ });
-    it('shows an error when password is too short', () => { /* ... */ });
-    it('enables submit button when form is valid', () => { /* ... */ });
+  describe("on submit", () => {
+    it("sends the email and password to the API", () => { /* ... */ });
+    it("shows the server's error message when login fails", () => { /* ... */ });
   });
-
-  // Sub-suite: submission
-  describe('on form submit', () => {
-    it('calls the login API with correct credentials', () => { /* ... */ });
-    it('shows an error message on failed login', () => { /* ... */ });
-    it('redirects to dashboard on success', () => { /* ... */ });
-  });
-
 });
 ```
 
-**Benefits of suites:**
-- Organised, readable test output.
-- Shared `beforeEach` / `afterEach` setup and teardown per suite.
-- Easy to run just one suite when debugging a specific component.
-
----
+The test names then read as a specification: "LoginForm.vue validation shows an error when the email is invalid".
 
 ### Assertions
 
-An **assertion** is a statement that **declares what you expect to be true** at a specific point in a test. If the assertion fails, the test fails.
-
-Assertions answer the question: *"Did the component produce the output I expected?"*
+An **assertion** states what should be true. If it isn't, the test fails with a message showing the expected and actual values:
 
 ```js
-// Asserting DOM presence/absence
-expect(wrapper.find('.error-message').exists()).toBe(true);   // Element IS in DOM
-expect(wrapper.find('.success-banner').exists()).toBe(false); // Element NOT in DOM
-
-// Asserting text content
+expect(wrapper.find(".error-message").exists()).toBe(true);
 expect(wrapper.find('h1').text()).toBe('Welcome back, Vinay');
-
-// Asserting CSS classes
-expect(wrapper.find('button').classes()).toContain('btn-primary');
-
-// Asserting a data property value
-expect(wrapper.vm.count).toBe(3);
-
-// Asserting an emitted event
-await wrapper.find('button').trigger('click');
-expect(wrapper.emitted('increment')).toBeTruthy();
-expect(wrapper.emitted('increment')[0]).toEqual([1]); // emitted with value 1
+expect(wrapper.find("button").classes()).toContain("btn-primary");
+expect(wrapper.emitted("enrol")[0]).toEqual([42]);   // toEqual compares contents
 ```
 
----
+### Simulated events
 
-### Simulated Events
-
-Testing doesn't mean clicking in a real browser — you **simulate** events programmatically:
+Tests don't click a real screen; they fire events on the component's elements:
 
 ```js
-// Simulate user typing into an input
-await wrapper.find('input[type="email"]').setValue('test@iitm.ac.in');
-
-// Simulate a button click
-await wrapper.find('button[type="submit"]').trigger('click');
-
-// Simulate a form submission
-await wrapper.find('form').trigger('submit');
-
-// After simulating, assert the expected outcome
-expect(wrapper.find('.success').text()).toBe('Form submitted!');
+await wrapper.find('input[type="email"]').setValue("test@iitm.ac.in");
+await wrapper.find("form").trigger("submit");
 ```
 
-> **Why `await`?** Vue updates the DOM **asynchronously** after state changes. `await` waits for Vue's reactivity to flush (DOM update) before your assertion runs.
+Vue updates the DOM *asynchronously*, on the next tick after the data changes. `trigger` and `setValue` return a promise for that update, so `await` them before checking the DOM.
 
----
+## Tools
 
-## Tooling & Ecosystem
-
-### The Testing Stack
-
-A typical Vue testing setup combines **multiple tools**, each with a specific role:
-
-```
-Test Runner     →  Finds & runs test files, reports results
-    +
-Assertion Lib   →  Provides expect(...).toBe(...) syntax
-    +
-Vue Test Utils  →  Mounts Vue components, provides DOM querying helpers
-    +
-Mock Library    →  Fakes API calls, timers, or modules
-```
-
----
-
-### Test Runners
-
-| Tool | Description |
+| Role | Tools |
 |---|---|
-| **Mocha** | Lightweight, flexible test runner. Provides `describe()` / `it()` structure. Needs a separate assertion library (e.g., Chai). |
-| **Jest** | All-in-one framework (runner + assertions + mocking). Created by Facebook. **The default for Vue 2 projects made with Vue CLI** (`@vue/cli-plugin-unit-jest`). |
-| **Vitest** | Modern, Vite-native test runner. API-compatible with Jest. Extremely fast (re-uses Vite's pipeline). Recommended for Vue 3 projects that use Vite. |
-
----
-
-### Assertion Libraries
-
-| Tool | Description |
-|---|---|
-| **Chai** | Used alongside Mocha. Offers multiple assertion styles: `assert`, `expect`, and `should`. |
-| **Jest / Vitest built-in** | Both include their own `expect()` assertion API — no separate library needed. |
-
-**Chai assertion styles:**
-
-```js
-// 'assert' style (procedural)
-assert.equal(wrapper.find('h1').text(), 'Hello World');
-
-// 'expect' style (chainable — most common)
-expect(wrapper.find('h1').text()).to.equal('Hello World');
-
-// 'should' style (extends Object prototype — avoid in production)
-wrapper.find('h1').text().should.equal('Hello World');
-```
-
----
-
-### Vue Test Utils (`@vue/test-utils`)
-
-The **official Vue testing library** — provides everything needed to mount and interact with Vue components in tests:
+| **Test runner**: finds test files, runs them, reports results | Jest (the Vue CLI default for Vue 2: `vue add unit-jest`), Mocha, Vitest (for Vite and Vue 3) |
+| **Assertions**: `expect(...)` | Built into Jest and Vitest; Chai with Mocha |
+| **Mounting components**: render, find, trigger | Vue Test Utils: **v1 for Vue 2**, v2 for Vue 3 |
+| **Mocks**: fake API calls, timers, modules | Built into Jest (`jest.fn()`, `jest.mock()`) and Vitest |
 
 ```bash
-# Vue 2 needs version 1 of Vue Test Utils
-npm install --save-dev @vue/test-utils@1
-
-# Or let Vue CLI set up Jest + Vue Test Utils for you:
-vue add unit-jest
+vue add unit-jest                           # in a Vue CLI project: Jest + Vue Test Utils v1
+npm install --save-dev @vue/test-utils@1    # or just Vue Test Utils, for Vue 2
+npm run test:unit
 ```
 
-**Key API:**
+Vue Test Utils' main methods:
 
-```js
-import { mount, shallowMount } from '@vue/test-utils';
-import MyComponent from '@/components/MyComponent.vue';
+| Method | Does |
+|---|---|
+| `mount(Comp, { propsData, stubs, mocks })` | Renders the component and all its children |
+| `shallowMount(Comp)` | Renders the component, with each child replaced by a stub such as `<child-stub>` |
+| `wrapper.find(selector)` / `findAll(selector)` | Finds elements; `.exists()`, `.text()`, `.classes()`, `.attributes()` |
+| `await el.trigger("click")` / `await el.setValue("x")` | Simulates the user |
+| `wrapper.emitted("name")` | Every emit of that event, as an array of argument arrays; `undefined` if never emitted |
+| `wrapper.vm` | The component instance, for its data and methods |
 
-// mount: Renders component AND all child components
-const wrapper = mount(MyComponent, {
-  propsData: { title: 'Hello' },
-  stubs: { 'router-link': true }    // Stub out Vue Router
-});
-
-// shallowMount: Renders component but STUBS all child components
-// Useful for true unit isolation
-const wrapper = shallowMount(MyComponent);
-
-// Querying the DOM
-wrapper.find('h1')           // Find first matching element
-wrapper.findAll('li')        // Find all matching elements
-wrapper.find('.btn').exists() // Check if element exists
-
-// Interacting
-await wrapper.find('button').trigger('click');
-await wrapper.find('input').setValue('hello');
-
-// Accessing component internals
-wrapper.vm.myMethod()        // Call a component method
-wrapper.vm.myData            // Access reactive data
-wrapper.emitted('myEvent')   // Check emitted events
-```
+Use `mount` to test a parent and its children working together, and `shallowMount` to test one component's own logic without its children (useful when they're slow or make API calls).
 
 ??? vue3 "Vue 3 equivalent: Vue Test Utils v2"
     Vue 3 needs `@vue/test-utils` **v2**. Most of the API is the same (`find`, `trigger`, `setValue`, `emitted`), but the mounting options moved:
@@ -370,53 +169,106 @@ wrapper.emitted('myEvent')   // Check emitted events
     | `createLocalVue()` + `localVue.use(Vuex)` | `global: { plugins: [store] }` |
     | `wrapper.destroy()` | `wrapper.unmount()` |
 
-**`mount` vs `shallowMount`:**
+## A complete example
 
-| | `mount` | `shallowMount` |
-|---|---|---|
-| **Child components** | Fully rendered | Replaced with stubs |
-| **Test scope** | Component + its children (integration) | Component in isolation (unit) |
-| **Use when** | Testing interactions between parent and child | Testing a component's own logic only |
+The component:
 
----
+```vue
+<!-- src/components/Counter.vue -->
+<template>
+  <div>
+    <span data-testid="count">{{ count }}</span>
+    <button data-testid="decrement-btn" @click="decrement">-</button>
+    <button data-testid="increment-btn" @click="increment">+</button>
+  </div>
+</template>
 
-### Complete Unit Test Example
+<script>
+export default {
+  data() {
+    return { count: 0 };
+  },
+  methods: {
+    increment() {
+      this.count++;
+      this.$emit("countChanged", this.count);
+    },
+    decrement() {
+      if (this.count > 0) {
+        this.count--;
+        this.$emit("countChanged", this.count);
+      }
+    },
+  },
+};
+</script>
+```
+
+Its tests:
 
 ```js
 // tests/unit/Counter.spec.js
-import { mount } from '@vue/test-utils';
-import Counter from '@/components/Counter.vue';
+import { mount } from "@vue/test-utils";
+import Counter from "@/components/Counter.vue";
 
-describe('Counter.vue', () => {
-
-  it('renders the initial count as 0', () => {
+describe("Counter.vue", () => {
+  it("starts at 0", () => {
     const wrapper = mount(Counter);
-    expect(wrapper.find('[data-testid="count"]').text()).toBe('0');
+    expect(wrapper.find('[data-testid="count"]').text()).toBe("0");
   });
 
-  it('increments count when + button is clicked', async () => {
+  it("goes up by 1 when + is clicked", async () => {
     const wrapper = mount(Counter);
-    await wrapper.find('[data-testid="increment-btn"]').trigger('click');
-    expect(wrapper.find('[data-testid="count"]').text()).toBe('1');
+    await wrapper.find('[data-testid="increment-btn"]').trigger("click");
+    expect(wrapper.find('[data-testid="count"]').text()).toBe("1");
   });
 
-  it('does not go below 0 when decrement is clicked at 0', async () => {
+  it("doesn't go below 0", async () => {
     const wrapper = mount(Counter);
-    await wrapper.find('[data-testid="decrement-btn"]').trigger('click');
-    expect(wrapper.find('[data-testid="count"]').text()).toBe('0');
+    await wrapper.find('[data-testid="decrement-btn"]').trigger("click");
+    expect(wrapper.find('[data-testid="count"]').text()).toBe("0");
+    expect(wrapper.emitted("countChanged")).toBeUndefined();
   });
 
-  it('emits a "countChanged" event on increment', async () => {
+  it("emits countChanged with the new value", async () => {
     const wrapper = mount(Counter);
-    await wrapper.find('[data-testid="increment-btn"]').trigger('click');
-    expect(wrapper.emitted('countChanged')).toBeTruthy();
-    expect(wrapper.emitted('countChanged')[0]).toEqual([1]);
+    await wrapper.find('[data-testid="increment-btn"]').trigger("click");
+    expect(wrapper.emitted("countChanged")[0]).toEqual([1]);
   });
-
 });
 ```
 
----
+`data-testid` attributes give tests a selector that won't change when someone restyles the buttons or edits their text.
+
+!!! mistake "Common mistake: testing how the code works instead of what it does"
+    A test like `wrapper.vm.count = 5; expect(wrapper.vm.count).toBe(5)` checks Vue, not your component, and it breaks if you rename `count` even though the page still works. Test what a user or a parent component can see: the rendered text, the elements that exist, and the events emitted. Then you can refactor the inside freely, and the tests only fail when the behaviour really changes.
+
+??? info "Deep dive: Mocha with Chai, and an end-to-end test"
+    Mocha is only a runner, so it's paired with the Chai assertion library, which offers three styles:
+
+    ```js
+    assert.equal(wrapper.find("h1").text(), "Hello");        // assert
+    expect(wrapper.find("h1").text()).to.equal("Hello");     // expect (most common)
+    wrapper.find("h1").text().should.equal("Hello");         // should (adds a property to every object)
+    ```
+
+    An end-to-end test drives a real browser against the running app. In Cypress:
+
+    ```js
+    describe("Enrolment", () => {
+      it("lets a student enrol in a course", () => {
+        cy.visit("/login");
+        cy.get("[data-testid=email]").type("asha@example.com");
+        cy.get("[data-testid=password]").type("correct-horse");
+        cy.get("form").submit();
+        cy.contains("MAD2").click();
+        cy.contains("button", "Enrol").click();
+        cy.contains("You're enrolled");
+      });
+    });
+    ```
+
+    It needs the Flask backend running with a test database that starts from the same fixtures on every run.
 
 ## Summary
 
@@ -462,3 +314,9 @@ Try to answer before opening each answer.
 
     ??? success "Show answer"
         When you want to test a parent's own logic without rendering its children, for example when the children make API calls or are slow or complicated. They're replaced by stubs.
+
+!!! quiz "Question 4"
+    Your team has 400 unit tests and 3 E2E tests. A manager suggests replacing all the unit tests with E2E tests "because they test the real thing". What would you lose?
+
+    ??? success "Show answer"
+        Speed and precision. The suite would take many minutes instead of seconds, so it would be run less often. A failure would say only that a journey broke, not which component. And the tests would break whenever the UI's text or layout changed. Keep many unit tests and a few E2E tests for the critical journeys.

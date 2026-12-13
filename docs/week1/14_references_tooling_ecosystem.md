@@ -15,7 +15,7 @@
 
 ## Overview
 
-Modern web development is no longer about editing raw `.js` files in a basic text editor and manually refreshing a browser window. Today, JavaScript is supported by the **largest software ecosystem in human history**, comprising:
+Modern web development is no longer about editing raw `.js` files in a basic text editor and manually refreshing a browser window. Today, JavaScript is supported by the largest software ecosystem in human history, comprising:
 - Authoritative documentation platforms and learning resources
 - Transpilers and polyfill engines that bridge language evolution across browser generations
 - Advanced in-browser debugging suites (Developer Tools)
@@ -49,14 +49,14 @@ flowchart TD
 
 ## Recommended Reading & Documentation
 
-In an ecosystem that moves as rapidly as JavaScript, relying on unverified blog posts or outdated tutorials (which often teach obsolete `var` patterns or deprecated DOM methods) is hazardous. The following resources represent the **gold standard of authoritative documentation**:
+In an ecosystem that moves as rapidly as JavaScript, relying on unverified blog posts or outdated tutorials (which often teach obsolete `var` patterns or deprecated DOM methods) is hazardous. The following resources represent the gold standard of authoritative documentation:
 
 ---
 
 ### MDN Web Docs (Mozilla Developer Network)
 [developer.mozilla.org](https://developer.mozilla.org/)
 
-MDN is the **de facto canonical documentation** for the entire open web platform, maintained by Mozilla with contributions from Google, Microsoft, W3C, and thousands of open-source engineers.
+MDN is the de facto canonical documentation for the entire open web platform, maintained by Mozilla with contributions from Google, Microsoft, W3C, and thousands of open-source engineers.
 
 #### Why MDN is Essential:
 - **Accuracy & Currency**: MDN documentation is continuously updated to reflect the latest ECMAScript specifications and WHATWG browser standards.
@@ -81,7 +81,7 @@ How to read an MDN entry quickly:
 ### *JavaScript for Impatient Programmers*
 **Dr. Axel Rauschmayer** | [exploringjs.com/impatient-js/](https://exploringjs.com/impatient-js/)
 
-This book is specifically engineered for programmers who **already know another programming language** (such as Python from MAD-I or C/Java):
+This book is specifically engineered for programmers who already know another programming language (such as Python from MAD-I or C/Java):
 - **Skips Elementary Basics**: Doesn't waste time explaining what an `if` statement or integer is; focuses immediately on JavaScript's unique mechanics.
 - **Explains the "Why"**: Dives deeply into type coercion, lexical scoping, the event loop, and prototype chains.
 - **ES6+ First**: Teaches modern JavaScript directly (`const`/`let`, arrow functions, classes, modules), treating pre-ES6 constructs (`var`, prototype hacks) strictly as historical context.
@@ -92,7 +92,7 @@ This book is specifically engineered for programmers who **already know another 
 [learnjavascript.online](https://learnjavascript.online/)
 
 An interactive, test-driven learning platform created by Jad Joubran:
-- Built around **micro-lessons** followed immediately by browser-evaluated automated coding challenges.
+- Built around micro-lessons followed immediately by browser-evaluated automated coding challenges.
 - Emphasizes modern functional methods (`map`, `filter`, `find`, `reduce`, async/await).
 - Ideal for building muscle memory and rapid syntax recall.
 
@@ -114,7 +114,7 @@ Modern web engineering relies on specific software tools to translate, execute, 
 ### Compilers & Transpilers: BabelJS
 [babeljs.io](https://babeljs.io/)
 
-JavaScript is unusual among major languages because developers **do not control the runtime environment** where their code executes. Your code might run on a brand-new iPhone running Safari 17, or a budget Android phone running Chrome 80, or a corporate desktop locked to an older browser version.
+JavaScript is unusual among major languages because developers do not control the runtime environment where their code executes. Your code might run on a brand-new iPhone running Safari 17, or a budget Android phone running Chrome 80, or a corporate desktop locked to an older browser version.
 
 If you write modern ES2024 code (using new syntax features like `??=`, optional chaining, or private class fields), older browsers that lack support will throw an unhandled `SyntaxError` and crash the application.
 
@@ -142,8 +142,8 @@ var name = (_user$profile$name = (_user$profile = user) === null || _user$profil
 ```
 
 #### Transpilers vs. Polyfills:
-- **Transpiler (e.g., Babel, SWC, ESBuild)**: Rewrites **syntax** that an older parser cannot read (transforms arrow functions into `function`, `class` into prototypes).
-- **Polyfill (e.g., `core-js`)**: Implements missing **APIs and global objects** that do not exist in older runtimes (e.g., providing a fallback implementation of `Promise`, `fetch()`, or `Array.prototype.includes()`).
+- **Transpiler (e.g., Babel, SWC, ESBuild)**: Rewrites syntax that an older parser cannot read (transforms arrow functions into `function`, `class` into prototypes).
+- **Polyfill (e.g., `core-js`)**: Implements missing APIs and global objects that do not exist in older runtimes (e.g., providing a fallback implementation of `Promise`, `fetch()`, or `Array.prototype.includes()`).
 
 ---
 
@@ -203,7 +203,7 @@ Created by Ryan Dahl in 2009, **Node.js** took Google's open-source **V8 JavaScr
 - **JavaScript on the Server**: Allows developers to build backends, APIs, CLI tools, and automation scripts using JavaScript (unifying frontend and backend in one language).
 - **Environment Differences**:
   - **In Browser**: Has `window`, `document`, DOM, and local UI events; lacks direct filesystem or raw network socket access for security.
-  - **In Node.js**: Has **no** `window` or `document` (calling `document.querySelector` throws `ReferenceError`), but has direct access to the filesystem (`fs`), networking (`http`), OS processes (`process`), and native system threads.
+  - **In Node.js**: Has no `window` or `document` (calling `document.querySelector` throws `ReferenceError`), but has direct access to the filesystem (`fs`), networking (`http`), OS processes (`process`), and native system threads.
 - **NPM (Node Package Manager)**: The default package registry for Node.js, hosting over 2.5 million reusable open-source libraries.
 
 ```bash
@@ -227,6 +227,9 @@ For rapid experimentation, homework assignments, and bug reproductions without i
 #### B. CodeSandbox & StackBlitz ( [codesandbox.io](https://codesandbox.io/) / [stackblitz.com](https://stackblitz.com/))
 - Purpose-built for modern frontend web applications (Vue.js, React, Vite).
 - Emulates instant live development servers directly inside web browser WebWorkers with zero local installation.
+
+!!! mistake "Common mistake: copying code for the wrong version"
+    Most Vue tutorials and answers online are now for Vue 3. Code using `createApp`, `setup()` or `<script setup>` won't run in this course's Vue 2 projects. Check which version a page is about, and use the Vue 2 docs at v2.vuejs.org. The same goes for Vue Router 3 versus 4 and Vuex versus Pinia.
 
 ---
 

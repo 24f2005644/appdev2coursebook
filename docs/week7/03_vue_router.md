@@ -283,6 +283,9 @@ this.$route.name      // 'user-profile' (if route has a name)
 this.$route.fullPath  // '/user/42?tab=posts#section-3'
 ```
 
+!!! mistake "Common mistake: using `<a href>` for links inside the app"
+    `<a href="/courses">` makes the browser load the page from the server again: the whole app restarts and every piece of state is lost. Use `<router-link to="/courses">` in templates and `this.$router.push("/courses")` in code. Plain `<a>` is for links to other sites.
+
 ---
 
 ## Advantages of Client-Side Routing

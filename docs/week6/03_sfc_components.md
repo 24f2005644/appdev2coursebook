@@ -18,295 +18,168 @@
 
 ---
 
-## Limitations of Traditional / In-browser Components — *The Need for SFCs*
+## Where CDN components stop scaling
 
-Before Single File Components existed, Vue components were defined entirely in plain JavaScript files or inline in the browser. This approach has several serious problems at scale:
+`Vue.component(...)` with a template string is fine for a page or two. In a real app, four problems appear:
 
----
+| Problem | What happens |
+|---|---|
+| **One global namespace** | Every component name is global. Registering `course-card` twice silently replaces the first. |
+| **Templates are strings** | The editor sees one long string: no HTML highlighting, no completion for `v-if` or `v-for`, no warning about a missing `</div>`. |
+| **Global CSS** | A `h2 { color: red }` meant for one component turns every `h2` on the page red. |
+| **No build step** | No `import` between files, no npm packages, no minifying, no instant reload while you edit. |
 
-### Problem 1: Global Namespace Collisions
-
-When registering components globally (e.g., `Vue.component('my-button', {...})`), all component names share a **single global namespace**. In large apps:
-- Two developers might independently name components the same thing.
-- Third-party libraries might clash with your own component names.
-- There is **no module-level isolation** — everything is globally visible.
-
-```js
-// Traditional global registration — name collisions are likely in large projects
-Vue.component('Button', { template: '<button>Click</button>' });
-// Somewhere else in the codebase...
-Vue.component('Button', { template: '<button>Submit</button>' }); // Careful: Silently overwritten!
-```
-
----
-
-### Problem 2: Multi-line String Templates & No IDE Support
-
-Templates were written as **JavaScript strings**, which is awkward and error-prone:
-
-```js
-Vue.component('my-card', {
+```javascript
+// components.js: everything global, every template a string
+Vue.component("course-card", {
+  props: ["course"],
   template: `
     <div class="card">
-      <h2>{{ title }}</h2>
-      <p>{{ body }}</p>
+      <h2>{{ course.title }}</h2>
+      <p>{{ course.credits }} credits</p>
     </div>
-  `
-  // Problems:
-  // - No syntax highlighting (it's just a string to the IDE)
-  // - No auto-complete for HTML attributes or Vue directives
-  // - No lint errors for malformed HTML
-  // - Harder to read and maintain as templates grow
+  `,
 });
 ```
 
-In contrast, `.vue` files give editors full context to provide:
-- HTML syntax highlighting inside `<template>`
-- Vue directive auto-complete (`v-model`, `v-for`, etc.)
-- CSS colour previews inside `<style>`
+## A .vue file
 
----
-
-### Problem 3: CSS Encapsulation Issues (Global CSS Leakage)
-
-In traditional setups, all CSS is **global by default**. A style rule in one component can accidentally affect elements in a completely different component:
-
-```html
-<!-- component-a.js -->
-<style> h2 { color: red; } </style>  <!-- This affects ALL h2 tags on the page! -->
-
-<!-- component-b.js -->
-<!-- The h2 here will also turn red — unintended side effect -->
-```
-
-There is no native mechanism to **scope CSS to a specific component** in a plain JS setup. SFCs solve this with the `scoped` attribute.
-
----
-
-### Problem 4: No Build Step — Missing Modern Tooling
-
-Without a build pipeline, you lose access to:
-
-| Feature | Why it matters |
-|---|---|
-| **ES Modules (`import`/`export`)** | Proper dependency management; tree-shaking |
-| **Babel / TypeScript** | Write modern JS or TS; compile down for older browsers |
-| **CSS Preprocessors** | Sass/SCSS/Less for variables, nesting, mixins |
-| **Linting & Formatting** | ESLint, Prettier integration |
-| **Hot Module Replacement (HMR)** | Instantly see changes in the browser without full reload |
-| **Optimized Production Builds** | Minification, code splitting, tree-shaking |
-
-In-browser Vue (loaded via CDN `<script>` tag) is fine for prototypes, but **not viable for production-grade applications**.
-
----
-
-## SFC Architecture & Structure — `.vue` Files
-
-A **Single File Component** is a custom file format (`.vue`) that encapsulates a component's template, logic, and styles into **one cohesive file**. It is NOT valid JavaScript or HTML on its own — it must be processed by a build tool (Vue CLI/Webpack, or Vite for Vue 3) before the browser can use it.
-
-### Anatomy of a `.vue` File
+A **Single File Component** (SFC) puts one component in one `.vue` file with three blocks:
 
 ```vue
-<!-- MyComponent.vue -->
-
-<!-- ① TEMPLATE BLOCK: Declarative HTML markup -->
+<!-- src/components/CourseCard.vue -->
 <template>
   <div class="card">
-    <h2>{{ title }}</h2>
-    <button @click="greet">Say Hello</button>
+    <h2>{{ course.title }}</h2>
+    <p>{{ course.credits }} credits</p>
+    <button @click="$emit('enrol', course.id)">Enrol</button>
   </div>
 </template>
 
-<!-- ② SCRIPT BLOCK: Component logic -->
 <script>
 export default {
-  name: 'MyComponent',  // Component name (used for debugging, DevTools)
-  props: ['title'],     // Props received from parent
-  data() {
-    return {
-      message: 'Hello!'
-    };
+  name: "CourseCard",
+  props: {
+    course: { type: Object, required: true },
   },
-  methods: {
-    greet() {
-      alert(this.message);
-    }
-  }
-}
+};
 </script>
 
-<!-- ③ STYLE BLOCK: Scoped CSS styling -->
 <style scoped>
-.card {
-  border: 1px solid #ccc;
-  padding: 1rem;
-  border-radius: 8px;
-}
-
-h2 {
-  /* 'scoped' means this ONLY affects h2 elements inside THIS component */
-  color: steelblue;
-}
+.card { border: 1px solid #ccc; border-radius: 8px; padding: 1rem; }
+h2 { color: steelblue; }          /* only this component's h2 */
 </style>
 ```
 
-### The Three Blocks in Detail
+| Block | Holds | Notes |
+|---|---|---|
+| `<template>` | The HTML, with all Vue directives | In Vue 2, exactly **one root element** |
+| `<script>` | The component options, `export default { ... }` | A normal ES module: it can `import` other files and packages |
+| `<style>` | CSS | `scoped` limits it to this component; `lang="scss"` lets you use Sass |
 
-#### `<template>` — Declarative Markup
-- Contains the **HTML structure** of the component.
-- Must have exactly **one root element** (in Vue 2; Vue 3 allows multiple).
-- Supports all Vue directives: `v-model`, `v-for`, `v-if`, `@click`, `:bind`, etc.
-- The template is compiled into a **render function** by the build tool.
+A parent imports the file and registers it *locally*, so the name only exists where it's used:
 
-#### `<script>` — Component Logic
-- A standard ES Module — uses `export default { ... }` to export the component options object.
-- Contains: `data()`, `methods`, `computed`, `props`, `watch`, lifecycle hooks, `components`, etc.
-- Can use `import` to bring in other modules, utilities, or child components.
+```vue
+<template>
+  <div>
+    <course-card v-for="c in courses" :key="c.id" :course="c" @enrol="enrol" />
+  </div>
+</template>
 
-```js
-// Inside <script> — importing a child component
-import ChildCard from './ChildCard.vue';
+<script>
+import CourseCard from "./CourseCard.vue";
 
 export default {
-  components: { ChildCard }, // Locally registered — no namespace collision!
-  data() { ... },
-  methods: { ... }
-}
+  components: { CourseCard },     // usable as <course-card> or <CourseCard>
+  data() {
+    return { courses: [{ id: 1, title: "MAD2", credits: 4 }] };
+  },
+  methods: {
+    enrol(id) { console.log("enrol in", id); },
+  },
+};
+</script>
 ```
 
-#### `<style scoped>` — Scoped CSS
-- `scoped` is the key attribute — it tells the Vue compiler to **add a unique data attribute** to every element in the template, and to suffix all CSS selectors with that attribute.
-- Result: styles are **guaranteed to only affect elements in this component**.
+### How `scoped` works
+
+The compiler gives each component a unique attribute, adds it to every element in that component's template, and adds it to every selector in its scoped CSS:
 
 ```html
-<!-- What you write -->
-<style scoped>
-h2 { color: red; }
-</style>
+<!-- what you write -->
+<style scoped> h2 { color: steelblue; } </style>
 
-<!-- What the compiler generates (conceptually) -->
-<style>
-h2[data-v-f3f3eg9] { color: red; }
-</style>
-<!-- And adds data-v-f3f3eg9 to every <h2> in this component's DOM -->
+<!-- what reaches the browser -->
+<h2 data-v-7ba5bd90>MAD2</h2>
+<style> h2[data-v-7ba5bd90] { color: steelblue; } </style>
 ```
 
-Without `scoped`, the style is still component-local in source but **global in effect** once injected into the page.
+Another component's `h2` doesn't have that attribute, so the rule can't match it. Without `scoped`, the block is ordinary global CSS.
 
----
+!!! mistake "Common mistake: expecting scoped styles to reach into child components"
+    Scoped CSS applies to this component's own elements, plus the *root* element of each child. It won't style elements deeper inside a child component. To reach them, use the deep selector, `.card ::v-deep h2 { ... }` in Vue 2 (`:deep(h2)` in Vue 3), or give the child a prop or class to style itself.
 
-## Re-evaluating Separation of Concerns
+### Is this still separation of concerns?
 
-### Traditional Separation (File-Type-Based)
-The classic web development philosophy: **one file per technology type**.
+Putting HTML, JavaScript and CSS in one file looks like the opposite of what you were taught. But the template, logic and style of one course card change together; splitting them by file type just spreads one feature across three places.
 
-```
-project/
-├── index.html    ← Structure (HTML)
-├── styles.css    ← Presentation (CSS)
-└── app.js        ← Behaviour (JavaScript)
-```
-
-Good:
-
-- Clean separation of *file types*.
-
-Limits:
-
-- A single **logical feature** (e.g., a "Login Form") is **scattered across 3 files**.
-- As the app grows, files become massive and harder to navigate.
-- Changing one component's appearance requires jumping between files.
-
-### Component-Based Cohesion (SFC Approach)
-SFCs flip the philosophy: organize by **logical concern (feature/component)**, not by file type.
-
-```
-src/components/
-├── LoginForm.vue     ← template + logic + styles for Login Form
-├── NavBar.vue        ← template + logic + styles for Navigation
-└── UserCard.vue      ← template + logic + styles for User Card
-```
-
-Everything that belongs to the **LoginForm** lives together in `LoginForm.vue`. You only ever need to open one file to understand, change, or debug a component.
-
-### The Key Insight
-> *"Separation of concerns does not mean separation of file types."*
-
-True separation of concerns means separating **independent units of functionality** from each other — and a component *is* that independent unit. Template, logic, and styles for a button are **tightly coupled by nature**; separating them into different files doesn't decouple them, it just makes them harder to find.
-
-| Traditional Model | SFC / Component Model |
+| Split by file type | Split by component |
 |---|---|
-| Organized by file type | Organized by feature/component |
-| One concern spans many files | One component = one file |
-| Hard to move/delete a feature | Easy — just delete the `.vue` file |
-| Global CSS by default | Scoped CSS per component |
+| `index.html`, `styles.css`, `app.js` | `CourseCard.vue`, `NavBar.vue`, `LoginForm.vue` |
+| One feature is spread over three files | One feature is in one file |
+| Deleting a feature means hunting through all three | Delete one file |
+| CSS is global | CSS is scoped per component |
 
----
+The concern being separated is the *feature*, not the language.
 
-## Modern Frontend Tooling & CLI Ecosystem
+## Building a project
 
-### Why a Build Step is Necessary
+Browsers can't read `.vue` files. A **build tool** turns them into plain JavaScript and CSS:
 
-`.vue` files are **not valid HTML or JS** — browsers can't parse them directly. A **build tool** must:
-1. Parse the `.vue` file into its three blocks.
-2. Compile the `<template>` into a JavaScript render function.
-3. Process the `<script>` (Babel/TypeScript transforms, module resolution).
-4. Extract and scope the `<style>` (inject into the DOM or output as a CSS file).
-5. Bundle everything into files the browser understands (`.js`, `.css`).
-
-### Build Tools & Bundlers
-
-| Tool | Description | Speed |
-|---|---|---|
-| **Webpack** | The original, powerful, highly configurable bundler. Used widely but config-heavy. | Moderate |
-| **Vite** | Modern build tool by Vue's creator (Evan You). Uses native ES Modules in dev for near-instant startup. Esbuild-powered. | ⚡ Very Fast |
-| **ESBuild** | Ultra-fast JS bundler written in Go. Often used as the transform engine inside Vite. | ⚡⚡ Fastest |
-
-This course uses **Vue CLI** (built on Webpack) for Vue 2 projects. **Vite** is what new Vue 3 projects use today.
-
-### Package Management with `npm`
-
-`npm` (Node Package Manager) manages your project's **dependencies** — third-party libraries your app relies on.
-
-```
-project/
-├── package.json        ← Lists all dependencies and scripts
-├── package-lock.json   ← Exact locked versions (for reproducible installs)
-├── node_modules/       ← Downloaded packages (never commit this!)
-├── public/index.html   ← The single HTML page Vue mounts into
-├── src/
-│   ├── main.js
-│   ├── App.vue
-│   └── components/
-└── vue.config.js       ← Build tool configuration (optional)
+```mermaid
+flowchart LR
+    V[".vue files<br/>+ imports from node_modules"] --> B["Build tool<br/><small>split the blocks, compile templates<br/>to render functions, scope the CSS,<br/>bundle and minify</small>"]
+    B --> D["dist/<br/><small>index.html, app.js, app.css</small>"]
 ```
 
-**Key `npm` commands (Vue CLI project):**
+| Tool | Notes |
+|---|---|
+| **Vue CLI** (webpack) | The standard for Vue 2 projects, and what this course uses. Now in maintenance mode. |
+| **Vite** | The standard for Vue 3; very fast dev server using the browser's native modules. |
+| **webpack** | The configurable bundler underneath Vue CLI. |
+| **esbuild** | A very fast compiler written in Go; Vite uses it internally. |
+
+### Creating a Vue 2 project
+
+[npm](../week2/02_modularity_and_oop.md) installs the packages, and Vue CLI generates the project:
 
 ```bash
-npm install             # Install all dependencies listed in package.json
-npm install axios       # Add a new dependency (saves to package.json)
-npm run serve           # Start the development server (with hot reload)
-npm run build           # Build optimised production bundle into dist/
-npm run lint            # Check code style
-```
-
-### CLI Workflow — Scaffolding a Vue Project
-
-The **Vue CLI** or **`create-vue`** scaffolds a complete project structure instantly:
-
-```bash
-# Vue 2 project with Vue CLI
 npm install -g @vue/cli
-vue create my-project        # choose "Default ([Vue 2] babel, eslint)"
+vue create my-project        # pick "Default ([Vue 2] babel, eslint)",
+                             # or "Manually select features" to add Router, Vuex, unit tests
 cd my-project
-npm run serve
+npm run serve                # dev server with instant reload at http://localhost:8080
 ```
 
-This generates a fully configured project with:
-- Webpack (via Vue CLI) as the build tool
-- Babel and ESLint
-- Optional: Vue Router 3, Vuex 3, and Jest unit testing (pick "Manually select features")
+```
+my-project/
+├── package.json          dependencies and npm scripts
+├── package-lock.json     exact installed versions (commit it)
+├── node_modules/         installed packages (never commit it)
+├── public/index.html     the one HTML page the app mounts into
+└── src/
+    ├── main.js           creates the root Vue instance
+    ├── App.vue           the root component
+    └── components/       your .vue files
+```
+
+| Command | Does |
+|---|---|
+| `npm install` | Installs everything listed in `package.json` (run it after cloning) |
+| `npm install axios` | Adds a package and records it in `package.json` |
+| `npm run serve` | Development: fast rebuilds, readable errors, source maps, Vue DevTools |
+| `npm run build` | Production: minified, optimised files in `dist/`, ready to deploy |
+| `npm run lint` | Checks code style with ESLint |
 
 ??? vue3 "Vue 3 equivalent: Vite + create-vue"
     Vue CLI is in maintenance mode. New Vue 3 projects are scaffolded with `create-vue`, which uses Vite:
@@ -321,15 +194,6 @@ This generates a fully configured project with:
     - Build tool: Vite instead of Webpack, so the dev server starts almost instantly.
     - `index.html` sits in the project root instead of `public/`, and the config file is `vite.config.js`.
     - Optional extras: Vue Router 4, **Pinia** (instead of Vuex), and Vitest (instead of Jest).
-
-### Development vs. Production Modes
-
-| Mode | Command | Behaviour |
-|---|---|---|
-| **Development** | `npm run dev` | Fast rebuilds, source maps, HMR, readable output, Vue DevTools enabled |
-| **Production** | `npm run build` | Minified, tree-shaken, optimised bundle — ready to deploy to a server |
-
----
 
 ## Summary
 
@@ -378,3 +242,9 @@ Try to answer before opening each answer.
 
     ??? success "Show answer"
         `node_modules/`. It's huge and can be recreated from `package.json` and `package-lock.json` with `npm install`. The build output `dist/` is usually left out too.
+
+!!! quiz "Question 4"
+    You add `import CourseCard from "./CourseCard.vue"` to a parent, but `<course-card>` renders as an unknown element and the console warns "Unknown custom element". What did you forget?
+
+    ??? success "Show answer"
+        Registering it. Importing only brings the object into the file; add `components: { CourseCard }` to the parent's options so its template can use it.

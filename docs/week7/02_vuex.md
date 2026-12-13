@@ -500,6 +500,19 @@ methods: {
 }
 ```
 
+!!! mistake "Common mistake: not waiting for an action to finish"
+    ```javascript
+    this.$store.dispatch("loadCourses");
+    this.loading = false;                    // runs at once, before the courses arrive
+    ```
+
+    `dispatch` returns a promise when the action is `async`. Wait for it:
+
+    ```javascript
+    await this.$store.dispatch("loadCourses");
+    this.loading = false;
+    ```
+
 ### Practical Pattern: Optimistic UI with Rollback
 
 ```javascript

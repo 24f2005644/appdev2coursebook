@@ -241,6 +241,14 @@ header.innerHTML = '<span class="highlight">Welcome to MAD-II!</span>';
     commentBox.textContent = userComment; // Rendered harmlessly as plain text
     ```
 
+!!! mistake "Common mistake: treating `querySelectorAll` like one element"
+    ```javascript
+    document.querySelectorAll(".tab").classList.add("hidden");   // TypeError: cannot read 'add' of undefined
+    document.querySelectorAll(".tab").forEach(t => t.classList.add("hidden"));   // works
+    ```
+
+    `querySelectorAll` returns a `NodeList` of every match, even when there's only one. Loop over it, or use `querySelector` for a single element.
+
 ---
 
 ### Modifying Attributes & Properties

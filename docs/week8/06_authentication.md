@@ -297,6 +297,9 @@ export default router
 
 > **Important**: Client-side route guards are a **UX convenience** — they prevent the user from loading the wrong page in the browser. They are **not a security measure**. All actual authorization must be enforced on the **Flask API side** using `@jwt_required()` and role checks.
 
+!!! mistake "Common mistake: sending your token to other sites"
+    An interceptor added to the global `axios` attaches the `Authorization` header to *every* request, including calls to third-party APIs such as GitHub's. That hands your user's token to someone else. Attach it only on an instance created for your own backend: `const api = axios.create({ baseURL: "/api" })`, then `api.interceptors.request.use(...)`.
+
 ---
 
 ### Complete Auth Flow: Vue + Flask Together

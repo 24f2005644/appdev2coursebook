@@ -233,6 +233,9 @@ Never store the password itself, and never in a form you can decrypt. Store a **
 
 You don't have to build any of this yourself. Werkzeug, which comes with Flask, does all three:
 
+!!! mistake "Common mistake: telling attackers which part of a login was wrong"
+    Replies like "No account with that email" and "Wrong password" let an attacker find out which emails are registered, and then target just those. Return the same message for both cases, such as "Invalid email or password", with the same status code. Apply the same idea to "forgot password" forms.
+
 ## Worked example: hashing passwords with Werkzeug
 
 ``` { .python title="passwords.py" }

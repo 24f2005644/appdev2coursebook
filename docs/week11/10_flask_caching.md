@@ -61,7 +61,7 @@ def create_app():
 
 ### Caching View Functions (`@cache.cached`)
 
-The simplest use case: cache the **entire response** of a route for a given TTL.
+The simplest use case: cache the entire response of a route for a given TTL.
 
 ```python
 @app.route('/api/products')
@@ -163,7 +163,7 @@ cache.clear()                 # Clear ALL cache entries (use carefully!)
 ### Caching Non-View Functions (`@cache.memoize`)
 
 `@cache.cached` is for view functions (it caches based on request URL).
-`@cache.memoize` is for **any function** — it caches based on the function's arguments.
+`@cache.memoize` is for any function — it caches based on the function's arguments.
 
 ```python
 @cache.memoize(timeout=600)
@@ -203,7 +203,7 @@ def update_user_profile(user_id, new_data):
 
 ## Memoization
 
-**Memoization** is a specific caching technique where the return value of a function is cached based on its input arguments. It's a form of **function-level caching**.
+**Memoization** is a specific caching technique where the return value of a function is cached based on its input arguments. It's a form of function-level caching.
 
 ### What is Memoization?
 
@@ -240,7 +240,7 @@ compute_tax(1000, 0.28)  # Different args → computed → 280.0
 ```
 
 **`lru_cache` — Least Recently Used:**
-- When the cache is full (`maxsize=128`), the **least recently used** entry is evicted to make room.
+- When the cache is full (`maxsize=128`), the least recently used entry is evicted to make room.
 - `maxsize=None` → unlimited cache (use cautiously — can grow to fill RAM).
 - All arguments must be **hashable** (no lists or dicts as arguments — use tuples instead).
 
@@ -317,11 +317,11 @@ def add_product(category, product_data):
 3. Executing the template with context variables.
 4. Producing an HTML string.
 
-Steps 1 and 2 can be **cached** by Jinja itself. Step 3 and 4 can be cached at the Flask level.
+Steps 1 and 2 can be cached by Jinja itself. Step 3 and 4 can be cached at the Flask level.
 
 ### Jinja's Built-in Template Compilation Cache
 
-Jinja2 automatically **compiles templates to Python bytecode** and caches them in memory. This means repeated rendering of the same template skips the parsing step.
+Jinja2 automatically compiles templates to Python bytecode and caches them in memory. This means repeated rendering of the same template skips the parsing step.
 
 ```python
 # Flask sets this up by default — Jinja caches compiled templates in memory
@@ -396,7 +396,7 @@ cache.init_app(app, config={'JINJA2_CACHE_TYPE': 'redis'})
 
 ## Caching Backends
 
-Flask-Caching supports multiple **backends** — where the cached data is actually stored. The backend choice affects performance, scalability, and persistence.
+Flask-Caching supports multiple backends — where the cached data is actually stored. The backend choice affects performance, scalability, and persistence.
 
 ### NullCache
 
@@ -422,7 +422,7 @@ app.config['CACHE_TYPE'] = 'NullCache'
 
 ### SimpleCache
 
-**What it is:** An **in-process, in-memory** cache using a Python dictionary. Stored in the app server's memory.
+**What it is:** An in-process, in-memory cache using a Python dictionary. Stored in the app server's memory.
 
 **Configuration:**
 ```python
@@ -463,11 +463,14 @@ Limits:
 - Caching data that can be re-computed (non-critical)
 - When Redis/Memcached setup is overkill
 
+!!! mistake "Common mistake: using SimpleCache with several workers"
+    Gunicorn usually runs several worker processes, and each has its own SimpleCache in its own memory. A `cache.delete(...)` after an update clears only one of them, so other workers keep serving stale data. Use a shared backend such as Redis whenever more than one process serves the app.
+
 ---
 
 ### FileSystemCache
 
-**What it is:** Stores cached values as **files on disk**. Each cache entry is a file in a designated directory.
+**What it is:** Stores cached values as files on disk. Each cache entry is a file in a designated directory.
 
 **Configuration:**
 ```python
@@ -554,8 +557,8 @@ Limits:
 - Additional cost in cloud environments
 
 **When to use:**
-- Any **multi-process or multi-server production deployment**
-- When cache must be **shared** across all app instances
+- Any multi-process or multi-server production deployment
+- When cache must be shared across all app instances
 - When cache must survive a single worker restart (but can tolerate Redis restart loss)
 - When you need cache entries to be **inspectable** (`redis-cli keys '*'`)
 

@@ -14,49 +14,16 @@
 
 ---
 
-## Architectural Separation of Concerns
+## Separation of concerns
 
-### What is "Separation of Concerns"?
+**Separation of concerns** means dividing a system into parts that each have one clear job and don't do each other's. In a web app the line falls between two tiers:
 
-**Separation of Concerns (SoC)** is a foundational software design principle: a system should be divided into distinct sections where each section has a clear, singular responsibility. No section should "know about" or intrude upon the responsibilities of another.
-
-In the context of web applications, this translates to a hard boundary between two tiers:
-
-| Tier | Responsibility |
+| Tier | Owns |
 |---|---|
-| **Backend** | Own and manage the data — models, business rules, validation, database queries, authentication |
-| **Frontend** | Own and manage the user interface — layout, visual presentation, user interactions, routing between views |
+| **Backend** | The data and the rules: models, validation, database queries, authentication |
+| **Frontend** | The interface: layout, presentation, user interaction, moving between views |
 
-Neither tier should do the other's job.
-
----
-
-### Why Does This Boundary Matter?
-
-Without separation, you end up with a **tightly coupled monolith** — the server generates HTML pages directly and any change to either the logic or the look requires touching the same codebase. This creates several problems:
-
-- A mobile app team cannot reuse the backend (it only outputs HTML pages, not raw data)
-- A frontend redesign requires touching server-side Python/Java files
-- Frontend and backend teams cannot work independently
-- Scaling becomes harder since both concerns scale together as one unit
-
----
-
-### Benefits of Clean Separation
-
-1. **Multi-client from a single backend** — One API can serve a web browser, a mobile app, a CLI tool, and a third-party integration simultaneously.
-2. **Team independence** — Frontend and backend engineers work in parallel without blocking each other.
-3. **Independent deployment** — Ship a UI fix without restarting the server; ship a backend optimization without redeploying the frontend.
-4. **Technology freedom** — Backend can be Flask (Python), backend can change to Go or Node.js later without the frontend noticing at all (as long as the API contract is preserved).
-
----
-
-### The Clean Interaction Mechanism
-
-The boundary between frontend and backend must be crossed through a **well-defined, technology-neutral interface** — a REST API over HTTP. This interface:
-- Accepts requests with URL paths, query parameters, headers, and JSON bodies
-- Returns structured data (JSON), never UI markup (HTML)
-- Is language-agnostic — any frontend technology can consume it
+They meet only at an **API**: HTTP requests in, JSON out.
 
 ```mermaid
 flowchart LR
@@ -64,166 +31,142 @@ flowchart LR
     B -->|"JSON data"| F
 ```
 
----
+When the two are mixed, as in a Flask app that renders Jinja pages, every change to the look or the logic touches the same code. Separating them gives you:
 
-## System-Level Design Requirements
+- **Many clients, one backend.** The web app, a mobile app and other services all use the same API. That solves the opening problem.
+- **Independent teams.** Frontend and backend developers work in parallel against an agreed API.
+- **Independent releases.** Ship a UI fix without restarting the server, and the reverse.
+- **Freedom to change technology.** Rewrite the backend in another language, and the frontend never notices as long as the API stays the same.
 
-For the architectural separation to actually work in practice, a set of concrete rules must be enforced at the system design level:
+## Rules for a UI-agnostic backend
 
----
+### 1. Return data, never HTML
 
-### Rule 1: Backend UI-Agnosticism
+The backend shouldn't know what the UI looks like: no templates, no CSS class names, no decisions about whether an error appears as a popup or a banner.
 
-> **The backend should never know what the UI looks like.**
+=== "Coupled: returns a page"
 
-This means:
+    ```python
+    @app.get("/courses/<int:course_id>")
+    def course_page(course_id):
+        course = db.get_or_404(Course, course_id)
+        return render_template("course.html", course=course)   # only a browser can use this
+    ```
 
-- **No HTML template rendering on the server.** The backend must not produce HTML. No `render_template('page.html')`, no embedding CSS class names in Python logic, no returning `<div>` tags from API routes.
-- **No presentation decisions in the backend.** The backend does not decide what color a button is, whether an error is shown as a toast or a modal, or how a list is paginated visually.
+=== "Separated: returns data"
 
-```python
-# Wrong: Backend is rendering UI (coupled)
-@app.route('/users/<int:id>')
-def get_user(id):
-    user = db.get(id)
-    return render_template('user_profile.html', user=user)   # Backend knows about HTML templates
+    ```python
+    @app.get("/api/courses/<int:course_id>")
+    def get_course(course_id):
+        course = db.get_or_404(Course, course_id)
+        return jsonify(course.to_dict())                        # any client can use this
+    ```
 
-# Right: Backend returns neutral data only (decoupled)
-@app.route('/api/users/<int:id>')
-def api_get_user(id):
-    user = db.get(id)
-    return jsonify({"id": user.id, "name": user.name, "email": user.email})  # Just data
-```
+### 2. Use a neutral format: JSON
 
----
-
-### Rule 2: Data Output in Neutral Formats (JSON)
-
-The backend must output data in a **language-agnostic, format-neutral standard** so that any frontend technology can consume it.
-
-**JSON (JavaScript Object Notation)** has become the universal industry standard for this purpose:
-
-| Property | Detail |
-|---|---|
-| **Human-readable** | Plain text format, easy to read and debug |
-| **Language-agnostic** | Parseable natively in Python, JavaScript, Swift, Kotlin, Go, and every other mainstream language |
-| **Natively supported in JS** | `JSON.parse()` and `JSON.stringify()` are built into every browser |
-| **Lightweight** | No boilerplate markup — just keys and values |
+JSON is plain text that every language can read and write, and browsers parse it natively ([Week 2: JSON](../week2/04_json.md)). The response contains just the data:
 
 ```json
-// Example: GET /api/courses/mad2/weeks/5
-{
-  "week": 5,
-  "title": "Using APIs",
-  "topics": ["Architecture", "Async JS", "Fetch", "Axios"],
-  "published": true
-}
+{ "id": 2, "title": "Modern Application Development II", "level": "diploma" }
 ```
 
-Compare this to what a coupled backend would return — a full HTML page with navbars, footers, stylesheets, and scripts mixed in with the actual data. The frontend would have no clean way to extract just the data.
+### 3. Take input in standard places
 
----
+| Input | Where | Use it for | Example | In Flask |
+|---|---|---|---|---|
+| **Path parameter** | The URL path | Which resource | `GET /api/courses/2` | `<int:course_id>` in the route |
+| **Query string** | After `?` | Filtering, sorting, paging | `GET /api/courses?level=diploma` | `request.args.get("level")` |
+| **JSON body** | Body of POST, PUT, PATCH | Creating or updating | `{"title": "MAD2"}` | `request.get_json()` |
+| **Form data** | Body, `multipart/form-data` | File uploads | An image upload | `request.files["photo"]` |
+| **Header** | HTTP headers | Authentication, content type | `Authorization: Bearer …` | `request.headers.get("Authorization")` |
 
-### Rule 3: Data Input Mechanisms
+Here they are together in one small API:
 
-The frontend communicates data *to* the backend through standard HTTP mechanisms:
+```python
+from flask import Flask, jsonify, request
+from flask_sqlalchemy import SQLAlchemy
 
-| Mechanism | Where in Request | When to Use | Example |
-|---|---|---|---|
-| **URL Path Parameters** | In the URL path itself | Identifying a specific resource | `GET /api/users/42` |
-| **URL Query Strings** | After `?` in the URL | Filtering, searching, sorting, pagination | `GET /api/posts?tag=vue&page=2` |
-| **Request Body (JSON)** | Body of POST/PUT/PATCH | Creating or updating complex data | `POST /api/courses` with `{"name": "MAD2"}` |
-| **Form Data** | Body, `multipart/form-data` | File uploads or HTML form submissions | File input upload |
-| **Request Headers** | HTTP headers | Authentication, content type negotiation | `Authorization: Bearer <token>` |
+app = Flask(__name__)
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///courses.db"
+db = SQLAlchemy(app)
 
----
+class Course(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String, nullable=False)
+    level = db.Column(db.String, nullable=False)
 
-## Fetching & Rendering Paradigms: SSR vs. CSR
+    def to_dict(self):
+        return {"id": self.id, "title": self.title, "level": self.level}
 
-The separation of concerns changes the fundamental model of how web pages are delivered and updated.
+@app.get("/api/courses")
+def list_courses():
+    level = request.args.get("level")                  # query string
+    query = db.select(Course)
+    if level:
+        query = query.filter_by(level=level)
+    return jsonify([c.to_dict() for c in db.session.scalars(query)])
 
----
+@app.get("/api/courses/<int:course_id>")               # path parameter
+def get_course(course_id):
+    return jsonify(db.get_or_404(Course, course_id).to_dict())
 
-### Server-Side Rendering (SSR) — The "Push" Model
-
-In the traditional coupled architecture:
-
-1. Browser requests a URL: `GET /products/42`
-2. Server queries the database, runs business logic, and fills in an HTML template
-3. Server **pushes** a complete, pre-rendered HTML document back to the browser
-4. Browser simply displays what it receives
-5. Any user action that needs new data → another full round-trip → full page reload
-
-```mermaid
-sequenceDiagram
-    participant B as Browser
-    participant S as Flask server
-    B->>S: GET /products/42
-    Note over S: queries the database, fills a Jinja template
-    S-->>B: the complete HTML page
+@app.post("/api/courses")
+def create_course():
+    if request.headers.get("Authorization") != "Bearer demo-token":   # header (real auth: Week 8)
+        return jsonify(error="Not logged in"), 401
+    data = request.get_json()                          # JSON body
+    course = Course(title=data["title"], level=data["level"])
+    db.session.add(course)
+    db.session.commit()
+    return jsonify(course.to_dict()), 201
 ```
 
-**Characteristics of SSR:**
+!!! mistake "Common mistake: passing model objects straight to `jsonify`"
+    `jsonify(Course.query.all())` fails with `TypeError: Object of type Course is not JSON serializable`. JSON knows nothing about SQLAlchemy objects. Convert each one to a dictionary first, as `to_dict()` does above. That also lets you choose which fields to expose, so a password hash never leaves the server by accident.
 
-| Aspect | Detail |
-|---|---|
-| Where rendering happens | On the **server** |
-| What is sent to browser | A fully rendered **HTML page** |
-| User interaction model | Every new piece of data = a full page reload |
-| Backend-frontend coupling | **High** — server must know HTML structure |
-| Multi-client reuse | **Hard** — raw data is buried inside HTML |
+## Two ways to render: SSR and CSR
 
----
+=== "Server-side rendering (SSR)"
 
-### Client-Side Rendering (CSR) — The "Pull" Model
+    ```mermaid
+    sequenceDiagram
+        participant B as Browser
+        participant S as Flask server
+        B->>S: GET /products/42
+        Note over S: queries the database, fills a Jinja template
+        S-->>B: the complete HTML page
+    ```
 
-In the decoupled SPA (Single Page Application) architecture:
+    The server builds each page and sends finished HTML. Every action that needs new data is a new request and a full page reload. This is how your MAD1 app worked.
 
-1. Browser first loads a minimal HTML shell + the JavaScript application bundle (Vue.js)
-2. The Vue.js app boots up inside the browser
-3. When data is needed, the frontend **pulls** raw data asynchronously via a URL-based API (`fetch()` or `axios`)
-4. The backend returns pure JSON — nothing more
-5. Vue.js receives the JSON and dynamically updates only the relevant parts of the DOM — **no page reload**
+=== "Client-side rendering (CSR)"
 
-```mermaid
-sequenceDiagram
-    participant B as Browser (Vue)
-    participant S as Flask API
-    B->>S: GET / (first visit)
-    S-->>B: HTML shell + the Vue bundle
-    B->>S: fetch('/api/products/42')
-    Note over S: queries the database
-    S-->>B: {"id": 42, "name": "…"}
-    Note over B: Vue updates the page, with no reload
-```
+    ```mermaid
+    sequenceDiagram
+        participant B as Browser (Vue)
+        participant S as Flask API
+        B->>S: GET / (first visit)
+        S-->>B: HTML shell + the Vue bundle
+        B->>S: fetch('/api/products/42')
+        Note over S: queries the database
+        S-->>B: {"id": 42, "name": "…"}
+        Note over B: Vue updates the page, with no reload
+    ```
 
-**Characteristics of CSR:**
+    The browser downloads the Vue app once. After that it fetches JSON and updates only the parts of the page that change. This is where MAD2 is heading.
 
-| Aspect | Detail |
-|---|---|
-| Where rendering happens | In the **browser** (JavaScript engine) |
-| What is sent after initial load | Lightweight **JSON data** only |
-| User interaction model | Data fetched async, UI updates without page reload |
-| Backend-frontend coupling | **Low** — backend only deals in data |
-| Multi-client reuse | **Easy** — any client consuming the JSON API works |
-
----
-
-### SSR vs. CSR Side-by-Side Comparison
-
-| Feature | Server-Side Rendering (SSR) | Client-Side Rendering (CSR) |
+| | SSR | CSR |
 |---|---|---|
-| Rendering location | Server | Browser |
-| Initial page load | Fast (pre-rendered HTML) | Slower (must download & boot JS bundle) |
-| Subsequent interactions | Slow (full page reload per action) | Fast (async JSON fetch, partial DOM updates) |
-| Bandwidth per interaction | High (full HTML page retransmitted) | Low (lightweight JSON payload) |
-| Server CPU usage | High (renders HTML for every request) | Low (only serializes JSON) |
-| SEO out of the box | Good (search engines see full HTML) | Needs extra work (server-side rendering or prerendering) |
-| Offline capability | Impossible | Possible with service workers |
-| Backend-Frontend coupling | High | Low |
-| Multi-client API reuse | Difficult | Natural |
+| **Rendering happens** | On the server | In the browser |
+| **First load** | Fast: HTML arrives ready to show | Slower: JavaScript must download and run first |
+| **Later interactions** | Slow: a full page each time | Fast: small JSON requests, partial updates |
+| **Data per interaction** | A whole page of HTML | Just the JSON |
+| **Server work** | Renders HTML for every request | Only produces JSON |
+| **Search engines** | See complete HTML | Need extra work (prerendering or SSR) |
+| **Offline** | No | Possible with a service worker |
+| **Reusable by other clients** | Hard: data is inside HTML | Natural: it's an API |
 
----
+Many real sites combine them: frameworks such as Nuxt (for Vue) render the first page on the server for speed and search engines, then let the browser take over.
 
 ## Summary
 
@@ -239,7 +182,7 @@ sequenceDiagram
     |---|---|
     | **Separation of concerns** | The backend owns data, logic, the database and auth; the frontend owns the UI; a REST API connects them |
     | **UI-agnostic backend** | Return JSON, not HTML, so any client can use it |
-    | **Ways to send input** | Path parameters, query strings, a JSON body, headers |
+    | **Ways to send input** | Path parameters, query strings, a JSON body, form data, headers |
     | **Server-side rendering** | The server builds the full HTML; every navigation reloads the page |
     | **Client-side rendering** | The browser loads a JS app once, fetches JSON and updates the DOM |
 
@@ -258,3 +201,9 @@ Try to answer before opening each answer.
 
     ??? success "Show answer"
         Search engines and link previews get complete HTML immediately, and the first paint is faster on slow devices, with no wait for the JavaScript to download and run.
+
+!!! quiz "Question 3"
+    For each request, say where the input goes: (a) show page 3 of courses, sorted by title; (b) delete course 7; (c) create a course with a title and level; (d) prove who the user is.
+
+    ??? success "Show answer"
+        (a) Query string: `GET /api/courses?page=3&sort=title`. (b) Path parameter: `DELETE /api/courses/7`. (c) JSON body of `POST /api/courses`. (d) A header: `Authorization: Bearer <token>`.

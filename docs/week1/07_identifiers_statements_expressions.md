@@ -383,6 +383,16 @@ x++;                   // increment expression → expression statement
 
 > The reverse is **not** true — statements cannot be used as expressions. This is why JavaScript needs the ternary operator (`? :`) — you can't use `if/else` as an expression to produce a value.
 
+!!! mistake "Common mistake: putting a statement where an expression is needed"
+    Vue's `{{ }}` and `:attr="..."` take a single *expression*, so statements fail to compile:
+
+    ```html
+    <p>{{ if (passed) "Pass" }}</p>          <!-- error: if is a statement -->
+    <p>{{ passed ? "Pass" : "Fail" }}</p>    <!-- works: the ternary is an expression -->
+    ```
+
+    For anything longer, use a computed property.
+
 ### Practical Importance: The Statement vs. Expression Distinction
 
 #### In Conditional Rendering (React/Vue)

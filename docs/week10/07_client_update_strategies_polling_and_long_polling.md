@@ -155,6 +155,9 @@ This checks the database twice a second for every waiting client. A real impleme
 
 You can try a long-polling chat in the browser in the [javascript.info long-polling tutorial](https://javascript.info/long-polling).
 
+!!! mistake "Common mistake: polling that never stops"
+    An interval started to check an export's status keeps firing after the export is finished, after an error, and after the user leaves the page. Stop polling when you reach a final state (`done` or `failed`), clear the interval in `beforeDestroy`, and don't poll faster than the data can change.
+
 ---
 
 ## Comparison

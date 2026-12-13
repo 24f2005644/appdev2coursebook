@@ -34,11 +34,11 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 | 9 | [Operators, comparisons, and coercion](09_operators_comparisons_coercion.md) | ~12 min |
 | 10 | [Variables, declarations, and scoping](10_variables_declarations_scoping.md) | ~18 min |
 | 11 | [Control-flow constructs](11_control_flow_constructs.md) | ~17 min |
-| 12 | [Functions and execution patterns](12_functions_execution_patterns.md) | ~16 min |
+| 12 | [Functions and execution patterns](12_functions_execution_patterns.md) | ~17 min |
 | 13 | [The DOM and interactivity](13_dom_and_interactivity.md) | ~19 min |
 | 14 | [References, tooling, and ecosystem](14_references_tooling_ecosystem.md) *(optional background)* | ~10 min |
 
-**Total: about 164 minutes** of core reading (not counting optional pages), plus time to try the examples.
+**Total: about 165 minutes** of core reading (not counting optional pages), plus time to try the examples.
 
 ## Suggested reading plan
 
@@ -84,7 +84,7 @@ All of this week's key takeaways on one page, useful before a quiz. To print it,
 - JavaScript was built in 1995 in about 10 days, to add small bits of interactivity to pages. Many of its quirks come from that.
 - Ajax (about 2005) let pages fetch data in the background, which made apps like Gmail and Google Maps possible.
 - ECMAScript is the standard and JavaScript is an implementation of it. TC39 evolves it, with yearly releases since ES2015 (ES6).
-- **Polyfill**: adds a missing *API* (for example `Promise`). **Transpiler** (Babel): rewrites new *syntax* (for example `=>`) into older syntax.
+- **Polyfill**: adds a missing *API* (for example `Promise`). Transpiler (Babel): rewrites new *syntax* (for example `=>`) into older syntax.
 
 ### 5. Architectural implications
 

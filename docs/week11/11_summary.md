@@ -20,7 +20,7 @@
 
 ### Speed
 - Time for one user to get a usable response
-- **< 100ms** = instant | **> 3s** = user leaves
+- **< 100ms** = instant | > 3s = user leaves
 - **Perceived performance** (feels fast) ≠ **Actual performance** (is fast)
   - Improve perception with: skeleton screens, optimistic UI, progressive rendering
 
@@ -215,7 +215,7 @@ CDN/Proxy → Load Balancer → App Servers → Cache (Redis) → Database
 - **Slow query log** — DB queries exceeding threshold
 
 **Best practices:**
-- Use **structured logging (JSON)** — machine-searchable by field
+- Use structured logging (JSON) — machine-searchable by field
 - **Centralize logs** — aggregate from all servers into one store
 - **Rotate logs** — prevent disk exhaustion (logrotate)
 
@@ -242,13 +242,16 @@ App /metrics endpoint ← Prometheus scrapes every 15s → stores time-series �
 | **Errors** | 5xx rate |
 | **Saturation** | CPU%, memory%, DB pool% |
 
+!!! mistake "Common mistake: adding servers when the problem is one slow query"
+    If every request waits 2 seconds on a query that's missing an index, ten servers just run ten copies of the same slow query, and the database gets busier. Find the bottleneck first (here, add the index). Scale out once the work per request is reasonable.
+
 ---
 
 ## CACHING
 
 ### What is Caching?
 - Store result of expensive operation → serve from cache on repeat requests
-- Trade-off: **freshness vs performance**
+- Trade-off: freshness vs performance
 - Invalidation is the hard part: *"There are only two hard things in CS: cache invalidation and naming things"*
 
 **Cache Hierarchy (fastest → slowest):**
@@ -275,7 +278,7 @@ Browser → CDN/ISP Proxy → Reverse Proxy → App Cache (Redis) → DB Cache �
 **ETag — Conditional Requests:**
 - Server sends `ETag: "abc123"` (content hash) with response
 - Client sends `If-None-Match: "abc123"` on next request
-- Server replies `304 Not Modified` if unchanged → **no body = bandwidth saved**
+- Server replies `304 Not Modified` if unchanged → no body = bandwidth saved
 
 **Freshness Checking:**
 - Fresh → serve from cache (no network)
@@ -285,7 +288,7 @@ Browser → CDN/ISP Proxy → Reverse Proxy → App Cache (Redis) → DB Cache �
 ---
 
 ### Analytics Impact
-- Cached requests never reach the server → access logs **undercount** real traffic
+- Cached requests never reach the server → access logs undercount real traffic
 - Use **JavaScript-based analytics** (Google Analytics, Plausible) → fires in browser, unaffected by cache
 - Careful: `Vary: Cookie` on high-traffic pages defeats CDN caching, because every different cookie becomes a separate cache entry
 
@@ -326,7 +329,7 @@ cache.delete_memoized(get_user, user_id)  # invalidate on write
 ---
 
 ### Jinja Template Caching
-- Jinja **auto-caches** compiled templates (bytecode) in memory → no re-parsing
+- Jinja auto-caches compiled templates (bytecode) in memory → no re-parsing
 - Cache entire view output: `@cache.cached()` on the route
 - Cache partial template blocks with `{% cache 300, "key" %}...{% endcache %}`
 

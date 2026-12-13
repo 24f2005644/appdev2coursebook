@@ -92,6 +92,9 @@ flowchart LR
 
 For the opening problem, a report finishing while the student watches, polling every few seconds or an SSE stream both work well. To reach the student after they've closed the tab, you need Web Push. Each option trades simplicity against delay against how much work the server does.
 
+!!! mistake "Common mistake: reaching for WebSockets for every update"
+    WebSockets are two-way and powerful, but they need connection handling, reconnection logic and server support. If updates are rare or flow only from server to browser (a notification count, a job's progress), Server-Sent Events or simple polling is often enough and much simpler to run.
+
 ## Summary
 
 !!! takeaways "Remember"

@@ -27,16 +27,16 @@ As established in [Web servers and concurrency](01_web_servers_concurrency.md), 
 - **High concurrency** (many simultaneous lightweight connections)
 - **Stateless request handling**
 
-Heavy compute tasks are the **opposite** of this:
+Heavy compute tasks are the opposite of this:
 - **Slow** (seconds, minutes, sometimes hours)
 - **Resource-intensive** (CPU, RAM, GPU)
 - **Stateful** (need to track progress, store intermediate results)
 
-Trying to run heavy compute **inside** the web server process is the root cause of all the problems seen in [Web servers and concurrency](01_web_servers_concurrency.md).
+Trying to run heavy compute inside the web server process is the root cause of all the problems seen in [Web servers and concurrency](01_web_servers_concurrency.md).
 
 ### The Solution: Architectural Separation
 
-The key insight is to **split responsibilities** across two distinct tiers:
+The key insight is to split responsibilities across two distinct tiers:
 
 ```mermaid
 flowchart LR
@@ -63,12 +63,12 @@ flowchart LR
 
 ### Offloading to Specialized Compute Nodes
 
-Workers (compute nodes) are **separate processes** — they can run:
-- On the **same machine** as the web server (simple setup, shares resources)
+Workers (compute nodes) are separate processes — they can run:
+- On the same machine as the web server (simple setup, shares resources)
 - On **separate machines** (dedicated compute servers, GPU machines)
 - On **cloud infrastructure** (auto-scaling worker pools, spot instances)
 
-This separation means you can run workers on **hardware optimized for compute** (high RAM, GPU, many CPU cores) while the web server runs on **hardware optimized for network I/O** (many small cores, high network bandwidth).
+This separation means you can run workers on hardware optimized for compute (high RAM, GPU, many CPU cores) while the web server runs on hardware optimized for network I/O (many small cores, high network bandwidth).
 
 ### Independent Scaling
 
@@ -86,7 +86,7 @@ Workers:      [W1]                    Workers:      [W1][W2][W3][W4][W5]
 
 - During a **traffic spike**: scale web servers up, workers stay the same.
 - During a **compute spike** (e.g., many uploads): scale workers up, web servers stay the same.
-- Each tier scales to its own bottleneck independently — **cost-efficient and precise**.
+- Each tier scales to its own bottleneck independently — cost-efficient and precise.
 
 ---
 
@@ -96,7 +96,7 @@ An async task framework provides the infrastructure to:
 
 ### Goal 1: Task Definition
 
-A way to **declare** a unit of work — a function or callable — as a "task" that can be dispatched for background execution.
+A way to declare a unit of work — a function or callable — as a "task" that can be dispatched for background execution.
 
 ```python
 # Example with Celery
@@ -111,9 +111,17 @@ The framework needs to know:
 - **What arguments** to pass (serialized and sent via the queue)
 - **Which queue** to send it to (routing)
 
+!!! mistake "Common mistake: passing whole objects to a task"
+    ```python
+    send_receipt.delay(order)        # the object must be serialised and may be stale when the task runs
+    send_receipt.delay(order.id)     # pass the ID; the task loads the current order itself
+    ```
+
+    Task arguments travel through the broker as JSON, so database objects can't be sent at all, or arrive as an out-of-date copy. Pass IDs and small values, and let the worker read fresh data.
+
 ### Goal 2: Dispatch Mechanism ("Fire and Forget" / Execute Later)
 
-A way to **submit** a task for execution without waiting for it to complete.
+A way to submit a task for execution without waiting for it to complete.
 
 ```python
 # Dispatch immediately — returns instantly, task runs in background
@@ -165,7 +173,7 @@ Not every task should be made asynchronous. The key question is:
 
 ### When TO Use Async Tasks
 
-Use async tasks when the **user does not need the result right away** — when you can return a confirmation immediately and complete the work later.
+Use async tasks when the user does not need the result right away — when you can return a confirmation immediately and complete the work later.
 
 | Use Case | Why Async? |
 |---|---|
@@ -182,7 +190,7 @@ Use async tasks when the **user does not need the result right away** — when y
 
 ### When NOT to Use Async Tasks
 
-Do **not** use async tasks when the **response depends directly on the task result** — when the user is actively waiting for the answer.
+Do not use async tasks when the response depends directly on the task result — when the user is actively waiting for the answer.
 
 | Use Case | Why NOT Async? |
 |---|---|
@@ -192,7 +200,7 @@ Do **not** use async tasks when the **response depends directly on the task resu
 | Returning paginated search results | User is waiting for search output |
 | Payment processing status | Must know success/failure to show next page |
 
-Using async in these cases **adds complexity with no benefit** — you'd dispatch a task, immediately poll for the result, and wait — which is just synchronous execution with extra steps and added latency.
+Using async in these cases adds complexity with no benefit — you'd dispatch a task, immediately poll for the result, and wait — which is just synchronous execution with extra steps and added latency.
 
 ### The Critical Clarification: Backend vs. Frontend Async
 
@@ -203,7 +211,7 @@ A very common source of confusion:
 | **Backend Async Tasks** | Heavy operations offloaded to worker processes via a task queue | Celery, RQ, background jobs |
 | **Frontend Async (JavaScript)** | Non-blocking UI updates using `async/await`, Promises, AJAX | `fetch()`, `axios`, reactive state updates |
 
-These are **completely different concepts** that happen to share the word "asynchronous":
+These are completely different concepts that happen to share the word "asynchronous":
 - **Frontend async** is about keeping the browser UI responsive while waiting for an HTTP response (which completes in seconds).
 - **Backend async tasks** are about offloading work that takes too long to complete within a single HTTP request-response cycle.
 
@@ -238,19 +246,19 @@ These are **completely different concepts** that happen to share the word "async
 
 ## Essential Architectural Components
 
-An async task system requires **two fundamental subsystems** working together:
+An async task system requires two fundamental subsystems working together:
 
 ### Component 1: Messaging / Communication System
 
-Responsible for **transmitting task definitions and their arguments** from the dispatcher (web server) to the executor (worker).
+Responsible for transmitting task definitions and their arguments from the dispatcher (web server) to the executor (worker).
 
 #### Sub-components:
 
 **Message Queue**
 - A **FIFO buffer** that holds task messages until a worker picks them up.
 - Decouples producer (web server) from consumer (worker) in time.
-- Provides **durability** — if the worker crashes, messages remain in the queue.
-- Enables **backpressure** — queue depth signals when the system is overloaded.
+- Provides durability — if the worker crashes, messages remain in the queue.
+- Enables backpressure — queue depth signals when the system is overloaded.
 
 **Message Broker**
 - Software that manages the message queue(s).
@@ -258,10 +266,10 @@ Responsible for **transmitting task definitions and their arguments** from the d
 - Examples: **RabbitMQ**, **Redis**, **Apache Kafka**, **AWS SQS**
 
 **Result Backend**
-- A **separate storage** for task results once they complete.
+- A separate storage for task results once they complete.
 - Workers write results here; callers read results from here.
 - Must be separate from the broker because result lookup patterns differ from message queue patterns.
-- Examples: **Redis**, **Memcached**, **Database (SQLAlchemy)**, **Amazon S3**
+- Examples: Redis, **Memcached**, **Database (SQLAlchemy)**, **Amazon S3**
 
 ```mermaid
 flowchart LR
@@ -273,7 +281,7 @@ flowchart LR
 
 ### Component 2: Execution System (Workers)
 
-Responsible for **actually running** the task functions.
+Responsible for actually running the task functions.
 
 Workers can be implemented using different concurrency primitives:
 
@@ -296,7 +304,7 @@ flowchart LR
 
 Each worker takes the next task from the queue when it's free.
 
-Multiple workers process tasks **concurrently** — the queue provides work; workers consume it.
+Multiple workers process tasks concurrently — the queue provides work; workers consume it.
 
 ### Python Ecosystem Example: Celery
 
@@ -314,11 +322,11 @@ flowchart LR
 - **Result Backend** (Redis / DB) stores return values and task states.
 - Your application only needs to call `.delay()` — Celery handles everything else.
 
-> Celery is covered in detail in **[Celery](05_celery.md)**. The next topics (3 & 4) build the foundations of how messaging and queues actually work.
+> Celery is covered in detail in [Celery](05_celery.md). The next topics (3 & 4) build the foundations of how messaging and queues actually work.
 
 ## Worked example: blocking vs queued work
 
-A route that does slow work itself makes every user wait. A route that **enqueues** the work answers at once. Here a Python `queue` and a thread stand in for Redis and a Celery worker, so you can run it without either.
+A route that does slow work itself makes every user wait. A route that enqueues the work answers at once. Here a Python `queue` and a thread stand in for Redis and a Celery worker, so you can run it without either.
 
 ``` { .python title="background.py" }
 import time, threading, queue
@@ -354,7 +362,7 @@ for url in ("/report/blocking", "/report/queued"):
     print(f"{url:18} -> {r.status_code} in {time.perf_counter() - t:.2f}s")
 ```
 
-The last lines use Flask's **test client** to call the route without starting a server, so you can save the file and run `python background.py` to see the same output.
+The last lines use Flask's test client to call the route without starting a server, so you can save the file and run `python background.py` to see the same output.
 
 **Output:**
 
@@ -365,14 +373,14 @@ The last lines use Flask's **test client** to call the route without starting a 
 
 !!! tip "What to notice"
     - The blocking route holds the request (and a server worker) for the full 2 seconds.
-    - The queued route returns **202 Accepted** almost instantly; the work still happens, just elsewhere.
+    - The queued route returns 202 Accepted almost instantly; the work still happens, just elsewhere.
     - With Celery the shape is identical: `send_report.delay()` instead of `tasks.put(...)`, and a `celery worker` process instead of the thread.
 
 ## Summary
 
 !!! takeaways "Remember"
     - Web server = quick replies. Workers = slow jobs. Each can scale on its own.
-    - Pattern: the route **enqueues** a task and returns `202 Accepted` with a task id, and the client checks the status later.
+    - Pattern: the route enqueues a task and returns `202 Accepted` with a task id, and the client checks the status later.
     - Good candidates: emails, reports and exports, image or video processing, scheduled jobs, calls to slow third-party APIs.
     - Bad candidates: anything the user needs *right now* to continue, such as validating a login.
     - Backend async (task queues) is a different idea from frontend async (`fetch`/`await`).
@@ -391,4 +399,4 @@ Try to answer before opening each answer.
     After queuing a CSV export, how does the Vue frontend find out it's done?
 
     ??? success "Show answer"
-        The API returns a task id. The frontend **polls** `GET /api/tasks/<id>` until the status is `SUCCESS` and then downloads the file. Alternatives: the server pushes a notification (SSE, Week 10) or emails a link.
+        The API returns a task id. The frontend polls `GET /api/tasks/<id>` until the status is `SUCCESS` and then downloads the file. Alternatives: the server pushes a notification (SSE, Week 10) or emails a link.

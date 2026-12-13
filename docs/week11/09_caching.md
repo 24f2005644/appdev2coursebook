@@ -218,6 +218,9 @@ def static_js(hash):
     return response
 ```
 
+!!! mistake "Common mistake: thinking `no-cache` means don't cache"
+    `Cache-Control: no-cache` *does* allow storing the response; it only requires checking with the server before each reuse. To keep a response out of every cache, such as a page with account or payment details, use `no-store`. For per-user data that may be cached only in that user's browser, use `private`.
+
 ---
 
 ### ETag (Entity Tag)

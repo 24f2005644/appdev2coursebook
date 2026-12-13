@@ -16,534 +16,237 @@
 
 ---
 
-## Basic Arrays
+## Arrays
 
-### What is an Array?
-> An **array** is an ordered collection of values, where each value can be of **any type**.
-
-JavaScript arrays are **heterogeneous** — a single array can contain numbers, strings, booleans, objects, functions, and even other arrays simultaneously.
+An array is an ordered list of values of any type, even mixed:
 
 ```javascript
-const mixed = [42, "hello", true, { name: "Alice" }, () => "I'm a function", [1, 2, 3]];
+const mixed = [42, "hello", true, { name: "Alice" }, [1, 2, 3]];
 ```
 
-This is unlike many statically-typed languages (e.g., Java) where all elements must be the same type.
-
----
-
-### Element Access & Indexing
-Arrays are **zero-indexed** — the first element is at index `0`.
+Arrays are zero-indexed and grow or shrink as you use them. Reading past the end gives `undefined`, not an error.
 
 ```javascript
 const fruits = ["apple", "banana", "cherry"];
+fruits[0];        // "apple"
+fruits[3];        // undefined
+fruits.length;    // 3
 
-fruits[0];  // "apple"
-fruits[1];  // "banana"
-fruits[2];  // "cherry"
-fruits[3];  // undefined  ← out-of-bounds, no error
+fruits.push("date");   // add to the end, returns the new length (4)
+fruits.pop();          // remove from the end, returns "date"
 ```
 
-You can also write to any index:
+| Method | Does | Returns |
+|---|---|---|
+| `push(x)` / `pop()` | Add to / remove from the end | New length / removed item |
+| `unshift(x)` / `shift()` | Add to / remove from the start | New length / removed item |
+| `splice(i, n)` | Remove `n` items at index `i` | The removed items |
+
+All five change the array in place. Setting `arr.length = 0` empties it.
+
+??? info "Deep dive: sparse arrays (holes)"
+    Writing past the end, or leaving commas empty, creates *holes*: indices that were never assigned.
+
+    ```javascript
+    const fruits = ["apple", "banana", "cherry"];
+    fruits[5] = "fig";     // indices 3 and 4 are holes; length is 6
+
+    const a = [1, , 3];
+    a.forEach(x => console.log(x));   // 1, 3  (the hole is skipped)
+
+    const b = [1, undefined, 3];
+    b.forEach(x => console.log(x));   // 1, undefined, 3
+    ```
+
+    A hole is not the same as `undefined`, and different methods treat holes differently. Don't create them on purpose.
+
+## Looping over collections
+
+`for...of` loops over the values of anything *iterable*: arrays, strings, `Map`, `Set`, and the DOM's `NodeList`.
+
 ```javascript
-fruits[1] = "blueberry";  // replaces "banana"
-fruits[5] = "date";       // sparse array — indices 3 and 4 are now "holes"
+for (const fruit of ["apple", "banana"]) console.log(fruit);   // apple, banana
+for (const ch of "hi") console.log(ch);                          // h, i
 ```
 
----
-
-### Array `.length` Property & Dynamic Sizing
-JavaScript arrays are **dynamic** — they grow and shrink automatically. The `.length` property always reflects the current array size.
+Plain objects aren't iterable. Turn them into arrays first:
 
 ```javascript
-const arr = [10, 20, 30];
-arr.length;    // 3
+const person = { name: "Alice", age: 30 };
 
-arr.push(40);  // append to end
-arr.length;    // 4
+Object.keys(person);     // ["name", "age"]
+Object.values(person);   // ["Alice", 30]
+Object.entries(person);  // [["name", "Alice"], ["age", 30]]
 
-arr.pop();     // remove from end → returns 40
-arr.length;    // 3
-```
-
-> **Note**: `.length` is not read-only. Setting `arr.length = 0` empties the array.
-
-Common mutation methods:
-
-| Method | Action | Returns |
-|--------|--------|---------|
-| `push(x)` | Append to end | New length |
-| `pop()` | Remove from end | Removed element |
-| `shift()` | Remove from start | Removed element |
-| `unshift(x)` | Prepend to start | New length |
-| `splice(i, n)` | Remove `n` items at index `i` | Removed items |
-
----
-
-### Array Holes (Sparse Arrays)
-A **sparse array** has "holes" — indices that were never assigned a value.
-
-```javascript
-const sparse = [1, , , 4];   // indices 1 and 2 are holes
-sparse.length;                // 4
-sparse[1];                    // undefined
-```
-
-Holes are **different from `undefined`** — iteration methods like `forEach` skip holes, while explicitly set `undefined` values are processed.
-
-```javascript
-const a = [1, , 3];
-a.forEach(x => console.log(x));  // logs: 1, 3  ← hole skipped!
-
-const b = [1, undefined, 3];
-b.forEach(x => console.log(x));  // logs: 1, undefined, 3
-```
-
-> Avoid creating sparse arrays intentionally — their behavior across iteration methods is inconsistent and error-prone.
-
----
-
-## Iteration & Iterable Protocol
-
-### Definition
-> **Iteration** is the process of accessing elements of a collection, one at a time, sequentially.
-
-JavaScript has a formal **Iterable Protocol** — a standard interface that objects can implement to support sequential traversal.
-
----
-
-### Two Core Concepts
-
-| Concept | Description |
-|---------|-------------|
-| **Iterable** | An object whose contents can be accessed sequentially. It has a `[Symbol.iterator]()` method that returns an Iterator. |
-| **Iterator** | A pointer/cursor to the current position in a sequence. It has a `.next()` method that returns `{ value, done }`. |
-
-```javascript
-const arr = [10, 20, 30];
-const iterator = arr[Symbol.iterator]();  // get the iterator
-
-iterator.next();  // { value: 10, done: false }
-iterator.next();  // { value: 20, done: false }
-iterator.next();  // { value: 30, done: false }
-iterator.next();  // { value: undefined, done: true }  ← sequence exhausted
-```
-
-The `for...of` loop is syntactic sugar built on top of this protocol — it calls `.next()` under the hood.
-
-```javascript
-for (const item of arr) {
-  console.log(item);  // 10, 20, 30
-}
-```
-
----
-
-### Built-in Iterable Objects
-These all implement the Iterable Protocol out of the box:
-
-| Type | Example | Notes |
-|------|---------|-------|
-| `Array` | `[1, 2, 3]` | Most common iterable |
-| `String` | `"hello"` | Iterates character by character |
-| `Map` | `new Map()` | Iterates as `[key, value]` pairs |
-| `Set` | `new Set()` | Iterates unique values in insertion order |
-| Browser DOM | `document.querySelectorAll('p')` | NodeList is iterable |
-
-```javascript
-for (const char of "hello") {
-  console.log(char);  // h, e, l, l, o
-}
-```
-
----
-
-### Object Iteration Helpers
-Plain objects (`{}`) do **not** implement the Iterable Protocol directly. Use these static methods instead:
-
-```javascript
-const person = { name: "Alice", age: 30, city: "Delhi" };
-
-Object.keys(person);     // ["name", "age", "city"]       ← array of keys
-Object.values(person);   // ["Alice", 30, "Delhi"]        ← array of values
-Object.entries(person);  // [["name","Alice"], ["age",30], ["city","Delhi"]]  ← array of [key, value] pairs
-```
-
-These return arrays, so you can then iterate them with `for...of` or array methods:
-```javascript
 for (const [key, value] of Object.entries(person)) {
   console.log(`${key}: ${value}`);
 }
-// name: Alice
-// age: 30
-// city: Delhi
 ```
 
----
+!!! mistake "Common mistake: `for...in` on an array"
+    `for...in` loops over *keys*, as strings, including any inherited ones. On an array, `for (const i in marks)` gives `"0"`, `"1"`, `"2"`, so `i + 1` becomes `"01"`. Use `for...of` for values, or `forEach((value, index) => ...)` when you need the index.
 
-## Iterations and Transformations (Functional Programming)
+??? info "Deep dive: the iterable protocol"
+    An object is *iterable* if it has a `[Symbol.iterator]()` method. That method returns an *iterator*, an object whose `next()` returns `{ value, done }`. `for...of` just calls `next()` until `done` is `true`.
 
-### Higher-Order Functions (HOFs)
-> A **Higher-Order Function** is a function that **accepts another function as an argument** (and/or returns one).
+    ```javascript
+    const it = [10, 20][Symbol.iterator]();
+    it.next();  // { value: 10, done: false }
+    it.next();  // { value: 20, done: false }
+    it.next();  // { value: undefined, done: true }
+    ```
 
-This is the core of functional programming in JavaScript. Instead of writing explicit loops, you describe *what transformation* to apply to each element.
+    Spread (`[...x]`), destructuring and `Array.from` all use the same protocol, which is why they work on `Set`, `Map` and strings too.
 
----
+## Transforming arrays: map, filter, find, reduce
 
-### Core Transformation Methods
+These methods take a function (a *callback*) and call it for each element. They return something new and leave the original array unchanged. A function that takes another function like this is called a *higher-order function*.
 
-All three of these are **non-mutating** — they return a new array and leave the original untouched.
+| Method | Returns | Example |
+|---|---|---|
+| `map(fn)` | A new array, same length, each item transformed | `[1, 2, 3].map(n => n * 2)` → `[2, 4, 6]` |
+| `filter(fn)` | A new array with the items where `fn` is true | `[1, 2, 3, 4].filter(n => n % 2 === 0)` → `[2, 4]` |
+| `find(fn)` | The first matching item, or `undefined` | `users.find(u => u.id === 2)` → `{ id: 2, … }` |
+| `some(fn)` / `every(fn)` | `true` if any / all items match | `[3, 8].some(n => n > 5)` → `true` |
+| `reduce(fn, start)` | One value built up from all items | `[1, 2, 3].reduce((sum, n) => sum + n, 0)` → `6` |
 
-#### `map(callback)` — Transform Every Element
-> Apply a function to every element and return a **new array** of the results.
+`reduce` is the one that needs a closer look. The callback gets the running result (the *accumulator*) and the current item, and returns the next running result:
 
 ```javascript
-const numbers = [1, 2, 3, 4];
-const doubled = numbers.map(n => n * 2);
-// doubled = [2, 4, 6, 8]
-// numbers is unchanged: [1, 2, 3, 4]
+[45, 82, 67].reduce((sum, m) => sum + m, 0);
+// sum=0,   m=45 → 45
+// sum=45,  m=82 → 127
+// sum=127, m=67 → 194
 ```
 
-#### `filter(callback)` — Keep Elements Matching a Condition
-> Return a **new array** containing only the elements for which the callback returns `true`.
-
-```javascript
-const numbers = [1, 2, 3, 4, 5, 6];
-const evens = numbers.filter(n => n % 2 === 0);
-// evens = [2, 4, 6]
-```
-
-#### `find(callback)` — Find the First Matching Element
-> Return the **first element** for which the callback returns `true`, or `undefined` if none match.
-
-```javascript
-const users = [
-  { id: 1, name: "Alice" },
-  { id: 2, name: "Bob" },
-  { id: 3, name: "Charlie" }
-];
-const user = users.find(u => u.id === 2);
-// user = { id: 2, name: "Bob" }
-```
-
-> `find` returns the **element** itself, not a new array. Compare with `filter` which always returns an array.
-
----
-
-### Callback Functions
-> A **callback** is a function that you pass as an argument to another function, to be executed **at a later time** by that function.
-
-```javascript
-function greet(name, callback) {
-  console.log("Hello, " + name);
-  callback();             // execute the passed-in function
-}
-
-greet("Alice", () => {
-  console.log("Callback executed!");
-});
-// Hello, Alice
-// Callback executed!
-```
-
-In the context of array methods, the callback is called for each element automatically.
-
----
-
-### Method Chaining
-Because `map` and `filter` return arrays, you can **chain** them together:
+Because `map` and `filter` return arrays, you can chain them into a pipeline:
 
 ```javascript
 const result = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
   .filter(n => n % 2 === 0)   // [2, 4, 6, 8, 10]
-  .map(n => n * n)             // [4, 16, 36, 64, 100]
-  .filter(n => n > 20);        // [36, 64, 100]
-
-console.log(result);  // [36, 64, 100]
+  .map(n => n * n)            // [4, 16, 36, 64, 100]
+  .filter(n => n > 20);       // [36, 64, 100]
 ```
 
-> Chaining creates a **data pipeline** — a series of transformations applied in sequence. This is the essence of the functional style.
-
----
-
-## Other Collections
-
-### `Map` — Proper Key-Value Dictionary
-> A `Map` is an ordered collection of **key-value pairs** where **keys can be of any type** (not just strings like in plain objects).
+### Back to the student problem
 
 ```javascript
-const map = new Map();
+const students = [
+  { name: "Asha",  marks: [80, 90, 70] },
+  { name: "Ravi",  marks: [60, 65, 70] },
+  { name: "Meera", marks: [95, 85, 90] },
+];
 
-map.set("name", "Alice");    // string key
-map.set(42, "answer");       // number key
-map.set(true, "yes");        // boolean key
-map.set({ id: 1 }, "obj");  // object key (by reference)
+const average = list => list.reduce((sum, m) => sum + m, 0) / list.length;
 
-map.get("name");    // "Alice"
-map.get(42);        // "answer"
-map.size;           // 4  ← unlike plain objects, size is tracked
+const withAvg = students.map(s => ({ name: s.name, avg: average(s.marks) }));
+// [{ name: "Asha", avg: 80 }, { name: "Ravi", avg: 65 }, { name: "Meera", avg: 90 }]
+
+const toppers = withAvg.filter(s => s.avg > 75).map(s => s.name);
+// ["Asha", "Meera"]
+
+const classTotal = students.reduce((sum, s) => sum + s.marks.reduce((a, m) => a + m, 0), 0);
+// 705
 ```
 
-**`Map` vs Plain Object `{}`:**
+Three questions, three lines, no index variables. In Vue you'll write exactly these chains inside `computed` properties to filter and sort lists.
 
-| Feature | Plain Object `{}` | `Map` |
-|---------|-------------------|-------|
-| Key types | Only strings & Symbols | Any type |
-| Order | Not guaranteed (in older JS) | Insertion order preserved |
-| Size | `Object.keys(obj).length` | `map.size` (built-in) |
-| Iteration | `Object.entries()` | `map.forEach()`, `for...of` |
-| Performance | Optimized for static shapes | Optimized for frequent add/delete |
+!!! mistake "Common mistake: forgetting `reduce`'s start value, or sorting in place"
+    `[].reduce((a, b) => a + b)` throws a `TypeError`, because there is no first item to start from. Always pass the start value: `reduce(fn, 0)`.
 
-Maps are iterable — `for...of` gives `[key, value]` pairs:
+    Also, unlike `map` and `filter`, `sort()` and `reverse()` change the original array. In a Vue computed property that silently reorders your data. Copy first: `[...list].sort((a, b) => a - b)`. Note the compare function: without it, `[10, 9, 1].sort()` sorts as text and gives `[1, 10, 9]`.
+
+## Map, Set and WeakMap
+
+| | Plain object `{}` | `Map` | `Set` |
+|---|---|---|---|
+| **Holds** | Key → value | Key → value | Unique values |
+| **Key types** | Strings and Symbols only | Anything, including objects | (values of any type) |
+| **Size** | `Object.keys(o).length` | `map.size` | `set.size` |
+| **Iterable** | No, use `Object.entries` | Yes, as `[key, value]` | Yes |
+| **Best for** | Records with fixed fields, JSON | Dictionaries with frequent adds and deletes | Removing duplicates, fast "is it there?" checks |
+
 ```javascript
-for (const [key, value] of map) {
-  console.log(key, "→", value);
-}
+const visits = new Map();
+visits.set("/home", 3);
+visits.set("/about", 1);
+visits.get("/home");          // 3
+for (const [page, n] of visits) console.log(page, n);
+
+const tags = new Set(["vue", "js", "vue"]);
+tags.size;                     // 2
+tags.has("js");                // true
+const unique = [...new Set([1, 2, 2, 3])];   // [1, 2, 3]
 ```
 
----
+??? info "Deep dive: WeakMap"
+    A `WeakMap` is a `Map` whose keys must be objects and are held *weakly*: if nothing else refers to the key object, the garbage collector can remove it, and its entry disappears with it.
 
-### `WeakMap` — Garbage-Collector-Friendly Map
-> A `WeakMap` is like a `Map`, but its **keys must be objects** and they are held **weakly** — meaning if no other references to the key object exist, it can be garbage-collected automatically.
+    ```javascript
+    let el = { id: 1 };
+    const cache = new WeakMap();
+    cache.set(el, "computed data");
+    el = null;   // the entry can now be collected
+    ```
 
-```javascript
-let obj = { name: "Alice" };
-const wm = new WeakMap();
-wm.set(obj, "some data");
+    It's used to attach data to objects you don't own, such as DOM elements, without causing memory leaks. Because entries can vanish at any time, a `WeakMap` isn't iterable and has no `size`.
 
-obj = null;  // The object can now be garbage-collected
-             // The WeakMap entry is automatically cleaned up
-```
+## Destructuring, rest and spread
 
-**Use case**: Storing private metadata associated with objects (e.g., DOM element caches) without preventing those objects from being garbage-collected.
-
-> `WeakMap` is **not iterable** and has no `.size` property — by design, you cannot enumerate its contents.
-
----
-
-### `Set` — Collection of Unique Values
-> A `Set` is an ordered collection that **only stores unique values** — duplicates are silently ignored.
+Destructuring unpacks arrays and objects into variables. The left side mirrors the shape of the right.
 
 ```javascript
-const set = new Set([1, 2, 3, 2, 1]);
-console.log(set);   // Set { 1, 2, 3 }   ← duplicates removed
-set.size;           // 3
+const [x, y] = [10, 20];                  // x = 10, y = 20
+const [first, , third] = [1, 2, 3];       // skip an item
+const [a = 0, b = 0] = [5];               // defaults: a = 5, b = 0
+let p = 1, q = 2; [p, q] = [q, p];        // swap
 
-set.add(4);         // Set { 1, 2, 3, 4 }
-set.has(2);         // true
-set.delete(2);      // removes 2
-set.has(2);         // false
-```
-
-**Common use case — removing duplicates from an array:**
-```javascript
-const arr = [1, 2, 2, 3, 3, 3, 4];
-const unique = [...new Set(arr)];
-// [1, 2, 3, 4]
-```
-
-Sets are iterable and maintain insertion order:
-```javascript
-for (const val of set) {
-  console.log(val);  // 1, 3, 4
-}
-```
-
----
-
-## Destructuring
-
-> **Destructuring** is a JavaScript syntax that lets you **unpack values from arrays or properties from objects** into individual variables, in a single, concise expression.
-
-### Array Destructuring
-Pattern: left side mirrors the structure of the right side.
-
-```javascript
-const coords = [10, 20, 30];
-
-const [x, y, z] = coords;
-console.log(x);  // 10
-console.log(y);  // 20
-console.log(z);  // 30
-```
-
-**Skipping elements:**
-```javascript
-const [first, , third] = [1, 2, 3];  // skip index 1
-// first = 1, third = 3
-```
-
-**Default values:**
-```javascript
-const [a = 0, b = 0] = [5];
-// a = 5, b = 0 (default applied because index 1 is undefined)
-```
-
-**Swapping variables (classic trick):**
-```javascript
-let p = 1, q = 2;
-[p, q] = [q, p];
-// p = 2, q = 1
-```
-
----
-
-### Rest / Spread in Destructuring
-The **rest element** (`...`) collects remaining elements into a new array:
-
-```javascript
-const [head, ...tail] = [1, 2, 3, 4, 5];
-// head = 1
-// tail = [2, 3, 4, 5]
-```
-
-As function parameters — **collecting** arguments:
-```javascript
-function sum(...numbers) {
-  return numbers.reduce((acc, n) => acc + n, 0);
-}
-sum(1, 2, 3, 4);  // 10
-```
-
-As function call arguments — **spreading** an array:
-```javascript
-const nums = [1, 2, 3];
-Math.max(...nums);  // same as Math.max(1, 2, 3) → 3
-```
-
----
-
-### Object Destructuring
-Extract named properties from an object into local variables:
-
-```javascript
 const user = { name: "Alice", age: 30, city: "Delhi" };
-
-const { name, age } = user;
-console.log(name);  // "Alice"
-console.log(age);   // 30
+const { name, age } = user;               // by property name
+const { name: userName } = user;          // rename
+const { role = "viewer" } = user;         // default
+const { city, ...others } = user;         // others = { name, age }
 ```
 
-**Renaming while destructuring:**
+`...` means *rest* when it collects and *spread* when it expands:
+
 ```javascript
-const { name: userName, age: userAge } = user;
-// userName = "Alice", userAge = 30
+const [head, ...tail] = [1, 2, 3, 4];     // rest: tail = [2, 3, 4]
+function sum(...nums) { return nums.reduce((s, n) => s + n, 0); }   // rest parameter
+Math.max(...[3, 9, 4]);                   // spread: 9
+const copy = [...list];                   // shallow copy of an array
+const updated = { ...user, age: 31 };     // copy an object, changing one field
 ```
 
-**Default values:**
-```javascript
-const { name, role = "viewer" } = { name: "Bob" };
-// name = "Bob", role = "viewer"  (default applied)
-```
-
-**Nested destructuring:**
-```javascript
-const config = { db: { host: "localhost", port: 5432 } };
-const { db: { host, port } } = config;
-// host = "localhost", port = 5432
-```
-
-**In function parameters (very common in modern JS):**
-```javascript
-function greet({ name, age }) {
-  console.log(`${name} is ${age}`);
-}
-greet({ name: "Alice", age: 30 });  // "Alice is 30"
-```
-
----
+Destructuring in parameters is very common, for example in Vuex actions: `function greet({ name, age }) { ... }`.
 
 ## Generators
 
-### What is a Generator?
-> A **generator** is a special function that can **pause its execution** and **yield values one at a time**, resuming on demand. It produces an **iterator** automatically.
-
-Declared with `function*` syntax (the `*` is the distinguishing mark):
-
-```javascript
-function* count() {
-  yield 1;
-  yield 2;
-  yield 3;
-}
-```
-
----
-
-### How Generators Work
-Calling a generator function does **not** execute its body — it returns a **Generator object** (which is an iterator).
-
-```javascript
-const gen = count();    // returns a Generator object, no code runs yet
-
-gen.next();  // { value: 1, done: false }  ← runs until first yield
-gen.next();  // { value: 2, done: false }  ← runs until second yield
-gen.next();  // { value: 3, done: false }  ← runs until third yield
-gen.next();  // { value: undefined, done: true }  ← function returned
-```
-
-Each `.next()` call **resumes** the generator from where it was last paused (after the previous `yield`).
-
----
-
-### Lazy Evaluation
-Generators implement **lazy evaluation** — values are computed only when requested, not all upfront.
-
-```javascript
-function* infiniteNumbers() {
-  let n = 1;
-  while (true) {
-    yield n++;   // pauses after each yield, resumes when .next() is called
-  }
-}
-
-const gen = infiniteNumbers();
-gen.next().value;  // 1
-gen.next().value;  // 2
-gen.next().value;  // 3
-// Can go on forever without consuming infinite memory
-```
-
-> ⚡ This is powerful — you can represent infinite sequences without pre-computing them.
-
----
-
-### Using Generators with `for...of`
-Since generators produce iterators (which implement the Iterable Protocol), you can use them with `for...of`:
+A generator function (`function*`) can pause at each `yield` and resume later. Calling it runs nothing; it returns an iterator, and each `next()` runs the body up to the next `yield`.
 
 ```javascript
 function* range(start, end) {
-  for (let i = start; i <= end; i++) {
-    yield i;
-  }
+  for (let i = start; i <= end; i++) yield i;
 }
 
-for (const num of range(1, 5)) {
-  console.log(num);  // 1, 2, 3, 4, 5
-}
+for (const n of range(1, 3)) console.log(n);   // 1, 2, 3
 ```
 
----
-
-### Computed / Dynamic Iterables
-Generators let you build **custom, dynamically computed iterables** — sequences where each value is calculated on the fly:
+Values are produced only when asked for (*lazy evaluation*), so a generator can even describe an endless sequence:
 
 ```javascript
 function* fibonacci() {
   let [a, b] = [0, 1];
-  while (true) {
-    yield a;
-    [a, b] = [b, a + b];
-  }
+  while (true) { yield a; [a, b] = [b, a + b]; }
 }
 
 const fib = fibonacci();
-for (let i = 0; i < 7; i++) {
-  console.log(fib.next().value);
-}
-// 0, 1, 1, 2, 3, 5, 8
+fib.next().value;   // 0
+fib.next().value;   // 1
+fib.next().value;   // 1
 ```
 
----
+You'll rarely write generators in a Vue app, but they explain how `for...of` works underneath.
 
 ## Summary
 
@@ -554,16 +257,17 @@ for (let i = 0; i < 7; i++) {
     - Destructuring: `const { name, ...rest } = user` and `const [first, second] = list`.
     - These methods are exactly what you'll use in Vue `computed` properties to filter and sort lists.
 
-| Concept | Key Idea | Key Syntax |
-|---------|----------|------------|
-| **Arrays** | Ordered, dynamic, heterogeneous collection | `[]`, `.push()`, `.pop()` |
-| **Iterable Protocol** | Standard interface for sequential access | `[Symbol.iterator]()`, `.next()`, `for...of` |
-| **HOFs / Transforms** | Apply functions to collections functionally | `.map()`, `.filter()`, `.find()` |
-| **Map** | Proper key-value dictionary (any key type) | `new Map()`, `.set()`, `.get()` |
-| **WeakMap** | Weakly-held object keys, GC-friendly | `new WeakMap()` |
-| **Set** | Collection of unique values | `new Set()`, `.add()`, `.has()` |
-| **Destructuring** | Unpack arrays/objects into variables | `const [a, b] = arr`, `const {x} = obj` |
-| **Generators** | Lazily produce values on demand | `function*`, `yield`, `.next()` |
+??? abstract "Recap card"
+    | Concept | Key idea | Syntax |
+    |---|---|---|
+    | **Arrays** | Ordered, dynamic, any types | `[]`, `push`, `pop`, `splice` |
+    | **Iteration** | `for...of` over iterables; `Object.entries` for objects | `for (const x of arr)` |
+    | **Transforms** | Return new values, don't mutate | `map`, `filter`, `find`, `reduce` |
+    | **Map** | Dictionary with any key type | `new Map()`, `set`, `get`, `size` |
+    | **Set** | Unique values | `new Set()`, `add`, `has` |
+    | **WeakMap** | Object keys that don't block garbage collection | `new WeakMap()` |
+    | **Destructuring** | Unpack into variables | `const [a, b] = arr`, `const { x } = obj` |
+    | **Generators** | Produce values lazily | `function*`, `yield`, `next()` |
 
 ## Check yourself
 
@@ -586,3 +290,9 @@ Try to answer before opening each answer.
 
     ??? success "Show answer"
         `a = 1`. The empty slot skips `2`, so `rest = [3, 4]`.
+
+!!! quiz "Question 4"
+    A Vue computed property returns `this.students.sort((a, b) => b.avg - a.avg)`. The list on another part of the page also changes order. Why, and what's the fix?
+
+    ??? success "Show answer"
+        `sort()` reorders the original array in place, so every view of `this.students` changes. Sort a copy instead: `[...this.students].sort((a, b) => b.avg - a.avg)`.

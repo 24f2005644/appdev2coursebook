@@ -15,7 +15,7 @@
 
 ## Overview
 
-MAD-II builds directly on top of MAD-I. While MAD-I established the **foundations** of web application development (Flask, HTML, CSS, basic REST APIs, MVC), MAD-II shifts focus toward:
+MAD-II builds directly on top of MAD-I. While MAD-I established the foundations of web application development (Flask, HTML, CSS, basic REST APIs, MVC), MAD-II shifts focus toward:
 - **Deeper frontend engineering** with modern JavaScript and component frameworks
 - **Advanced system design** concerns like async messaging, performance, and alternative architectures
 - **Production-grade applications** — Progressive Web Apps, mobile deployments, and standalone apps
@@ -28,14 +28,14 @@ Think of MAD-I as learning to build a car, and MAD-II as learning to tune its en
 
 ### In-Depth JavaScript Fundamentals & Ecosystem
 
-MAD-I treated JavaScript as a basic scripting tool. MAD-II treats it as a **first-class programming language** with a rich ecosystem.
+MAD-I treated JavaScript as a basic scripting tool. MAD-II treats it as a first-class programming language with a rich ecosystem.
 
 The course will cover:
 - **Core language mechanics**: types, scoping, closures, prototypes, the event loop
 - **Modern ES6+ features**: arrow functions, destructuring, modules, promises, async/await
 - **The JavaScript ecosystem**: package managers (npm), bundlers, transpilers, build tools
 
-> JavaScript has evolved from a simple scripting language in 1995 to the **most widely used programming language in the world** (Stack Overflow surveys, 2016–present). Understanding it deeply is non-negotiable for a modern developer.
+> JavaScript has evolved from a simple scripting language in 1995 to the most widely used programming language in the world (Stack Overflow surveys, 2016–present). Understanding it deeply is non-negotiable for a modern developer.
 
 #### Why Go Deep on JavaScript?
 Without a solid JS foundation, working with any modern frontend framework becomes a process of copying patterns without understanding them — leading to bugs that are difficult to diagnose and code that's hard to maintain.
@@ -172,6 +172,9 @@ With Vue (reactive):
 
 > This is the fundamental shift that component frameworks bring: **declarative UI** (you describe what the UI should look like) vs. **imperative UI** (you write step-by-step instructions to update the UI).
 
+!!! mistake "Common mistake: learning the framework before the language"
+    Jumping straight into Vue without knowing `this`, arrow functions, promises and array methods makes every error look like a Vue bug. Most "Vue problems" students hit are JavaScript problems. Time spent on Weeks 1 and 2 pays off for the rest of the course.
+
 ---
 
 ## Additional Core Topics
@@ -186,7 +189,7 @@ Some tasks take too long to complete within a single HTTP request-response cycle
 - Calling slow third-party APIs
 - Sending bulk notifications
 
-If these run synchronously in a request handler, the user waits — leading to **timeouts** and poor UX.
+If these run synchronously in a request handler, the user waits — leading to timeouts and poor UX.
 
 #### The Solution: Asynchronous Task Queues
 
@@ -434,4 +437,4 @@ Try to answer before opening each answer.
     What do SPA and PWA stand for, and what is the key idea of each?
 
     ??? success "Show answer"
-        **SPA**, Single-Page Application: one HTML page whose views JavaScript swaps without full reloads. **PWA**, Progressive Web App: a web app that can be installed, work offline and send push notifications, like a native app.
+        **SPA**, Single-Page Application: one HTML page whose views JavaScript swaps without full reloads. PWA, Progressive Web App: a web app that can be installed, work offline and send push notifications, like a native app.

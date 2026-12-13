@@ -344,6 +344,17 @@ const timer = {
 };
 ```
 
+!!! mistake "Common mistake: calling a function instead of passing it"
+    ```javascript
+    button.addEventListener("click", save());   // runs save() now, and passes its result
+    setTimeout(refresh(), 1000);                 // runs refresh() now; nothing runs later
+
+    button.addEventListener("click", save);     // passes the function, to be called on click
+    setTimeout(() => refresh(), 1000);
+    ```
+
+    The parentheses call the function. To hand it over for later, write its name without them, or wrap the call in an arrow function.
+
 ---
 
 ## Anonymous Functions & IIFEs

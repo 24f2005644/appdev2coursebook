@@ -25,19 +25,19 @@ Read them in order. Each page starts with what you'll learn and ends with questi
 
 | # | Topic | Reading time |
 |---|---|---|
-| 1 | [Performance fundamentals](01_performance.md) | ~3 min |
+| 1 | [Performance fundamentals](01_performance.md) | ~4 min |
 | 2 | [Speed](02_speed.md) | ~12 min |
 | 3 | [User experience](03_user_experience.md) | ~9 min |
 | 4 | [Tools and measurement](04_tools_and_measurement.md) | ~11 min |
-| 5 | [Scaling](05_scaling.md) | ~9 min |
+| 5 | [Scaling](05_scaling.md) | ~10 min |
 | 6 | [Components of an application](06_components_of_an_app.md) | ~11 min |
 | 7 | [Server architecture](07_server_architecture.md) | ~16 min |
 | 8 | [Monitoring and measuring](08_monitoring_and_measuring.md) | ~12 min |
-| 9 | [Caching](09_caching.md) | ~14 min |
+| 9 | [Caching](09_caching.md) | ~15 min |
 | 10 | [Caching in Flask](10_flask_caching.md) | ~17 min |
 | 11 | [Summary](11_summary.md) | ~12 min |
 
-**Total: about 126 minutes** of core reading, plus time to try the examples.
+**Total: about 129 minutes** of core reading, plus time to try the examples.
 
 
 ## Revision sheet
@@ -67,12 +67,12 @@ All of this week's key takeaways on one page, useful before a quiz. To print it,
 
 - **UI ≠ UX.** UI is how it looks; UX is how it feels. A beautiful UI can have terrible UX.
 - **Performance is a first-class UX concern** — slowness, layout shifts, and unresponsive elements are UX failures.
-- Users associate **speed with quality, trust, and brand credibility**.
+- Users associate speed with quality, trust, and brand credibility.
 - **Perceived performance** matters as much as actual performance — use skeleton screens, optimistic UI, and progressive loading.
 - **Always show system status** — a loading indicator is better than a blank or frozen screen.
-- Performance is an **accessibility and inclusion issue** — not just a luxury for fast connections.
+- Performance is an accessibility and inclusion issue — not just a luxury for fast connections.
 - Measure UX with both **quantitative** (bounce rate, Core Web Vitals) and **qualitative** (user testing, recordings) methods.
-- Performance and good UX create a **virtuous cycle** that compounds into business outcomes.
+- Performance and good UX create a virtuous cycle that compounds into business outcomes.
 
 ### 4. Tools and measurement
 
@@ -86,18 +86,18 @@ All of this week's key takeaways on one page, useful before a quiz. To print it,
 ### 5. Scaling
 
 - **Scaling = multi-user performance.** Speed is for one user; scaling is for thousands.
-- **Vertical scaling** (bigger machine) is simple but has a ceiling. **Horizontal scaling** (more machines) is complex but unlimited.
+- **Vertical scaling** (bigger machine) is simple but has a ceiling. Horizontal scaling (more machines) is complex but unlimited.
 - **Static content scales trivially** (CDN); **dynamic content** is where the real scaling challenges live.
-- Know your load patterns — **predictable spikes** can be pre-scaled; **unpredictable spikes** require auto-scaling and resilience.
-- Every component — **load balancer, proxy/CDN, app server, database, language/runtime** — is a potential bottleneck.
-- **Reads scale easily** (replicas); **writes are the hard part** in database scaling.
+- Know your load patterns — predictable spikes can be pre-scaled; unpredictable spikes require auto-scaling and resilience.
+- Every component — load balancer, proxy/CDN, app server, database, language/runtime — is a potential bottleneck.
+- **Reads scale easily** (replicas); writes are the hard part in database scaling.
 - **Language choice matters:** interpreted languages (Python) are slower and have concurrency limitations (GIL); async I/O (asyncio, Node.js) is key for I/O-bound scaling.
 - **You cannot scale what you cannot see** — implement server logs and live monitoring (ELK + Prometheus/Grafana) from day one.
 - **Measure first, then scale** — find your actual bottleneck before throwing more hardware at the problem.
 
 ### 6. Components of an application
 
-- A production app is **never just one server** — it is a system of specialized components, each with a distinct role.
+- A production app is never just one server — it is a system of specialized components, each with a distinct role.
 - **Frontend server** (Nginx) handles static assets efficiently, freeing the app server for dynamic work.
 - **Database server** is the most common scaling bottleneck — separate it from the app server and scale it independently with replicas.
 - **Load balancer** enables horizontal scaling — add more app servers and distribute traffic across them.

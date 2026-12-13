@@ -358,6 +358,17 @@ const sayGoodbye = function() {
 #### Why This Matters
 The parser needs to know which form it's dealing with **before reading the full statement** — leading to the context-dependence described above (a `{` at the start of a statement is a block, not an object).
 
+!!! mistake "Common mistake: adding numbers read from inputs"
+    Input values are always strings, and `+` with a string joins instead of adding:
+
+    ```javascript
+    const qty = document.querySelector("#qty").value;   // "2"
+    qty + 1;                                             // "21", not 3
+    Number(qty) + 1;                                     // 3
+    ```
+
+    JavaScript doesn't complain; it quietly converts. Convert explicitly with `Number()`, or use `v-model.number` in Vue.
+
 ---
 
 ## Execution Model & I/O
